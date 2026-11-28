@@ -50,7 +50,7 @@ describe("semanticSearch", () => {
         ["link-econ-video"],
       );
       expect(
-        ids(yield* SemanticSearch.semanticSearch("economics", { status: "archived" }, 10)),
+        ids(yield* SemanticSearch.semanticSearch("economics", { status: "done" }, 10)),
       ).toEqual(["link-cooking"]);
       expect(
         ids(

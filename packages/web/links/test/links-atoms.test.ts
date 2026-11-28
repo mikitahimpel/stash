@@ -22,8 +22,8 @@ describe("filters", () => {
   });
 
   it("reads feed, tag and type, and drops invalid values", () => {
-    expect(LinksAtoms.fromQuery({ feed: "unseen", tag: "economics", type: "video" })).toEqual({
-      feed: "unseen",
+    expect(LinksAtoms.fromQuery({ feed: "new", tag: "economics", type: "video" })).toEqual({
+      feed: "new",
       tag: "economics",
       type: "video",
     });
@@ -32,22 +32,51 @@ describe("filters", () => {
     );
   });
 
+  it("reads the feeds of an address saved before #193", () => {
+    expect(LinksAtoms.fromQuery({ feed: "unseen" }).feed).toBe("new");
+    expect(LinksAtoms.fromQuery({ feed: "recent" }).feed).toBe("inbox");
+    expect(LinksAtoms.fromQuery({ feed: "all" }).feed).toBe("inbox");
+  });
+
   it("writes only the non-default filters to the query, and reads them back", () => {
-    const filters: LinksAtoms.Filters = { feed: "unseen", tag: economics, type: "video" };
+    const filters: LinksAtoms.Filters = { feed: "done", tag: economics, type: "video" };
     expect(LinksAtoms.toQuery(LinksAtoms.defaultFilters)).toEqual({});
     expect(LinksAtoms.toQuery(filters)).toEqual({
-      feed: "unseen",
+      feed: "done",
       tag: "economics",
       type: "video",
     });
     expect(LinksAtoms.fromQuery(LinksAtoms.toQuery(filters))).toEqual(filters);
   });
 
-  it("maps the not-yet-seen feed to seen=false", () => {
-    expect(LinksAtoms.listQuery(LinksAtoms.defaultFilters)).toEqual({ sort: "recent" });
-    expect(
-      LinksAtoms.listQuery({ feed: "unseen", tag: economics, type: "repo" }, "cursor-1"),
-    ).toEqual({ sort: "recent", seen: false, tag: "economics", type: "repo", cursor: "cursor-1" });
+  it("maps the Inbox to done=false and the other feeds to their status", () => {
+    expect(LinksAtoms.listQuery(LinksAtoms.defaultFilters)).toEqual({
+      sort: "recent",
+      done: false,
+    });
+    expect(LinksAtoms.listQuery({ feed: "new", tag: economics, type: "repo" }, "cursor-1")).toEqual(
+      { sort: "recent", status: "new", tag: "economics", type: "repo", cursor: "cursor-1" },
+    );
+    for (const feed of ["seen", "done"] as const) {
+      expect(LinksAtoms.listQuery({ ...LinksAtoms.defaultFilters, feed })).toEqual({
+        sort: "recent",
+        status: feed,
+      });
+    }
+  });
+
+  it("shows a link in the feeds of its status, and a done one out of the Inbox", () => {
+    const at = (feed: LinksAtoms.Feed, status: Link.LinkStatus) =>
+      LinksAtoms.lists(
+        { ...LinksAtoms.defaultFilters, feed },
+        Fixtures.link("a", { status }) as unknown as Link.Link,
+      );
+    expect(at("inbox", "new")).toBe(true);
+    expect(at("inbox", "seen")).toBe(true);
+    expect(at("inbox", "done")).toBe(false);
+    expect(at("new", "seen")).toBe(false);
+    expect(at("seen", "seen")).toBe(true);
+    expect(at("done", "done")).toBe(true);
   });
 });
 
@@ -64,7 +93,7 @@ describe("feed", () => {
             : Fixtures.page([Fixtures.link("b")]);
         },
       });
-      const feed = LinksAtoms.feed({ feed: "unseen", tag: economics, type: undefined });
+      const feed = LinksAtoms.feed({ feed: "new", tag: economics, type: undefined });
       const unmount = reg.mount(feed);
 
       yield* AtomRegistry.getResult(reg, feed);
@@ -73,8 +102,8 @@ describe("feed", () => {
 
       expect(loaded.items.map((link) => link.id)).toEqual(["a", "b"]);
       expect(queries).toEqual([
-        { sort: "recent", seen: "false", tag: "economics" },
-        { sort: "recent", seen: "false", tag: "economics", cursor: "page-2" },
+        { sort: "recent", status: "new", tag: "economics" },
+        { sort: "recent", status: "new", tag: "economics", cursor: "page-2" },
       ]);
       unmount();
     }),

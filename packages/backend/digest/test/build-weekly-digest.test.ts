@@ -78,7 +78,7 @@ const week: ReadonlyArray<Seed> = [
     createdAt: "2026-03-13T08:00:00.000Z",
     type: "repo",
     tags: ["tools"],
-    status: "archived",
+    status: "done",
   },
   { name: "sunday", createdAt: "2026-03-15T23:59:59.999Z", type: "article" },
   // The end of the period is exclusive: next week's digest counts it.
@@ -98,7 +98,7 @@ describe("buildWeeklyDigest", () => {
       expect(DateTime.formatIso(digest.periodStart)).toBe("2026-03-09T00:00:00.000Z");
       expect(DateTime.formatIso(digest.periodEnd)).toBe("2026-03-16T00:00:00.000Z");
       expect(DateTime.formatIso(digest.generatedAt)).toBe("2026-03-16T06:00:00.000Z");
-      expect(digest.totals).toEqual({ saved: 6, seen: 1, done: 1, archived: 1 });
+      expect(digest.totals).toEqual({ saved: 6, seen: 1, done: 2 });
       expect(digest.topTags).toEqual([
         { name: "economics", count: 2 },
         { name: "history", count: 2 },
@@ -109,14 +109,8 @@ describe("buildWeeklyDigest", () => {
         { type: "repo", count: 1 },
         { type: "video", count: 1 },
       ]);
-      // Unread with a summary, then unread newest first, then read; archived links never.
-      expect(highlightNames(digest)).toEqual([
-        "tuesday",
-        "sunday",
-        "thursday",
-        "wednesday",
-        "monday",
-      ]);
+      // Unread with a summary, then unread newest first, then seen; done links never.
+      expect(highlightNames(digest)).toEqual(["tuesday", "sunday", "thursday", "monday"]);
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
 
@@ -146,7 +140,7 @@ describe("buildWeeklyDigest", () => {
 
       yield* TestClock.setTime(DateTime.toEpochMillis(runAt));
       const empty = yield* BuildWeeklyDigest.buildWeeklyDigest();
-      expect(empty.totals).toEqual({ saved: 0, seen: 0, done: 0, archived: 0 });
+      expect(empty.totals).toEqual({ saved: 0, seen: 0, done: 0 });
       expect(yield* repo.latest).toEqual(Option.some(empty));
 
       yield* seed(week);

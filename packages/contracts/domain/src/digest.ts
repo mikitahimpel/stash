@@ -4,11 +4,15 @@ import * as Tag from "./tag.ts";
 
 const Count = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
 
+/**
+ * What happened to the period's links. `done` counts the links marked done, by hand or by the
+ * cron (which archived them before #193). A digest stored before #193 also has `archived`, which
+ * decoding ignores.
+ */
 export const DigestTotals = Schema.Struct({
   saved: Count,
   seen: Count,
   done: Count,
-  archived: Count,
 });
 export type DigestTotals = typeof DigestTotals.Type;
 

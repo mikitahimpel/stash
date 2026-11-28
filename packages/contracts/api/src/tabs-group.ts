@@ -36,7 +36,11 @@ export const AllTabs = Schema.Struct({
 });
 export type AllTabs = typeof AllTabs.Type;
 
-/** Save an open tab as a link and queue a `close-tab` command for its device. */
+/**
+ * Mark an open tab done: save it as a link that is `done` (a stored link still `new` becomes
+ * `done`, one already `seen` keeps its status) and queue a `close-tab` command for its device. The
+ * path keeps its older name, `archive` (#193).
+ */
 export const ArchiveTab = Schema.Struct({
   deviceId: Device.DeviceId,
   url: Link.Url,

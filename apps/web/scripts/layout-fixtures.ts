@@ -609,6 +609,7 @@ const listLinks = (all: ReadonlyArray<AnyLink>, url: URL) => {
     // Newest first, as the api lists them: the posts sit among the other links.
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .filter((link) => (q.get("seen") === "false" ? link.status === "new" : true))
+    .filter((link) => (q.get("done") === "false" ? link.status !== "done" : true))
     .filter((link) => (q.has("status") ? link.status === q.get("status") : true))
     .filter((link) => (q.has("type") ? link.type === q.get("type") : true))
     .filter((link) => (q.has("tag") ? link.tags.includes(q.get("tag")!) : true))

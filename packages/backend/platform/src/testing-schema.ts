@@ -90,12 +90,6 @@ CREATE TRIGGER links_touch_after_insert AFTER INSERT ON links BEGIN
   UPDATE links SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE seq = new.seq;
 END;
 
-CREATE TRIGGER links_touch_after_update
-AFTER UPDATE OF url, canonical_url, title, status, type, summary, language, source_device_id,
-  enriched_at, image_url, author, post ON links BEGIN
-  UPDATE links SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE seq = new.seq;
-END;
-
 CREATE TRIGGER link_tags_touch_after_insert AFTER INSERT ON link_tags BEGIN
   UPDATE links SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = new.link_id;
 END;
@@ -332,4 +326,20 @@ CREATE TABLE google_flows (
 ) WITHOUT ROWID;
 
 CREATE INDEX google_flows_expires_at_idx ON google_flows (expires_at);
+
+CREATE TRIGGER links_touch_after_update
+AFTER UPDATE OF url, canonical_url, title, status, type, summary, language, source_device_id,
+  enriched_at, image_url, author, post ON links BEGIN
+  UPDATE links SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE seq = new.seq;
+END;
+
+CREATE TRIGGER links_archived_is_done_insert AFTER INSERT ON links
+WHEN new.status = 'archived' BEGIN
+  UPDATE links SET status = 'done' WHERE seq = new.seq;
+END;
+
+CREATE TRIGGER links_archived_is_done_update AFTER UPDATE OF status ON links
+WHEN new.status = 'archived' BEGIN
+  UPDATE links SET status = 'done' WHERE seq = new.seq;
+END;
 `;

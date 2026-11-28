@@ -17,19 +17,19 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
   <Dialog :open="open" @update:open="(next) => next || emit('cancel')">
     <DialogContent v-bind="{ role: 'alertdialog' }">
       <DialogHeader>
-        <DialogTitle>Archive {{ count }} {{ count === 1 ? "tab" : "tabs" }}?</DialogTitle>
+        <DialogTitle>Mark {{ count }} {{ count === 1 ? "tab" : "tabs" }} done?</DialogTitle>
         <DialogDescription>
-          Open longer than {{ OpenTabsView.staleAfterDays }} days. Saved as links, closed on their
-          devices.
+          Open longer than {{ OpenTabsView.staleAfterDays }} days. Saved as done links, closed on
+          their devices.
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <DialogClose as-child>
-          <Button data-action="cancel-archive-all">Cancel</Button>
+          <Button data-action="cancel-done-all">Cancel</Button>
         </DialogClose>
         <Button as-child variant="primary">
-          <button type="button" data-action="confirm-archive-all" @click="emit('confirm')">
-            Archive {{ count }}
+          <button type="button" data-action="confirm-done-all" @click="emit('confirm')">
+            Mark {{ count }} done
           </button>
         </Button>
       </DialogFooter>

@@ -10,7 +10,7 @@ const digest: Digest.Digest = {
   periodStart: DateTime.makeUnsafe("2026-01-01T00:00:00.000Z"),
   periodEnd: DateTime.makeUnsafe("2026-01-08T00:00:00.000Z"),
   generatedAt: DateTime.makeUnsafe("2026-01-08T00:00:00.000Z"),
-  totals: { saved: 3, seen: 2, done: 1, archived: 0 },
+  totals: { saved: 3, seen: 2, done: 1 },
   topTags: [{ name: Tag.TagName.make("economics"), count: 2 }],
   topTypes: [{ type: "video", count: 1 }],
   highlights: [
@@ -43,7 +43,7 @@ describe("get_latest_digest", () => {
           periodStart: "2026-01-01T00:00:00.000Z",
           periodEnd: "2026-01-08T00:00:00.000Z",
           generatedAt: "2026-01-08T00:00:00.000Z",
-          totals: { saved: 3, seen: 2, done: 1, archived: 0 },
+          totals: { saved: 3, seen: 2, done: 1 },
           topTags: [{ name: "economics", count: 2 }],
           topTypes: [{ type: "video", count: 1 }],
           highlights: [

@@ -10,7 +10,7 @@ const digest = {
   periodStart: "2026-01-01T00:00:00.000Z",
   periodEnd: "2026-01-08T00:00:00.000Z",
   generatedAt: "2026-01-08T00:00:00.000Z",
-  totals: { saved: 3, seen: 2, done: 1, archived: 0 },
+  totals: { saved: 3, seen: 2, done: 1 },
   topTags: [],
   topTypes: [],
   highlights: [],

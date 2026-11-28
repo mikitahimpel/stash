@@ -90,7 +90,7 @@ describe("listLinks", () => {
     }).pipe(Effect.provide(LinksTestLayer.layer())),
   );
 
-  it.effect("filters by status, seen, type and tag, combined with AND", () =>
+  it.effect("filters by status, seen, done, type and tag, combined with AND", () =>
     Effect.gen(function* () {
       const [a, b, c] = yield* seed(3);
       yield* UpdateLink.updateLink(a!.id, { status: "done", type: "video", tags: [tag("econ")] });
@@ -100,7 +100,8 @@ describe("listLinks", () => {
       const ids = (query: LinksGroup.ListLinksQuery) =>
         ListLinks.listLinks(query).pipe(Effect.map((page) => page.items.map((link) => link.id)));
       expect(yield* ids({ status: "done" })).toEqual([a!.id]);
-      expect(yield* ids({ status: "archived" })).toEqual([]);
+      expect(yield* ids({ done: false })).toEqual([c!.id, b!.id]);
+      expect(yield* ids({ done: true })).toEqual([a!.id]);
       expect(yield* ids({ seen: false })).toEqual([c!.id]);
       expect(yield* ids({ seen: true })).toEqual([b!.id, a!.id]);
       expect(yield* ids({ type: "video" })).toEqual([c!.id, a!.id]);

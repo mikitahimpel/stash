@@ -8,7 +8,7 @@ import * as Link from "@stash/contracts-domain/link";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
-import * as AutoArchiveTabs from "../src/auto-archive-tabs.ts";
+import * as AutoDoneTabs from "../src/auto-done-tabs.ts";
 import * as DigestTestLayer from "./digest-test-layer.ts";
 
 const url = (value: string) => Link.Url.make(value);
@@ -44,8 +44,8 @@ const linkStatuses = LinksRepo.LinksRepo.use((repo) => repo.list({ limit: 100 })
   ),
 );
 
-describe("autoArchiveTabs", () => {
-  it.effect("archives Zen tabs only once they are older than archiveAfterDays", () =>
+describe("autoDoneTabs", () => {
+  it.effect("marks Zen tabs done only once they are older than archiveAfterDays", () =>
     Effect.gen(function* () {
       yield* report(DigestTestLayer.zen, [
         { url: "https://example.com/old", openedAt },
@@ -54,25 +54,25 @@ describe("autoArchiveTabs", () => {
 
       // Exactly 30 days old is not older than 30 days.
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 30 * day);
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(0);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([]);
       expect(yield* linkStatuses).toEqual({});
 
       yield* TestClock.adjust("1 millis");
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(1);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual(["https://example.com/old"]);
-      expect(yield* linkStatuses).toEqual({ "https://example.com/old": "archived" });
+      expect(yield* linkStatuses).toEqual({ "https://example.com/old": "done" });
 
       // A day later the second tab is stale too. The first still waits for its device to close it.
       yield* TestClock.adjust("1 day");
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(1);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([
         "https://example.com/old",
         "https://example.com/newer",
       ]);
       expect(yield* linkStatuses).toEqual({
-        "https://example.com/old": "archived",
-        "https://example.com/newer": "archived",
+        "https://example.com/old": "done",
+        "https://example.com/newer": "done",
       });
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
@@ -81,9 +81,9 @@ describe("autoArchiveTabs", () => {
     Effect.gen(function* () {
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/week", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 7 * day);
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(0);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
       yield* TestClock.adjust("1 second");
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(1);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
     }).pipe(Effect.provide(DigestTestLayer.layer({ archiveAfterDays: 7 }))),
   );
 
@@ -91,7 +91,7 @@ describe("autoArchiveTabs", () => {
     Effect.gen(function* () {
       yield* report(DigestTestLayer.iphone, [{ url: "https://example.com/phone", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 365 * day);
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(0);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
       expect(yield* pendingUrls(DigestTestLayer.iphone)).toEqual([]);
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
@@ -100,21 +100,21 @@ describe("autoArchiveTabs", () => {
     Effect.gen(function* () {
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/unknown", openedAt: null }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(1);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
 
-  it.effect("keeps the status of a link that was already read", () =>
+  it.effect("keeps the status of a link that was already seen", () =>
     Effect.gen(function* () {
       const [saved] = yield* SaveLinksBatch.saveLinks({ kind: "user" }, [
         { url: url("https://example.com/read") },
       ]);
-      yield* LinksRepo.LinksRepo.use((repo) => repo.update(saved!.id, { status: "done" }));
+      yield* LinksRepo.LinksRepo.use((repo) => repo.update(saved!.id, { status: "seen" }));
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/read", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
 
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(1);
-      expect(yield* linkStatuses).toEqual({ "https://example.com/read": "done" });
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
+      expect(yield* linkStatuses).toEqual({ "https://example.com/read": "seen" });
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual(["https://example.com/read"]);
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );

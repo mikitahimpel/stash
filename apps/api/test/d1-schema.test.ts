@@ -892,6 +892,61 @@ describe("migrations 0011 to 0022: users, and every row to the owner (#177)", ()
   });
 });
 
+describe("migration 0026: archived is done (#193)", () => {
+  const archivedAt = "2026-02-01T00:00:00.000Z";
+
+  // Links as prod has them before the migration, one in each status.
+  const seeded = (): DatabaseSync => {
+    const before = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+    for (const file of migrationFiles.filter((name) => prefix(name) < 26)) {
+      before.exec(Fs.readFileSync(`${migrationsDir}${file}`, "utf8"));
+    }
+    const insert = before.prepare(
+      "INSERT INTO links (id, user_id, url, status) VALUES (?, 'owner', ?, ?)",
+    );
+    for (const status of ["new", "seen", "done", "archived"]) {
+      insert.run(status, `https://example.com/${status}`, status);
+    }
+    before.exec(`UPDATE links SET updated_at = '${archivedAt}'`);
+    return before;
+  };
+
+  const statuses = (database: DatabaseSync) =>
+    Object.fromEntries(
+      database
+        .prepare("SELECT id, status, updated_at FROM links ORDER BY id")
+        .all()
+        .map((row) => [String(row["id"]), [row["status"], row["updated_at"]]]),
+    );
+
+  it("makes every archived link done, keeping the time it was archived", () => {
+    const database = seeded();
+    database.exec(Fs.readFileSync(`${migrationsDir}0026-archived-is-done.sql`, "utf8"));
+    expect(statuses(database)).toEqual({
+      archived: ["done", archivedAt],
+      done: ["done", archivedAt],
+      new: ["new", archivedAt],
+      seen: ["seen", archivedAt],
+    });
+    // The touch trigger works again.
+    database.exec("UPDATE links SET status = 'seen' WHERE id = 'new'");
+    expect(statuses(database)["new"]?.[1]).not.toBe(archivedAt);
+  });
+
+  it("turns an archived written later (an older Worker) into done", () => {
+    db.exec(`INSERT INTO links (id, user_id, url, status)
+      VALUES ('l1', 'owner', 'https://example.com/a', 'archived'),
+             ('l2', 'owner', 'https://example.com/b', 'new')`);
+    db.exec("UPDATE links SET status = 'archived' WHERE id = 'l2'");
+    expect(
+      db
+        .prepare("SELECT id, status FROM links ORDER BY id")
+        .all()
+        .map((row) => row["status"]),
+    ).toEqual(["done", "done"]);
+  });
+});
+
 describe("the schema copy for tests", () => {
   it("is what the migrations create", () => {
     const rows = migrate()

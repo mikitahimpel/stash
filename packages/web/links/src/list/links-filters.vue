@@ -14,9 +14,10 @@ const update = (patch: Partial<LinksAtoms.Filters>) =>
   emit("change", { ...props.filters, ...patch });
 
 const feeds: ReadonlyArray<SegmentedControlOption<LinksAtoms.Feed>> = [
-  { value: "unseen", label: "Not yet seen" },
-  { value: "recent", label: "Recent" },
-  { value: "all", label: "All" },
+  { value: "inbox", label: "Inbox" },
+  { value: "new", label: "New" },
+  { value: "seen", label: "Seen" },
+  { value: "done", label: "Done" },
 ];
 
 const types = Link.LinkType.literals.map((value) => ({

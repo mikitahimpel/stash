@@ -128,9 +128,7 @@ describe("open-tabs-page", () => {
     expect(wrapper.find("[data-slot=page-header-subtitle]").text()).toBe(
       "4 tabs open · 2 older than a week",
     );
-    expect(wrapper.find("[data-section=stale] [data-action=archive-all]").text()).toBe(
-      "Archive all 2",
-    );
+    expect(wrapper.find("[data-section=stale] [data-action=done-all]").text()).toBe("Done all 2");
   });
 
   it("shows a tab as its icon, title, host and how long it has been open: no address line", async () => {
@@ -300,13 +298,13 @@ describe("open-tabs-page", () => {
     expect(titles(wrapper)).toHaveLength(4);
   });
 
-  it("moves the selection with ↑/↓ and archives the selected tab with E", async () => {
+  it("moves the selection with ↑/↓ and marks the selected tab done with E", async () => {
     const archived: Array<unknown> = [];
     const { wrapper, press } = await mountPage({
       "GET /tabs": () => ApiTesting.json(laptopAndPhone()),
       "POST /tabs/archive": (request) => {
         archived.push(body(request));
-        return ApiTesting.json(Fixtures.archived("laptop", "https://example.com/c", null), 201);
+        return ApiTesting.json(Fixtures.markedDone("laptop", "https://example.com/c", null), 201);
       },
     });
     expect(withActions(wrapper)).toEqual([]);
@@ -601,24 +599,24 @@ describe("open-tabs-page", () => {
     expect(titles(wrapper)).toHaveLength(4);
   });
 
-  it("archives every stale tab after a confirm", async () => {
+  it("marks every stale tab done after a confirm", async () => {
     const archived: Array<string> = [];
     const { wrapper, press } = await mountPage({
       "GET /tabs": () => ApiTesting.json(laptopAndPhone()),
       "POST /tabs/archive": (request) => {
         const payload = body(request) as { url: string };
         archived.push(payload.url);
-        return ApiTesting.json(Fixtures.archived("laptop", payload.url, null), 201);
+        return ApiTesting.json(Fixtures.markedDone("laptop", payload.url, null), 201);
       },
     });
-    await wrapper.find("[data-action=archive-all]").trigger("click");
+    await wrapper.find("[data-action=done-all]").trigger("click");
     await flushPromises();
     const page = wrapper.element.ownerDocument.body;
-    expect(page.textContent).toContain("Archive 2 tabs?");
+    expect(page.textContent).toContain("Mark 2 tabs done?");
     // Shortcuts are off while the dialog is open.
     expect(await press("ArrowDown")).toBe(false);
     const confirm = page.querySelector(
-      "[data-action=confirm-archive-all]",
+      "[data-action=confirm-done-all]",
     ) as HTMLButtonElement | null;
     confirm?.click();
     await flushPromises();

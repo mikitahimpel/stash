@@ -73,7 +73,6 @@ export const summarize = (
       saved: links.length,
       seen: byStatus("seen"),
       done: byStatus("done"),
-      archived: byStatus("archived"),
     },
     topTags: countBy(links.flatMap((link) => link.tags))
       .slice(0, topTagsLimit)
@@ -81,9 +80,10 @@ export const summarize = (
     topTypes: countBy(links.flatMap((link) => (link.type === null ? [] : [link.type]))).map(
       ({ key, count }) => ({ type: key, count }),
     ),
-    // `links` is newest first and the sort is stable, so ties stay newest first.
+    // `links` is newest first and the sort is stable, so ties stay newest first. A done link is
+    // finished (by hand, or a stale tab the cron closed), so it is never a highlight.
     highlights: links
-      .filter((link) => link.status !== "archived")
+      .filter((link) => link.status !== "done")
       .toSorted((a, b) => highlightRank(a) - highlightRank(b))
       .slice(0, highlightsLimit)
       .map((link) => ({

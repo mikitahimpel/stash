@@ -88,7 +88,7 @@ export const linksPage = (...items: ReadonlyArray<ReturnType<typeof link>>) => (
   nextCursor: null,
 });
 
-export const archived = (deviceId: string, url: string, title: string | null) => ({
-  link: { ...link("link-1", url, { title }), status: "archived", sourceDeviceId: deviceId },
+export const markedDone = (deviceId: string, url: string, title: string | null) => ({
+  link: { ...link("link-1", url, { title }), status: "done", sourceDeviceId: deviceId },
   command: command(deviceId, url),
 });

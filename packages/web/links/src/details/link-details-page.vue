@@ -15,10 +15,11 @@ import PostMedia from "@stash/web-ui/post-media";
 import PostText from "@stash/web-ui/post-text";
 import Skeleton from "@stash/web-ui/skeleton";
 import TagChip from "@stash/web-ui/tag-chip";
+import Toaster from "@stash/web-ui/toaster";
 import { useDelayedLoading } from "@stash/web-ui/use-delayed-loading";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import LinkDeleteButton from "../link-delete-button.vue";
 import * as LinkDisplay from "../link-display.ts";
@@ -30,7 +31,7 @@ import LinkDetailsActions from "./link-details-actions.vue";
 import * as YoutubeEmbed from "./youtube-embed.ts";
 
 // One link on its own page: the preview (a YouTube link plays in place), the title, one meta line
-// with the primary Open, the summary as reading text, the tags, the status actions, and the rest
+// with the primary Open, the summary as reading text, the tags, Done, and the rest
 // (dates, language, URLs) folded away under Details. Delete stands apart at the end.
 //
 // A link to a post on X shows the post itself in the preview's place (#170), as X shows it: the
@@ -96,7 +97,6 @@ const statusLabels: Readonly<Record<Link.LinkStatus, string>> = {
   new: "New",
   seen: "Seen",
   done: "Done",
-  archived: "Archived",
 };
 
 /** The summary, unless it only repeats the post shown above it. */
@@ -111,6 +111,29 @@ const formatDate = (date: DateTime.Utc) =>
     timeStyle: "short",
     locale: "en",
   });
+
+// Opening the page is opening the link: a new link becomes seen by itself, with no button for it
+// (#193). Open counts too.
+const markOpened = AtomVue.useAtomSet(() => LinksAtoms.markOpened);
+// Once per link while the page is open: a refresh that still says `new` (the request is on its
+// way, or failed) must not send it again and again.
+const markedOpened = new Set<Link.LinkId>();
+const open = (link: Link.Link) => {
+  if (markedOpened.has(link.id)) return;
+  markedOpened.add(link.id);
+  markOpened(link);
+};
+watch(
+  () => (view.value.state === "link" ? view.value.link : undefined),
+  (link) => {
+    if (link !== undefined && link.status === "new") open(link);
+  },
+  { immediate: true },
+);
+
+const toasts = AtomVue.useAtomValue(() => LinksAtoms.toasts);
+const dismiss = (id: string) => LinksAtoms.dismissToast(registry, id);
+const undoDone = AtomVue.useAtomSet(() => LinksAtoms.undoDone);
 
 const deleteFailed = ref(false);
 // After a delete the page has nothing to show: back to the Inbox it was opened from, with its
@@ -271,6 +294,7 @@ const leave = () => (back.history ? router.back() : void router.replace({ name: 
                 target="_blank"
                 rel="noopener noreferrer"
                 data-action="open"
+                @click="open(view.link)"
               >
                 {{ view.link.post === undefined ? "Open" : "Open on X" }}
                 <ExternalLink aria-hidden="true" />
@@ -339,5 +363,6 @@ const leave = () => (back.history ? router.back() : void router.replace({ name: 
         </span>
       </div>
     </article>
+    <Toaster :toasts="toasts" @dismiss="dismiss" @action="undoDone" />
   </section>
 </template>

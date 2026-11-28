@@ -143,9 +143,9 @@ These are the tools `apps/mcp/src/mcp-server.ts` registers, from `packages/mcp/t
 | `search_links` | `tools-links` | Search by meaning and keywords (`hybrid` or `keyword`), filter by type, status, tag; up to 50 hits | read-only |
 | `list_links` | `tools-links` | List links newest first, all (`recent`) or `unseen`, filter by tag, type, status, with a cursor | read-only |
 | `get_link` | `tools-links` | Get one link by id, with summary, tags and status | read-only |
-| `set_link_status` | `tools-links` | Mark a link `new`, `seen`, `done` or `archived` | idempotent, not destructive |
+| `set_link_status` | `tools-links` | Mark a link `new`, `seen` or `done` (the api still takes an old client's `archived`, as `done`) | idempotent, not destructive |
 | `list_open_tabs` | `tools-tabs` | List the tabs each device last reported, optionally for one device | read-only |
-| `archive_tab` | `tools-tabs` | Save an open tab as a link, then close it on its device | not destructive |
+| `archive_tab` | `tools-tabs` | Mark an open tab done: save it as a done link, then close it on its device | not destructive |
 | `close_tab_on_device` | `tools-tabs` | Close every tab with a URL on a device, without saving it | **destructive** |
 | `get_latest_digest` | `tools-digest` | The latest digest: totals, top tags and highlights | read-only |
 

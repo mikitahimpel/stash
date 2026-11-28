@@ -8,11 +8,12 @@ import * as LinkText from "./link-text.ts";
 
 export const tool = Tool.make("list_links", {
   description:
-    "List saved links, newest first: all recent ones, or only those not yet seen. Filter by tag, type or status.",
+    "List saved links, newest first: all recent ones, the inbox (not done yet), or only those not yet seen. Filter by tag, type or status.",
   parameters: Schema.Struct({
     view: Schema.optionalKey(
-      Schema.Literals(["recent", "unseen"]).annotate({
-        description: "recent (default): every link; unseen: links still in status new",
+      Schema.Literals(["recent", "inbox", "unseen"]).annotate({
+        description:
+          "recent (default): every link; inbox: links not done (new or seen); unseen: links still in status new",
       }),
     ),
     tag: Schema.optionalKey(Tag.TagName),
@@ -30,12 +31,18 @@ export const tool = Tool.make("list_links", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.OpenWorld, false);
 
+const viewQuery = {
+  recent: {},
+  inbox: { done: false },
+  unseen: { seen: false },
+} as const;
+
 export const handle =
   (api: ApiClient.StashApiClient["Service"]) =>
   ({ view, ...filters }: typeof tool.parametersSchema.Type) =>
     api.links
       .list({
-        query: { ...filters, ...(view === "unseen" ? { seen: false } : {}), sort: "recent" },
+        query: { ...filters, ...viewQuery[view ?? "recent"], sort: "recent" },
       })
       .pipe(Effect.orDie);
 

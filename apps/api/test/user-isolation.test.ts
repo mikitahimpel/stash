@@ -90,6 +90,7 @@ const seed = (w: World) =>
             periodStart: "2026-01-05T00:00:00.000Z",
             periodEnd: "2026-01-12T00:00:00.000Z",
             generatedAt: "2026-01-12T06:00:00.000Z",
+            // Stored before #193, so it still counts `archived`.
             totals: { saved: 1, seen: 0, done: 0, archived: 0 },
             topTags: [{ name: `${w.mark}-tag`, count: 1 }],
             topTypes: [{ type: "article", count: 1 }],
@@ -278,7 +279,7 @@ const cases: Record<string, Case> = {
   "links.get": { kind: "resource", input: (v) => ({ params: { id: v.link } }), status: 404 },
   "links.update": {
     kind: "resource",
-    input: (v) => ({ params: { id: v.link }, body: { status: "archived", tags: ["taken"] } }),
+    input: (v) => ({ params: { id: v.link }, body: { status: "done", tags: ["taken"] } }),
     status: 404,
   },
   "links.remove": { kind: "resource", input: (v) => ({ params: { id: v.link } }), status: 404 },

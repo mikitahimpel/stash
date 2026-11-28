@@ -89,7 +89,7 @@ describe("list_open_tabs", () => {
 });
 
 describe("archive_tab", () => {
-  it.effect("saves the tab as a link and queues a close-tab command", () =>
+  it.effect("saves the tab as a done link and queues a close-tab command", () =>
     Effect.gen(function* () {
       const result = yield* call("archive_tab", {
         deviceId: "device-zen",
@@ -101,8 +101,8 @@ describe("archive_tab", () => {
       const test = yield* Testing.TestApi;
       const links = yield* test.links;
       assert.deepStrictEqual(
-        links.map((link) => [link.url, link.title]),
-        [[openTab.url, "Open"]],
+        links.map((link) => [link.url, link.title, link.status]),
+        [[openTab.url, "Open", "done"]],
       );
       const commands = yield* test.commands;
       assert.deepStrictEqual(

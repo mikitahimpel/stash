@@ -222,7 +222,8 @@ const groups = (state: State) => {
             (link) =>
               matches(link, query) &&
               (query.status === undefined || link.status === query.status) &&
-              (query.seen === undefined || (link.status !== "new") === query.seen),
+              (query.seen === undefined || (link.status !== "new") === query.seen) &&
+              (query.done === undefined || (link.status === "done") === query.done),
           );
           const start = query.cursor === undefined ? 0 : Number(query.cursor);
           const end = start + (query.limit ?? 20);
@@ -277,15 +278,19 @@ const groups = (state: State) => {
           })),
         })),
       )
+      // Like the api: the tab's link is done (a stored one keeps `seen`), and the tab closes.
       .handle("archive", ({ payload }) =>
-        Effect.map(findIn(state.devices, "device", payload.deviceId), (device) => ({
-          link: save(
+        Effect.map(findIn(state.devices, "device", payload.deviceId), (device) => {
+          const saved = save(
             payload.title === undefined
               ? { url: payload.url }
               : { url: payload.url, title: payload.title },
-          ),
-          command: queue(device.id, { kind: "close-tab", url: payload.url }),
-        })),
+          );
+          return {
+            link: saved.status === "new" ? store({ ...saved, status: "done" }) : saved,
+            command: queue(device.id, { kind: "close-tab", url: payload.url }),
+          };
+        }),
       ),
   );
 

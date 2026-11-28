@@ -22,7 +22,7 @@ describe("history", () => {
         at("a", "2026-10-27T09:00:00.000Z", "new"),
         at("b", "2026-10-27T08:00:00.000Z", "seen"),
         at("c", "2026-10-26T08:00:00.000Z", "done"),
-        at("d", "2026-10-26T07:00:00.000Z", "archived"),
+        at("d", "2026-10-26T07:00:00.000Z", "done"),
         at("e", "2026-09-28T00:00:00.000Z", "new"),
         // Before the 30 days.
         at("f", "2026-09-27T23:59:59.000Z", "seen"),
@@ -32,11 +32,11 @@ describe("history", () => {
     );
     expect(history.days).toHaveLength(30);
     expect(history.days[0]).toEqual({ key: "2026-09-28", saved: 1, read: 0, unread: 1 });
-    expect(history.days.at(-2)).toEqual({ key: "2026-10-26", saved: 2, read: 1, unread: 0 });
+    expect(history.days.at(-2)).toEqual({ key: "2026-10-26", saved: 2, read: 2, unread: 0 });
     expect(history.days.at(-1)).toEqual({ key: "2026-10-27", saved: 2, read: 1, unread: 1 });
     expect({ saved: history.saved, read: history.read, unread: history.unread }).toEqual({
       saved: 5,
-      read: 2,
+      read: 3,
       unread: 2,
     });
   });

@@ -8,7 +8,7 @@ import { Tool } from "effect/ai";
 
 export const tool = Tool.make("archive_tab", {
   description:
-    "Save an open tab to the stash as a link, then close it on its device. " +
+    "Mark an open tab done: save it to the stash as a done link, then close it on its device. " +
     "The device closes the tab the next time it checks for commands.",
   parameters: Schema.Struct({
     deviceId: Device.DeviceId.annotate({ description: "The device the tab is open on." }),

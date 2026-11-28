@@ -14,7 +14,7 @@ export interface Fixture {
   readonly summary?: string;
   readonly text?: string;
   readonly type?: "article" | "video" | "tool" | "repo" | "other";
-  readonly status?: "new" | "seen" | "done" | "archived";
+  readonly status?: "new" | "seen" | "done";
   readonly tags?: ReadonlyArray<string>;
   /** The device the link was saved from. */
   readonly deviceId?: string;
@@ -51,7 +51,7 @@ export const fixtures: ReadonlyArray<Fixture> = [
     summary: "Weeknight dinners.",
     text: "Cooking pasta takes ten minutes. Some say economics of time matter.",
     type: "article",
-    status: "archived",
+    status: "done",
     tags: ["cooking"],
   },
   {

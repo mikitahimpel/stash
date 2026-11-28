@@ -74,17 +74,17 @@ const count = (table: string) =>
 const runAt = DateTime.makeUnsafe("2026-03-16T06:00:00.000Z");
 
 describe("handleScheduled", () => {
-  it.effect("runs the auto-archive job on its cron, for every user as that user", () =>
+  it.effect("runs the auto-done job on its cron, for every user as that user", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(runAt));
-      yield* ScheduledHandler.handleScheduled(ScheduledHandler.autoArchiveCron);
+      yield* ScheduledHandler.handleScheduled(ScheduledHandler.autoDoneCron);
       // Each user's stale tab is closed on their own device and saved into their own links.
       expect(yield* rows("SELECT user_id, device_id FROM commands ORDER BY device_id")).toEqual([
         { user_id: Testing.owner.id, device_id: "device-1" },
         { user_id: Testing.member.id, device_id: "device-2" },
       ]);
       expect(
-        yield* rows("SELECT user_id, url FROM links WHERE status = 'archived' ORDER BY url"),
+        yield* rows("SELECT user_id, url FROM links WHERE status = 'done' ORDER BY url"),
       ).toEqual([
         { user_id: Testing.owner.id, url: "https://example.com/stale-1" },
         { user_id: Testing.member.id, url: "https://example.com/stale-2" },

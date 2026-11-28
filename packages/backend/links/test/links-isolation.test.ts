@@ -76,7 +76,7 @@ describe("links of two users", () => {
       expect(
         yield* UpdateLink.updateLink(mine.id, {
           title: "Taken over",
-          status: "archived",
+          status: "done",
           tags: [Tag.TagName.make("intruder")],
         }).pipe(asMember, Effect.flip),
       ).toEqual(notFound);

@@ -16,20 +16,20 @@ const press = (key: string, overrides: Partial<Keyboard.KeyPress> = {}): Keyboar
 });
 
 describe("command", () => {
-  it("maps the Inbox keys", () => {
+  it("maps the Inbox keys: E is Done, D its alias, and seen has no key", () => {
     expect(
-      ["ArrowUp", "ArrowDown", "Enter", "s", "S", "d", "e", "x"].map((key) =>
+      ["ArrowUp", "ArrowDown", "Enter", "e", "E", "d", "s", "x"].map((key) =>
         InboxShortcuts.command(press(key)),
       ),
-    ).toEqual(["previous", "next", "open", "seen", "seen", "done", "archive", undefined]);
+    ).toEqual(["previous", "next", "open", "done", "done", "done", undefined, undefined]);
   });
 
   it("ignores keys typed into a field, already handled or with a modifier", () => {
-    expect(InboxShortcuts.command(press("s", { typing: true }))).toBeUndefined();
+    expect(InboxShortcuts.command(press("e", { typing: true }))).toBeUndefined();
     expect(InboxShortcuts.command(press("ArrowDown", { handled: true }))).toBeUndefined();
     expect(InboxShortcuts.command(press("d", { metaKey: true }))).toBeUndefined();
-    // The Delete confirmation is open: S, D and E wait.
-    expect(InboxShortcuts.command(press("s", { modal: true }))).toBeUndefined();
+    // The Delete confirmation is open: D and E wait.
+    expect(InboxShortcuts.command(press("d", { modal: true }))).toBeUndefined();
     expect(InboxShortcuts.command(press("e", { modal: true }))).toBeUndefined();
     expect(InboxShortcuts.command(press("e", { ctrlKey: true }))).toBeUndefined();
   });

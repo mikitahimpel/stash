@@ -60,7 +60,7 @@ export const justSaved: Atom.Writable<OpenTabsView.SavedIndex> = Atom.make<OpenT
 ).pipe(Atom.keepAlive);
 
 /**
- * Tabs hidden by an archive or close that is running or done (see `OpenTabsView.Hidden`). Kept
+ * Tabs hidden by a Done or close that is running or done (see `OpenTabsView.Hidden`). Kept
  * alive so a closed tab stays hidden when the user leaves the page and comes back.
  */
 export const hidden: Atom.Writable<ReadonlyArray<OpenTabsView.Hidden>> = Atom.make<
@@ -177,8 +177,11 @@ const optimistic = <A, E>(
     { concurrent: true },
   );
 
-/** Saves the tab as a link and queues a `close-tab` command for its device. */
-export const archive = optimistic("Couldn't archive the tab", ["tabs", "links"], (client, tab) =>
+/**
+ * Done on a tab: saves it as a done link and queues a `close-tab` command for its device (the
+ * api's `POST /tabs/archive`, whose path keeps its older name).
+ */
+export const markDone = optimistic("Couldn't mark the tab done", ["tabs", "links"], (client, tab) =>
   client.tabs.archive({
     payload: {
       deviceId: tab.deviceId,
@@ -278,7 +281,7 @@ const saveInput = (tab: OpenTabsView.TabRow): Link.SaveLinkInput => ({
 });
 
 /**
- * Saves tabs to Stash and leaves them open (unlike `archive`): one request for one tab or many.
+ * Saves tabs to Stash and leaves them open (unlike `markDone`): one request for one tab or many.
  * Tabs that are saved already, and second tabs of one page, are left out. The rows say Saved as
  * soon as the api answers; if it fails a toast says so and nothing changes. More tabs than one
  * request carries (`maxBatchSize`) are saved up to that many, and the toast says how many are left.

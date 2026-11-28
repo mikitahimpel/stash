@@ -9,6 +9,7 @@ import type * as SearchRequest from "@stash/web-search/search-request";
 import * as SearchRoute from "@stash/web-search/search-route";
 import { useSearchResults } from "@stash/web-search/use-search-results";
 import StartSavingCard from "@stash/web-settings/start-saving-card";
+import Toaster from "@stash/web-ui/toaster";
 import Button from "@stash/web-ui/button";
 import EmptyState from "@stash/web-ui/empty-state";
 import ErrorState from "@stash/web-ui/error-state";
@@ -173,7 +174,7 @@ watch([result, allPending], ([now]) => {
 });
 
 // Nothing saved, ever: the page shows how to start instead of an empty list and its filters. An
-// empty feed alone doesn't say that, since the links may be seen, archived or old.
+// empty feed alone doesn't say that, since the links may be done or old.
 const anySaved = AtomVue.useAtomValue(() => LinksAtoms.anySaved);
 const firstRun = computed(
   () =>
@@ -210,21 +211,31 @@ const deviceOptions = computed(() =>
   [...deviceNames.value].map(([value, label]) => ({ value, label })),
 );
 
+const emptyFeeds: Readonly<
+  Record<LinksAtoms.Feed, { readonly title: string; readonly description: string }>
+> = {
+  inbox: { title: "All done", description: "Links you save show up here until you're done." },
+  new: { title: "All caught up", description: "You've opened everything you saved." },
+  seen: {
+    title: "Nothing here",
+    description: "Links you opened and aren't done with show up here.",
+  },
+  done: { title: "Nothing done yet", description: "Links you mark done show up here." },
+};
+
 const empty = computed(() =>
   searching.value
     ? { title: "No matches", description: "Try other words, or another mode or filter." }
     : filtered.value
       ? { title: "No matches", description: "No links match these filters." }
-      : filters.value.feed === "unseen"
-        ? { title: "All caught up", description: "You've seen everything you saved." }
-        : { title: "Nothing here", description: "Links you save show up here." },
+      : emptyFeeds[filters.value.feed],
 );
 
 // The row the keyboard is on, by id, so it stays put while the feed reloads around it.
 const selectedId = ref<Link.LinkId | undefined>(undefined);
 watch(filters, () => (selectedId.value = undefined));
 const selectedIndex = computed(() => links.value.findIndex((link) => link.id === selectedId.value));
-// A row that left the feed (marked seen on Not yet seen) passes the selection to the next one.
+// A row that left the feed (marked done in the Inbox) passes the selection to the next one.
 let lastIndex = -1;
 watch(links, (now) => {
   if (selectedId.value === undefined || selectedIndex.value !== -1) return;
@@ -246,14 +257,17 @@ const select = (index: number) => {
   );
 };
 
-const setStatus = AtomVue.useAtomSet(() => LinksAtoms.setStatus, { mode: "promiseExit" });
+const toggleDone = AtomVue.useAtomSet(() => LinksAtoms.toggleDone, { mode: "promiseExit" });
 const failed = ref(false);
-const changeStatus = async (link: Link.Link, status: Link.LinkStatus) => {
-  // The same changes the row's action bar offers.
-  const applies = status === "seen" ? link.status === "new" : link.status !== status;
-  if (!applies) return;
-  failed.value = Exit.isFailure(await setStatus({ id: link.id, status }));
+/** Done on the selected row, as its action bar's button. */
+const done = async (link: Link.Link) => {
+  failed.value = Exit.isFailure(await toggleDone(link));
 };
+
+const toasts = AtomVue.useAtomValue(() => LinksAtoms.toasts);
+const dismiss = (id: string) => LinksAtoms.dismissToast(registry, id);
+// The one toast with an action is Done's, and the action is Undo.
+const undoDone = AtomVue.useAtomSet(() => LinksAtoms.undoDone);
 
 const run = (command: InboxShortcuts.Command) => {
   const index = selectedIndex.value;
@@ -266,12 +280,8 @@ const run = (command: InboxShortcuts.Command) => {
     case "open":
       if (link) opened();
       return link && router.push({ name: "link-details", params: { id: link.id } });
-    case "seen":
-      return link && changeStatus(link, "seen");
     case "done":
-      return link && changeStatus(link, "done");
-    case "archive":
-      return link && changeStatus(link, "archived");
+      return link && done(link);
   }
 };
 
@@ -399,10 +409,9 @@ onMounted(() => listen({ run }));
       >
         <span class="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> select</span>
         <span class="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
-        <span class="flex items-center gap-1"><Kbd>S</Kbd> seen</span>
-        <span class="flex items-center gap-1"><Kbd>D</Kbd> done</span>
-        <span class="flex items-center gap-1"><Kbd>E</Kbd> archive</span>
+        <span class="flex items-center gap-1"><Kbd>E</Kbd> or <Kbd>D</Kbd> done</span>
       </p>
     </template>
+    <Toaster :toasts="toasts" @dismiss="dismiss" @action="undoDone" />
   </section>
 </template>

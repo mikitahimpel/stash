@@ -198,8 +198,8 @@ export const query = <A, E>(
  * `invalidates`, so the queries that depend on those keys refresh.
  *
  * ```ts
- * const archive = ApiAtoms.mutation(["links"], (client, id: LinkId) =>
- *   client.links.update({ params: { id }, payload: { status: "archived" } }),
+ * const markDone = ApiAtoms.mutation(["links"], (client, id: LinkId) =>
+ *   client.links.update({ params: { id }, payload: { status: "done" } }),
  * );
  * ```
  */

@@ -86,7 +86,7 @@ describe("view", () => {
   );
 });
 
-describe("archive", () => {
+describe("markDone", () => {
   it.effect("hides the tab at once, posts it and refreshes the tabs", () =>
     Effect.gen(function* () {
       const response = gate();
@@ -100,22 +100,25 @@ describe("archive", () => {
         "POST /tabs/archive": (request) => {
           posted.push(body(request));
           return response.wait(() =>
-            ApiTesting.json(Fixtures.archived("laptop", "https://example.com/a", "Example a"), 201),
+            ApiTesting.json(
+              Fixtures.markedDone("laptop", "https://example.com/a", "Example a"),
+              201,
+            ),
           );
         },
       });
       const unmount = reg.mount(OpenTabsAtoms.view);
       yield* loaded(reg);
 
-      reg.set(OpenTabsAtoms.archive, rowOf(reg, "a"));
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "a"));
       expect(shown(reg)).toEqual([["https://example.com/b"]]);
 
       response.open();
-      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.archive, { suspendOnWaiting: true });
+      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.markDone, { suspendOnWaiting: true });
       expect(posted).toEqual([
         { deviceId: "laptop", url: "https://example.com/a", title: "Example a" },
       ]);
-      // The refreshed snapshot predates the archive, so the tab stays hidden.
+      // The refreshed snapshot predates the Done, so the tab stays hidden.
       yield* loaded(reg);
       expect(lists).toBe(2);
       expect(shown(reg)).toEqual([["https://example.com/b"]]);
@@ -136,13 +139,13 @@ describe("archive", () => {
           ),
         "POST /tabs/archive": (request) => {
           posted.push(body(request));
-          return ApiTesting.json(Fixtures.archived("laptop", "https://example.com/a", null), 201);
+          return ApiTesting.json(Fixtures.markedDone("laptop", "https://example.com/a", null), 201);
         },
       });
       const unmount = reg.mount(OpenTabsAtoms.view);
       yield* loaded(reg);
-      reg.set(OpenTabsAtoms.archive, rowOf(reg, "a"));
-      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.archive, { suspendOnWaiting: true });
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "a"));
+      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.markDone, { suspendOnWaiting: true });
       expect(posted).toEqual([{ deviceId: "laptop", url: "https://example.com/a" }]);
       unmount();
     }),
@@ -161,17 +164,17 @@ describe("archive", () => {
       const unmount = reg.mount(OpenTabsAtoms.view);
       yield* loaded(reg);
 
-      reg.set(OpenTabsAtoms.archive, rowOf(reg, "a"));
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "a"));
       expect(shown(reg)).toEqual([["https://example.com/b"]]);
 
       response.open();
       const exit = yield* Effect.exit(
-        AtomRegistry.getResult(reg, OpenTabsAtoms.archive, { suspendOnWaiting: true }),
+        AtomRegistry.getResult(reg, OpenTabsAtoms.markDone, { suspendOnWaiting: true }),
       );
       expect(Exit.isFailure(exit)).toBe(true);
       expect(shown(reg)).toEqual([["https://example.com/a", "https://example.com/b"]]);
       expect(reg.get(OpenTabsAtoms.toasts)).toMatchObject([
-        { title: "Couldn't archive the tab", description: "Example a", variant: "destructive" },
+        { title: "Couldn't mark the tab done", description: "Example a", variant: "destructive" },
       ]);
       unmount();
     }),
@@ -185,9 +188,9 @@ describe("archive", () => {
       });
       const unmount = reg.mount(OpenTabsAtoms.view);
       yield* loaded(reg);
-      reg.set(OpenTabsAtoms.archive, rowOf(reg, "a"));
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "a"));
       const exit = yield* Effect.exit(
-        AtomRegistry.getResult(reg, OpenTabsAtoms.archive, { suspendOnWaiting: true }),
+        AtomRegistry.getResult(reg, OpenTabsAtoms.markDone, { suspendOnWaiting: true }),
       );
       expect(Exit.isFailure(exit)).toBe(true);
       expect(shown(reg)).toEqual([["https://example.com/a", "https://example.com/b"]]);
@@ -206,17 +209,17 @@ describe("archive", () => {
           const payload = body(request) as { url: string };
           posted.push(payload.url);
           return response.wait(() =>
-            ApiTesting.json(Fixtures.archived("laptop", payload.url, null), 201),
+            ApiTesting.json(Fixtures.markedDone("laptop", payload.url, null), 201),
           );
         },
       });
       const unmount = reg.mount(OpenTabsAtoms.view);
       yield* loaded(reg);
-      reg.set(OpenTabsAtoms.archive, rowOf(reg, "a"));
-      reg.set(OpenTabsAtoms.archive, rowOf(reg, "b"));
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "a"));
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "b"));
       expect(shown(reg)).toEqual([[]]);
       response.open();
-      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.archive, { suspendOnWaiting: true });
+      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.markDone, { suspendOnWaiting: true });
       yield* loaded(reg);
       expect(posted).toEqual(["https://example.com/a", "https://example.com/b"]);
       expect(shown(reg)).toEqual([[]]);
@@ -529,7 +532,7 @@ describe("save", () => {
         { url: "https://example.com/a", title: "Example a", deviceId: "laptop" },
       ]);
       expect(savedIds(reg)).toEqual(["link-a", null]);
-      // The tab stays open: saving is not archiving.
+      // The tab stays open: saving is not Done.
       expect(shown(reg)).toEqual([["https://example.com/a", "https://example.com/b"]]);
       unmount();
     }),
