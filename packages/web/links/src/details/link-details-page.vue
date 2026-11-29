@@ -134,6 +134,10 @@ watch(
 const toasts = AtomVue.useAtomValue(() => LinksAtoms.toasts);
 const dismiss = (id: string) => LinksAtoms.dismissToast(registry, id);
 const undoDone = AtomVue.useAtomSet(() => LinksAtoms.undoDone);
+const undo = (toastId: string) => {
+  const id = LinksAtoms.undoTarget(toastId);
+  if (id !== undefined) undoDone(id);
+};
 
 const deleteFailed = ref(false);
 // After a delete the page has nothing to show: back to the Inbox it was opened from, with its
@@ -363,6 +367,6 @@ const leave = () => (back.history ? router.back() : void router.replace({ name: 
         </span>
       </div>
     </article>
-    <Toaster :toasts="toasts" @dismiss="dismiss" @action="undoDone" />
+    <Toaster :toasts="toasts" @dismiss="dismiss" @action="undo" />
   </section>
 </template>

@@ -120,6 +120,7 @@ const summary = computed(() =>
         data-slot="link-host"
         class="relative hover:text-foreground"
         @click.stop="markOpened(link)"
+        @auxclick="markOpened(link)"
         >{{ LinkDisplay.domain(link) }}</a
       >
       <span

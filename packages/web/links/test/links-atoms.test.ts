@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from "@effect/vitest";
-import type * as Link from "@stash/contracts-domain/link";
+import * as Link from "@stash/contracts-domain/link";
 import type * as Tag from "@stash/contracts-domain/tag";
 import * as ApiTesting from "@stash/web-api-client/testing";
 import * as Effect from "effect/Effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as Schema from "effect/Schema";
 import * as LinksAtoms from "../src/links-atoms.ts";
 import * as Fixtures from "./fixtures.ts";
 
@@ -138,6 +139,88 @@ describe("feed", () => {
 
       expect(after.items.map((link) => link.status)).toEqual(["done"]);
       unmount();
+    }),
+  );
+});
+
+describe("markOpened", () => {
+  const decode = Schema.decodeUnknownSync(Link.Link);
+
+  /** A feed whose GET /links calls are counted, and PATCH bodies recorded. */
+  const counting = () => {
+    const calls = { lists: 0, patches: [] as Array<unknown> };
+    const reg = use({
+      "GET /links": () => {
+        calls.lists += 1;
+        return Fixtures.page([Fixtures.link("a")]);
+      },
+      "PATCH /links/:id": (request, { id = "" }) =>
+        Effect.map(Fixtures.body(request), (body) => {
+          calls.patches.push(body);
+          return ApiTesting.json(Fixtures.link(id, { status: "seen" }));
+        }),
+    });
+    return { calls, reg };
+  };
+
+  it.effect("marks a new link seen, and the feed reloads", () =>
+    Effect.gen(function* () {
+      const { calls, reg } = counting();
+      const feed = LinksAtoms.feed(LinksAtoms.defaultFilters);
+      const unmount = reg.mount(feed);
+      yield* AtomRegistry.getResult(reg, feed);
+
+      reg.set(LinksAtoms.markOpened, decode(Fixtures.link("a")));
+      yield* AtomRegistry.getResult(reg, LinksAtoms.markOpened, { suspendOnWaiting: true });
+      yield* AtomRegistry.getResult(reg, feed, { suspendOnWaiting: true });
+
+      expect(calls.patches).toEqual([{ status: "seen" }]);
+      expect(calls.lists).toBe(2);
+      unmount();
+    }),
+  );
+
+  it.effect("sends nothing for a link that is not new, and reloads nothing", () =>
+    Effect.gen(function* () {
+      const { calls, reg } = counting();
+      const feed = LinksAtoms.feed(LinksAtoms.defaultFilters);
+      const unmount = reg.mount(feed);
+      yield* AtomRegistry.getResult(reg, feed);
+
+      for (const status of ["seen", "done"]) {
+        reg.set(LinksAtoms.markOpened, decode(Fixtures.link("a", { status })));
+        yield* AtomRegistry.getResult(reg, LinksAtoms.markOpened, { suspendOnWaiting: true });
+      }
+      yield* AtomRegistry.getResult(reg, feed, { suspendOnWaiting: true });
+
+      expect(calls.patches).toEqual([]);
+      expect(calls.lists).toBe(1);
+      unmount();
+    }),
+  );
+});
+
+describe("Done toasts", () => {
+  const decode = Schema.decodeUnknownSync(Link.Link);
+
+  it.effect("keep the link for Undo while shown, and drop it when dismissed", () =>
+    Effect.gen(function* () {
+      const reg = use({
+        "PATCH /links/:id": (request, { id = "" }) =>
+          Effect.map(Fixtures.body(request), (body) =>
+            ApiTesting.json(Fixtures.link(id, body as Record<string, unknown>)),
+          ),
+      });
+      reg.set(LinksAtoms.toggleDone, decode(Fixtures.link("a", { status: "seen" })));
+      yield* AtomRegistry.getResult(reg, LinksAtoms.toggleDone, { suspendOnWaiting: true });
+
+      const [toast] = reg.get(LinksAtoms.toasts);
+      expect(toast?.action).toBe("Undo");
+      expect(LinksAtoms.undoTarget(toast!.id)).toBe("a");
+
+      LinksAtoms.dismissToast(reg, toast!.id);
+      expect(reg.get(LinksAtoms.toasts)).toEqual([]);
+      expect(LinksAtoms.undoTarget(toast!.id)).toBeUndefined();
     }),
   );
 });

@@ -59,11 +59,12 @@ export const LinkIds = Schema.String.pipe(
  * in status `new`. `done: false` means the Inbox: links that are not `done` (`new` or `seen`), and
  * `done: true` the same as `status: "done"`. `status` also takes the old `archived`, as `done`.
  * `url` looks a link up by its URL: the page holds the one link stored for that page (the same
- * canonical URL, so tracking parameters and the like don't matter), or nothing. A client asks this to learn whether a page is already saved, without saving it. `updatedSince`
- * keeps the links that changed at or after that moment (see `Link.updatedAt`): a client that
- * follows the live stream (`GET /events`) catches up with it after a gap. `ids` keeps the links
- * with these ids: a client without the stream asks for the links it is waiting on. Neither tells
- * about deleted links. `cursor` is the opaque `nextCursor` of the previous page.
+ * canonical URL, so tracking parameters and the like don't matter), or nothing. A client asks
+ * this to learn whether a page is already saved, without saving it. `updatedSince` keeps the
+ * links that changed at or after that moment (see `Link.updatedAt`): a client that follows the
+ * live stream (`GET /events`) catches up with it after a gap. `ids` keeps the links with these
+ * ids: a client without the stream asks for the links it is waiting on. Neither tells about
+ * deleted links. `cursor` is the opaque `nextCursor` of the previous page.
  */
 export const ListLinksQuery = Schema.Struct({
   status: Schema.optionalKey(Link.LinkStatusInput),

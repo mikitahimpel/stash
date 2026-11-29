@@ -1,8 +1,9 @@
 -- `archived` is `done` now (#193): a link is `new`, then `seen` once opened, then `done`.
 --
--- Every archived link becomes done. It keeps its `updated_at`, which is when it was archived (the
--- status change was its last change), so that time is its done time: the touch trigger of
--- 0010-link-updated-at.sql is dropped around the update and created again exactly as it was.
+-- Every archived link becomes done. There is no archive time, so it keeps its `updated_at`, the
+-- closest time there is (the archiving, or a later edit or enrichment), as its done time: the
+-- touch trigger of 0010-link-updated-at.sql is dropped around the update and created again
+-- exactly as it was.
 DROP TRIGGER IF EXISTS links_touch_after_update;
 
 UPDATE links SET status = 'done' WHERE status = 'archived';

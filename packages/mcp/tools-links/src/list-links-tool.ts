@@ -18,7 +18,7 @@ export const tool = Tool.make("list_links", {
     ),
     tag: Schema.optionalKey(Tag.TagName),
     type: Schema.optionalKey(Link.LinkType),
-    status: Schema.optionalKey(Link.LinkStatus),
+    status: Schema.optionalKey(Link.LinkStatusInput.annotate({ description: "new, seen or done" })),
     limit: Schema.optionalKey(Links.PageSize.annotate({ description: "Page size (default 20)" })),
     cursor: Schema.optionalKey(
       Schema.String.pipe(Schema.check(Schema.isNonEmpty())).annotate({

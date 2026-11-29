@@ -21,9 +21,9 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-// Every job runs once per user, as that user (`ForEachUser`): each user's stale tabs are marked done
-// in their own links, each gets their own digest, and each one's pending links are requeued within
-// their own daily AI quota. A user whose run fails does not stop the others.
+// Every job runs once per user, as that user (`ForEachUser`): each user's stale tabs are marked
+// done in their own links, each gets their own digest, and each one's pending links are requeued
+// within their own daily AI quota. A user whose run fails does not stop the others.
 //
 // The Cron Triggers of the `Api` Worker. Keep them in sync with `crons` in the root
 // `alchemy.run.ts`. Cron expressions are in UTC.

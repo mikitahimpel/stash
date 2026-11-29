@@ -10,7 +10,8 @@ export const tool = Tool.make("set_link_status", {
     "seen brings a done link back. Reading a link with get_link does not mark it seen.",
   parameters: Schema.Struct({
     id: Link.LinkId.annotate({ description: "Link id from search_links or list_links" }),
-    status: Link.LinkStatus.annotate({ description: "new, seen or done" }),
+    // A client that still holds the tool list from before #193 may send `archived`: it is `done`.
+    status: Link.LinkStatusInput.annotate({ description: "new, seen or done" }),
   }),
   success: Link.Link,
   failure: Errors.NotFound,

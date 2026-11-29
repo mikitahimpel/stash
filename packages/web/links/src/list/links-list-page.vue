@@ -268,6 +268,10 @@ const toasts = AtomVue.useAtomValue(() => LinksAtoms.toasts);
 const dismiss = (id: string) => LinksAtoms.dismissToast(registry, id);
 // The one toast with an action is Done's, and the action is Undo.
 const undoDone = AtomVue.useAtomSet(() => LinksAtoms.undoDone);
+const undo = (toastId: string) => {
+  const id = LinksAtoms.undoTarget(toastId);
+  if (id !== undefined) undoDone(id);
+};
 
 const run = (command: InboxShortcuts.Command) => {
   const index = selectedIndex.value;
@@ -412,6 +416,6 @@ onMounted(() => listen({ run }));
         <span class="flex items-center gap-1"><Kbd>E</Kbd> or <Kbd>D</Kbd> done</span>
       </p>
     </template>
-    <Toaster :toasts="toasts" @dismiss="dismiss" @action="undoDone" />
+    <Toaster :toasts="toasts" @dismiss="dismiss" @action="undo" />
   </section>
 </template>

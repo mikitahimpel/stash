@@ -128,26 +128,37 @@ export const setStatus = ApiAtoms.mutation(
 
 /**
  * Marks a `new` link `seen`, because the user opened it: its page, its Open, its address from a
- * row. Any other link is left as it is, and nothing is sent. Opening a link from the extension
- * popup or MCP's `get_link` does not come through here, so it does not count.
+ * row. Any other link is left as it is: nothing is sent and no query reloads. Opening a link from
+ * the extension popup or MCP's `get_link` does not come through here, so it does not count.
  */
-export const markOpened = ApiAtoms.mutation(["links"], (client, link: Link.Link) =>
-  LinkStatusActions.opened(link) === undefined
-    ? Effect.succeed(link)
-    : client.links.update({ params: { id: link.id }, payload: { status: "seen" } }),
-);
+export const markOpened = StashApiClient.runtime.fn<Link.Link>()((link) => {
+  const status = LinkStatusActions.opened(link);
+  if (status === undefined) return Effect.succeed(link);
+  return StashApiClient.use((client) =>
+    client.links.update({ params: { id: link.id }, payload: { status } }),
+  ).pipe(Reactivity.mutation(["links"]));
+});
 
 /** The toasts of the links pages: Done's, with its Undo. Kept while the app is open. */
 export const toasts: Atom.Writable<ReadonlyArray<ToastMessage>> = Atom.make<
   ReadonlyArray<ToastMessage>
 >([]).pipe(Atom.keepAlive);
 
-export const dismissToast = (registry: AtomRegistry.AtomRegistry, id: string): void =>
-  registry.update(toasts, (all) => all.filter((toast) => toast.id !== id));
-
-// The link each Done toast takes back with Undo, by the toast's id.
+// The link each Done toast takes back with Undo, by the toast's id, while the toast is shown.
 const undoable = new Map<string, Link.LinkId>();
 let toastCount = 0;
+
+/** Closes a toast. Its Undo goes with it. */
+export const dismissToast = (registry: AtomRegistry.AtomRegistry, id: string): void => {
+  undoable.delete(id);
+  registry.update(toasts, (all) => all.filter((toast) => toast.id !== id));
+};
+
+/**
+ * The link whose Done the toast with this id takes back, if it is still shown. Read it when Undo
+ * is pressed: the toaster closes the toast right after.
+ */
+export const undoTarget = (toastId: string): Link.LinkId | undefined => undoable.get(toastId);
 
 /**
  * Done on a link (the button, E or D): a link that is not done becomes `done`, and a toast says so
@@ -171,14 +182,10 @@ export const toggleDone = StashApiClient.runtime.fn<Link.Link>()((link, get) =>
   }),
 );
 
-/** Undo on a Done toast: the link comes back as `seen`. */
-export const undoDone = ApiAtoms.mutation(["links"], (client, toastId: string) => {
-  const id = undoable.get(toastId);
-  undoable.delete(toastId);
-  return id === undefined
-    ? Effect.void
-    : Effect.asVoid(client.links.update({ params: { id }, payload: { status: "seen" } }));
-});
+/** Undo on a Done toast (see `undoTarget`): the link comes back as `seen`. */
+export const undoDone = ApiAtoms.mutation(["links"], (client, id: Link.LinkId) =>
+  Effect.asVoid(client.links.update({ params: { id }, payload: { status: "seen" } })),
+);
 
 /**
  * Saves a link for the `/save` page, with the title and source device its address names. The feed
