@@ -7,15 +7,15 @@ const page = { render: () => null };
 const router = () =>
   createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/settings", name: "settings", component: page }, ...routes],
+    routes: [{ path: "/settings/devices", name: "settings-devices", component: page }, ...routes],
   });
 
 describe("connect routes", () => {
   it.each([
-    ["/connect", "/settings#connections"],
-    ["/connect?guide=iphone", "/settings?guide=iphone#connections"],
-    ["/connect?guide=extension", "/settings?guide=extension#connections"],
-  ])("takes %s to the section of Settings, with its guide", async (from, to) => {
+    ["/connect", "/settings/devices"],
+    ["/connect?guide=iphone", "/settings/devices?guide=iphone"],
+    ["/connect?guide=extension", "/settings/devices?guide=extension"],
+  ])("takes %s to Settings → Devices & connections, with its guide", async (from, to) => {
     const app = router();
     await app.push(from);
     expect(app.currentRoute.value.fullPath).toBe(to);

@@ -10,6 +10,11 @@ const props = defineProps<{
    * line keeps its place, so the header is one height in every state of the page.
    */
   subtitle?: string;
+  /**
+   * The title on a phone, where it differs: a page with a section list (Settings) shows the open
+   * section's name there, since the section has the screen to itself.
+   */
+  phoneTitle?: string | undefined;
   class?: HTMLAttributes["class"];
 }>();
 
@@ -26,7 +31,11 @@ defineSlots<{ actions?: () => unknown }>();
          it use <SectionHeader />. -->
     <div class="flex min-w-0 flex-col gap-1">
       <h1 class="text-title text-foreground">
-        {{ title }}
+        <template v-if="phoneTitle">
+          <span data-slot="page-header-phone-title" class="sm:hidden">{{ phoneTitle }}</span>
+          <span data-slot="page-header-title" class="max-sm:hidden">{{ title }}</span>
+        </template>
+        <template v-else>{{ title }}</template>
       </h1>
       <p
         v-if="subtitle !== undefined"

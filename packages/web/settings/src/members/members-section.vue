@@ -1,40 +1,59 @@
 <script setup lang="ts">
-import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-vue";
+import { injectRegistry, useAtom, useAtomSet, useAtomValue } from "@effect/atom-vue";
 import type * as Members from "@stash/contracts-api/members";
 import type * as Invite from "@stash/contracts-domain/invite";
 import * as PageOrigin from "@stash/web-platform/page-origin";
 import Button from "@stash/web-ui/button";
+import ErrorState from "@stash/web-ui/error-state";
 import ListRow from "@stash/web-ui/list-row";
+import ListRowSkeleton from "@stash/web-ui/list-row-skeleton";
 import ListRowTitle from "@stash/web-ui/list-row-title";
 import SectionHeader from "@stash/web-ui/section-header";
+import { useDelayedLoading } from "@stash/web-ui/use-delayed-loading";
 import * as DateTime from "effect/DateTime";
 import * as Exit from "effect/Exit";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { computed, ref } from "vue";
+import { computed, ref, watchEffect } from "vue";
+import { useRouter } from "vue-router";
 import * as SettingsRows from "../settings-rows.ts";
 import ConfirmDialog from "./confirm-dialog.vue";
 import InviteLinkDialog from "./invite-link-dialog.vue";
 import * as MembersAtoms from "./members-atoms.ts";
 
-// The last sections of Settings (#177), so nothing above moves when they arrive:
-//
-// - "AI summaries", for a user with a daily cap that is used up or close to it: a quiet line.
-// - "Members", for the owner only: who is here, removing someone (with everything they stored),
-//   and invite links.
-//
-// A member sees no Members section at all: the lists are not even asked for.
-const account = useAtomValue(() => MembersAtoms.account);
+// Settings → Members (#177), for the owner only: who is here, removing someone (with everything
+// they stored), and invite links. A member has no such section: the lists are not even asked
+// for, and the address leads to the first section.
+const account = useAtomValue(() => MembersAtoms.profile);
 const me = computed(() => (AsyncResult.isSuccess(account.value) ? account.value.value : undefined));
 const isOwner = computed(() => me.value?.role === "owner");
-const notice = computed(() =>
-  me.value === undefined ? undefined : MembersAtoms.quotaNotice(me.value.ai),
-);
+const router = useRouter();
+watchEffect(() => {
+  if (me.value !== undefined && !isOwner.value) void router.replace({ name: "settings" });
+});
 
 const noMembers = Atom.make(AsyncResult.initial<ReadonlyArray<Members.Member>>());
 const noInvites = Atom.make(AsyncResult.initial<ReadonlyArray<Invite.Invite>>());
 const members = useAtomValue(() => (isOwner.value ? MembersAtoms.members : noMembers));
 const invites = useAtomValue(() => (isOwner.value ? MembersAtoms.invites : noInvites));
+
+const loaded = computed(
+  () => AsyncResult.isSuccess(members.value) && AsyncResult.isSuccess(invites.value),
+);
+// The account decides whether the lists are asked for at all, so its failure is theirs too.
+const loadFailed = computed(
+  () =>
+    AsyncResult.isFailure(account.value) ||
+    AsyncResult.isFailure(members.value) ||
+    AsyncResult.isFailure(invites.value),
+);
+const loading = useDelayedLoading(() => !loaded.value && !loadFailed.value);
+const registry = injectRegistry();
+const retry = () => {
+  registry.refresh(MembersAtoms.profile);
+  registry.refresh(MembersAtoms.members);
+  registry.refresh(MembersAtoms.invites);
+};
 
 const now = DateTime.nowUnsafe();
 const people = computed(() => (AsyncResult.isSuccess(members.value) ? members.value.value : []));
@@ -113,26 +132,24 @@ const dialog = computed(() => {
 </script>
 
 <template>
-  <section v-if="notice" aria-label="AI summaries" class="flex flex-col gap-1">
-    <SectionHeader title="AI summaries" />
-    <ul>
-      <ListRow as="li" data-test="ai-quota">
-        <template #title
-          ><ListRowTitle muted>{{ notice }}</ListRowTitle></template
-        >
-      </ListRow>
-    </ul>
-  </section>
-
   <section
-    v-if="isOwner && AsyncResult.isSuccess(members) && AsyncResult.isSuccess(invites)"
+    v-if="me === undefined || isOwner"
     aria-label="Members"
     class="flex flex-col gap-1"
     data-test="members"
   >
-    <SectionHeader title="Members" :count="people.length" />
+    <SectionHeader title="People" v-bind="loaded ? { count: people.length } : {}" />
     <p v-if="createError" role="alert" class="text-body text-destructive">{{ createError }}</p>
-    <ul>
+    <ErrorState v-if="loadFailed" title="Couldn't load the members" @retry="retry" />
+    <ul
+      v-else-if="!loaded"
+      aria-busy="true"
+      :data-state="loading ? 'loading' : undefined"
+      :class="loading ? undefined : 'invisible'"
+    >
+      <ListRowSkeleton v-for="n in 2" :key="n" as="li" trailing />
+    </ul>
+    <ul v-else>
       <ListRow v-for="member in people" :key="member.id" as="li" data-test="member">
         <template #title>
           <ListRowTitle v-bind="{ 'data-test': 'member-name' }">{{

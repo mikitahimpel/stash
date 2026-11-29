@@ -37,6 +37,8 @@ import ListRowTitle from "@stash/web-ui/list-row-title";
 import SearchField from "@stash/web-ui/search-field";
 import PageHeader from "@stash/web-ui/page-header";
 import SectionHeader from "@stash/web-ui/section-header";
+import SectionNav from "@stash/web-ui/section-nav";
+import SectionNavItem from "@stash/web-ui/section-nav-item";
 import SegmentedControl from "@stash/web-ui/segmented-control";
 import type { SegmentedControlOption } from "@stash/web-ui/segmented-control-option";
 import FilterMenu from "@stash/web-ui/filter-menu";
@@ -100,6 +102,8 @@ const themes: ReadonlyArray<SegmentedControlOption<Theme.Preference>> = [
 ];
 
 const view = ref<"inbox" | "open-now" | "search" | "settings">("inbox");
+const gallerySections = ["Account", "Devices & connections", "Developer"] as const;
+const gallerySection = ref<string>("Account");
 const compactOpen = ref(true);
 const compactPicked = ref(true);
 const compactRows = [
@@ -345,6 +349,21 @@ const swatches = [
               <div class="flex"><ToggleChip disabled size="lg">Off</ToggleChip></div>
             </div>
           </div>
+        </section>
+
+        <section class="flex flex-col gap-3">
+          <SectionHeader title="Section list" count="a column from sm, rows on phones" />
+          <SectionNav label="Example sections" class="max-w-xs">
+            <SectionNavItem
+              v-for="section in gallerySections"
+              :key="section"
+              href="#"
+              :active="section === gallerySection"
+              @click.prevent="gallerySection = section"
+            >
+              {{ section }}
+            </SectionNavItem>
+          </SectionNav>
         </section>
 
         <section class="flex flex-col gap-3">

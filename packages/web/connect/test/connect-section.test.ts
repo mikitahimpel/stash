@@ -80,24 +80,24 @@ describe("Connect section", () => {
     expect(wrapper.find("[data-guide]").exists()).toBe(false);
   });
 
-  it("is the Devices & connections section of Settings, anchored for /connect", async () => {
+  it("is the Devices & connections section of Settings, anchored for old links", async () => {
     const { wrapper } = await mountPage();
     expect(wrapper.element.tagName).toBe("SECTION");
     expect(wrapper.attributes("id")).toBe(Routes.connectionsHash.slice(1));
     expect(wrapper.attributes("aria-label")).toBe("Devices & connections");
     expect(wrapper.find("h1").exists()).toBe(false);
     expect(wrapper.find("[data-slot=section-header] h2").text()).toBe(
-      "Devices & connections 0 of 4 connected",
+      "Connections 0 of 4 connected",
     );
   });
 
-  it("opens and closes a guide in place, on the Settings page", async () => {
+  it("opens and closes a guide in place, in its section of Settings", async () => {
     const { wrapper } = await mountPage("mac");
     const to = (source: string) =>
       wrapper.find(`[data-source=${source}]`).findComponent(RouterLinkStub).props("to");
-    expect(to("iphone")).toEqual({ name: "settings", query: { guide: "iphone" } });
+    expect(to("iphone")).toEqual({ name: "settings-devices", query: { guide: "iphone" } });
     // The open guide's title closes it.
-    expect(to("mac")).toEqual({ name: "settings", query: {} });
+    expect(to("mac")).toEqual({ name: "settings-devices", query: {} });
   });
 
   it("walks the iPhone guide: creates the device, prefills the Shortcut, waits for a save", async () => {

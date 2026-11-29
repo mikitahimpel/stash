@@ -104,7 +104,8 @@ export const probe = (body: HTMLElement): Snapshot => {
   if (main === null) throw new Error("no <main> on the page");
   const mainStyle = css(main);
   const mainBox = box(main);
-  const content = {
+  type Edges = { readonly left: number; readonly right: number };
+  const content: Edges = {
     left: mainBox.left + parseFloat(mainStyle.paddingLeft),
     right: mainBox.right - parseFloat(mainStyle.paddingRight),
   };
@@ -176,10 +177,10 @@ export const probe = (body: HTMLElement): Snapshot => {
   // `sm` up, its content inset.
   const isMediaRow = (el: Element) =>
     el.hasAttribute("data-media-row") || el.hasAttribute("data-compact-row");
-  const mediaRowEdges = (row: Element) => {
+  const mediaRowEdges = (row: Element, area: Edges) => {
     const b = box(row);
     const inked = ink(row);
-    const within = b.left >= content.left - 0.5 && b.right <= content.right + 0.5;
+    const within = b.left >= area.left - 0.5 && b.right <= area.right + 0.5;
     return within
       ? { left: b.left, right: b.right, rightIsBox: true }
       : { left: inked.left, right: inked.right, rightIsBox: false };
@@ -194,7 +195,8 @@ export const probe = (body: HTMLElement): Snapshot => {
       .filter((line) => css(line).gridColumnStart !== "1")
       .map((line) => ({ label: label(line), left: ink(line).left ?? box(line).left }));
 
-  const addBlock = (el: Element, isCentered: boolean) => {
+  const addBlock = (el: Element, isCentered: boolean, edges?: Edges) => {
+    const area = edges ?? content;
     const id = blocks.length;
     blockOf.set(el, id);
     const slot = el.getAttribute("data-slot");
@@ -207,9 +209,9 @@ export const probe = (body: HTMLElement): Snapshot => {
       box(el).left <= 0.5 &&
       box(el).right >= doc.documentElement.clientWidth - 0.5;
     const measured = bleeds
-      ? { left: content.left, right: content.right, rightIsBox: true }
+      ? { left: area.left, right: area.right, rightIsBox: true }
       : isMediaRow(el)
-        ? mediaRowEdges(el)
+        ? mediaRowEdges(el, area)
         : own
           ? { ...box(el), rightIsBox: true }
           : ink(el);
@@ -219,6 +221,7 @@ export const probe = (body: HTMLElement): Snapshot => {
       right: measured.right,
       rightIsBox: measured.rightIsBox,
       centered: isCentered,
+      ...(edges === undefined ? {} : { edges }),
     });
     if (row) groups.push({ kind: "row", label: label(el), edges: rowLines(el) });
     if (el.hasAttribute("data-media-row"))
@@ -240,7 +243,14 @@ export const probe = (body: HTMLElement): Snapshot => {
     }
   };
 
-  const walk = (el: Element, inCentered: boolean) => {
+  // A `SectionLayout` from `sm` up: the section list and the section beside it, each column on
+  // its own edges (its box). On a phone it is one column, on the content edges.
+  const columns = (el: Element): Array<Element> | undefined => {
+    if (el.getAttribute("data-slot") !== "section-layout" || stacks(el)) return undefined;
+    return [...el.children].filter(visible);
+  };
+
+  const walk = (el: Element, inCentered: boolean, edges?: Edges) => {
     // An element with `display: contents` has no box of its own: its children stand in for it.
     const flow = (parent: Element): Array<Element> =>
       [...parent.children].flatMap((child) =>
@@ -262,8 +272,17 @@ export const probe = (body: HTMLElement): Snapshot => {
     });
     const isCentered = inCentered || centered(el);
     for (const child of children) {
-      if (css(child).display === "contents" || container(child)) walk(child, isCentered);
-      else addBlock(child, isCentered || centered(child));
+      const split = columns(child);
+      if (split !== undefined) {
+        for (const column of split) {
+          const b = box(column);
+          const own = { left: b.left, right: b.right };
+          if (container(column)) walk(column, isCentered, own);
+          else addBlock(column, isCentered || centered(column), own);
+        }
+      } else if (css(child).display === "contents" || container(child)) {
+        walk(child, isCentered, edges);
+      } else addBlock(child, isCentered || centered(child), edges);
     }
   };
   walk(main, false);

@@ -6,7 +6,8 @@ import * as SettingsAtoms from "./settings-atoms.ts";
 
 /**
  * Loads what Settings shows when it opens: the devices, tokens and tab reports of its rows, and
- * what the "Devices & connections" section reads, and the account (whether to show the Members).
+ * what the "Devices & connections" section reads, and the account: its AI use for Account, who
+ * they are for the section list (whether to show the Members).
  */
 export const run = (registry: AtomRegistry.AtomRegistry): (() => void) =>
   ApiAtoms.prefetch(registry, [
@@ -17,4 +18,5 @@ export const run = (registry: AtomRegistry.AtomRegistry): (() => void) =>
     ConnectAtoms.activity,
     ConnectAtoms.tokens,
     MembersAtoms.account,
+    MembersAtoms.profile,
   ]);

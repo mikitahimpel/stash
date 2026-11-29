@@ -154,6 +154,19 @@ const views: ReadonlyArray<View> = [
       await page.getByRole("searchbox", { name: "Search links" }).focus();
     },
   },
+  // The account menu open: who is signed in, Settings, the theme, the sync status, Sign out.
+  {
+    name: "account-menu",
+    path: "/links",
+    signedIn: true,
+    fixtures: true,
+    window: true,
+    prepare: async (page) => {
+      await page.locator("[data-slot=link-day]").first().waitFor();
+      await page.locator("[data-test=account-menu]").click();
+      await page.locator("[data-test=account-name]").waitFor();
+    },
+  },
   {
     // Searching: the header's field filters the Inbox in place.
     name: "inbox-search",
@@ -249,19 +262,52 @@ const views: ReadonlyArray<View> = [
       await page.locator("[data-slot=post-lightbox-photo]").waitFor();
     },
   },
+  // Settings: the list (with Account beside it from `sm` up), then each section and each guide,
+  // all on the fixtures: every guide that creates a device adds one to the shared seed, so on it
+  // the lists would grow from one pass to the next. The sign-in methods stay the seed's.
   {
     name: "settings",
     path: "/settings",
     signedIn: true,
+    fixtures: true,
+    prepare: (page) => page.locator("[data-section=developer]").waitFor(),
+  },
+  {
+    name: "settings-account",
+    path: "/settings/account",
+    signedIn: true,
+    fixtures: true,
+    prepare: (page) => page.locator("[data-test=security] [data-test=passkey]").first().waitFor(),
+  },
+  {
+    name: "settings-devices",
+    path: "/settings/devices",
+    signedIn: true,
+    fixtures: true,
     prepare: async (page) => {
       await page.locator("[data-source]").first().waitFor();
       await page.locator("[data-test=device]").first().waitFor();
     },
   },
   {
-    name: "settings-iphone",
-    path: "/settings?guide=iphone",
+    name: "settings-members",
+    path: "/settings/members",
     signedIn: true,
+    fixtures: true,
+    prepare: (page) => page.locator("[data-test=member]").first().waitFor(),
+  },
+  {
+    name: "settings-developer",
+    path: "/settings/developer",
+    signedIn: true,
+    fixtures: true,
+    prepare: (page) => page.locator("[data-test=token]").first().waitFor(),
+  },
+  {
+    name: "settings-iphone",
+    path: "/settings/devices?guide=iphone",
+    signedIn: true,
+    fixtures: true,
     prepare: async (page) => {
       // The guide as it looks once the device exists: the Shortcut URL prefilled, waiting.
       await page.locator("[data-guide=iphone] [data-action=create]").click();
@@ -270,14 +316,16 @@ const views: ReadonlyArray<View> = [
   },
   {
     name: "settings-extension",
-    path: "/settings?guide=extension",
+    path: "/settings/devices?guide=extension",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-guide=extension]").waitFor(),
   },
   {
     name: "settings-mac",
-    path: "/settings?guide=mac",
+    path: "/settings/devices?guide=mac",
     signedIn: true,
+    fixtures: true,
     prepare: async (page) => {
       await page.locator("[data-guide=mac] [data-action=create]").click();
       await page.locator("[data-test=waiting]").waitFor();
@@ -285,8 +333,9 @@ const views: ReadonlyArray<View> = [
   },
   {
     name: "settings-claude",
-    path: "/settings?guide=claude",
+    path: "/settings/devices?guide=claude",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-guide=claude] [data-test=waiting]").waitFor(),
   },
   {
@@ -311,7 +360,7 @@ const views: ReadonlyArray<View> = [
   },
   {
     name: "settings-empty",
-    path: "/settings",
+    path: "/settings/devices",
     signedIn: true,
     empty: true,
     prepare: async (page) => {
@@ -335,7 +384,7 @@ const views: ReadonlyArray<View> = [
   },
   {
     name: "settings-security",
-    path: "/settings#security",
+    path: "/settings/account",
     signedIn: true,
     clip: "[data-test=security]",
     prepare: (page) => page.locator("[data-test=security] [data-test=passkey]").first().waitFor(),
@@ -442,6 +491,12 @@ const answerFixtures = (page: Page, tabs: Fixtures.TabsScene | undefined) => {
       (path.startsWith("/links") ||
         path === "/spaces" ||
         path === "/devices" ||
+        path === "/devices/activity" ||
+        path === "/connect/info" ||
+        path === "/tokens" ||
+        path === "/members/me" ||
+        path === "/members" ||
+        path === "/invites" ||
         (path === "/tabs" && tabs !== undefined))
         ? fixtures.answer("GET", url)
         : undefined;

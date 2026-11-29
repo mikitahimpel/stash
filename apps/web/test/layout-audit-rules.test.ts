@@ -88,6 +88,15 @@ describe("layout audit rules", () => {
     expect(rules(centred)).toEqual([]);
   });
 
+  it("measures a block of a SectionLayout column against that column's edges", () => {
+    // The section beside a 192px list: it starts 240px in from the content edge.
+    const edges = { left: 504, right: 1176 };
+    const block = { label: "row", right: 1176, rightIsBox: true, centered: false, edges } as const;
+    expect(rules(page({ blocks: [{ ...block, left: 504 }] }))).toEqual([]);
+    expect(rules(page({ blocks: [{ ...block, left: 516 }] }))).toEqual(["left edge"]);
+    expect(rules(page({ blocks: [{ ...block, left: 264 }] }))).toEqual(["left edge"]);
+  });
+
   it("flags a trailing control inset from the right edge, and anything past it", () => {
     const block = { label: "row", left: 264, centered: false } as const;
     expect(rules(page({ blocks: [{ ...block, right: 1164, rightIsBox: true }] }))).toEqual([

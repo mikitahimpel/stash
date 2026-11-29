@@ -23,7 +23,8 @@ const props = withDefaults(defineProps<Props>(), { as: "span", muted: false });
     :class="
       cn(
         'relative hit-area block h-control-md min-w-0 truncate text-label leading-(--spacing-control-md) text-foreground outline-none sm:flex-1',
-        muted && 'text-body text-muted-foreground',
+        // A text size drops the line height before it in `cn`, so the muted one names it again.
+        muted && 'text-body leading-(--spacing-control-md) text-muted-foreground',
         props.class,
       )
     "

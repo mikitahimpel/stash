@@ -416,22 +416,38 @@ and `/` focus it; `esc` clears it and leaves it.
 
 ### Settings
 
-One page with three sections, in this order (#156 merged the Connect page into it):
+Settings opens from the account menu, not from a header tab (#200). It has one address per
+section, `/settings/<section>`, in this order:
 
-1. **Devices & connections** (`#connections`): one row per source (iPhone / iPad, Zen, Mac,
-   Claude) with its status and a guide that opens in place (`/settings?guide=iphone`), then the
-   devices they registered, each with New token. `/connect` and `/connect?guide=…` redirect here
-   with the guide open; `/connect/extension?code=…` is still the page the extension opens to be
-   approved.
-2. **API tokens**: every token, with Revoke.
-3. **Appearance**: the theme.
+1. **Account** (`/settings/account`): the name and role, today's AI summaries for a user with a
+   daily cap (a quiet line), then **Sign-in methods** (passkeys, linked Google and GitHub).
+2. **Devices & connections** (`/settings/devices`): one row per source (iPhone / iPad, Zen, Mac,
+   Claude) with its status and a guide that opens in place (`/settings/devices?guide=iphone`), then
+   the devices they registered, each with New token. `/connect/extension?code=…` is still the page
+   the extension opens to be approved.
+3. **Members** (`/settings/members`), owner only: people and invite links. A member has no such
+   item, and the address leads them to `/settings`.
+4. **Developer** (`/settings/developer`): every API token, with Revoke.
+
+From `sm` up the page header sits over a quiet column of sections (`<SectionNav>`, 192px) with the
+open section beside it; `/settings` shows the first section. On a phone `/settings` is the list
+alone, rows with a chevron, and a section has the page to itself with an **All settings** button
+(`secondary` `sm`, like a link page's back button) over the header, whose title there is the
+section's name (`PageHeader`'s `phoneTitle`). So that name isn't repeated under it, a section's
+own headers name what they hold: Profile and Sign-in methods, Connections and Devices, People,
+API tokens. An owner-only item keeps its
+place, unseen, until the role is known, so the items under it don't move.
+
+Old addresses lead to their section: `/connect`, `/connect?guide=…`, `/settings?guide=…` and
+`/settings#connections` to Devices & connections; `/settings#security` and `/settings?signin=…`
+(the Google callback) to Account. The theme lives in the account menu only.
 
 ### App header
 
 One quiet row, with the same max width (960px) and side padding as `<main>`, 56px tall, sticky,
 hairline below.
 
-- Left: the logo (`<Wordmark>`: the 28px Well mark and `stash`, see "Logo"), then the nav as plain text tabs (Inbox, Open now, Settings) with a 2px
+- Left: the logo (`<Wordmark>`: the 28px Well mark and `stash`, see "Logo"), then the nav as plain text tabs (Inbox, Open now) with a 2px
   underline on the active one, no tray and no borders.
 - Right, before the account button: **the search field** (`<AppBarSearch>`, a `sm` `SearchField`
   with a `⌘K` keycap), compact: 300px wide. While it has the focus it is 480px (or what the row
@@ -447,8 +463,10 @@ hairline below.
   scroll position), unless it opens at another address (a filter, a search).
   `pnpm --filter @stash/web check:tab-switch` holds the built app to it: under 100 ms from the
   click to the painted rows, no skeleton, a refresh behind, the scroll kept.
-- Right: **one account menu button** (the login's initial on a round avatar) holding the theme
-  switch (System / Light / Dark as radio items), the sync status and Sign out. An 8px accent dot on
+- Right: **one account menu button** (the login's initial, else the name's, on a round avatar)
+  holding, in this order: who is signed in (their name, a quiet label), **Settings**, the theme
+  switch (System / Light / Dark as radio items), the sync status and Sign out. It is the same menu
+  on a phone, where Settings has no tab. An 8px accent dot on
   the button appears only when offline; otherwise the status stays in the menu.
 - Every icon-only control has an accessible name (`aria-label`) and a tooltip (`title`).
 
@@ -468,9 +486,8 @@ Nothing moves when data arrives.
 - **The frame of a page is the same in every state**: loading, loaded, empty and failed. The page
   header keeps the line of its counts (`subtitle=""` until they are there) and its action; the
   Inbox keeps its filters over the first-run card; empty and error states stand where the list
-  does. In Settings the lists hold their rows' place before the skeleton shows, and the sections
-  under the devices (API tokens, Appearance) come in with the data, at their place, because the
-  number of devices decides where they start.
+  does. In Settings each section's list holds its rows' place before the skeleton shows, and the
+  section list keeps an owner-only item's place until the role is known.
 - **Images are sized before they load**: a row's preview is 160×90 (110×62), a hero is 16:9 (or
   the shape its link tells) with its height capped. A picture whose shape is only known once it
   has loaded changes how it sits inside that box, never the box.
@@ -479,7 +496,7 @@ Nothing moves when data arrives.
   There the content replaces the skeleton in one frame; nothing that was on screen moves.
 
 `pnpm --filter @stash/web check:loading` (after a build; CI job `layout-audit`) opens the Inbox,
-Open now, a link's page and Settings on the built app with an api that takes 800 ms, at 1440 and
+Open now, a link's page and the sections of Settings on the built app with an api that takes 800 ms, at 1440 and
 390 wide, and fails when a part of a skeleton is more than 1px off the box of what replaces it
 (the first rows and their previews, the page header, the filters, the hero) or when the page's
 Cumulative Layout Shift is over 0.01; the first-run pages are held to the same limit. With
@@ -508,8 +525,9 @@ and saved tabs; `open-now-many`: one browser with a long list; `open-now-two-dev
 `open-now-selected`: a row with its actions; `open-now-picking`: tabs picked for a bulk save), the `/save` result, a link's page three times (`link-youtube`, `link-article`,
 `link-cover`, answered in the browser from the audit's fixtures), a post on X of each kind
 (`post-text`, `post-photo`, `post-photos`, `post-video`, `post-quote`, `post-unavailable`), a photo opened
-large (`post-lightbox`) and the Inbox with posts among its links (`inbox-posts`), from the same fixtures, Settings, Settings with each guide open (`settings-iphone-*` and so
-on), the extension's approve page, Login, `/_ui`) in dark and light at 1440×900 and 390×844 into
+large (`post-lightbox`) and the Inbox with posts among its links (`inbox-posts`), from the same fixtures, the account menu open (`account-menu-*`), Settings (`settings-*`: the
+list, then `settings-account`, `settings-devices`, `settings-members`, `settings-developer`),
+Settings with each guide open (`settings-iphone-*` and so on), the extension's approve page, Login, `/_ui`) in dark and light at 1440×900 and 390×844 into
 [`docs/screenshots/`](screenshots/). Inbox, Open now and Settings are also captured as a
 first-run user with no data (`inbox-empty-light-desktop.png` and so on), with the browser answering
 the data requests with empty results. Before each capture the viewport grows to the page's height,
@@ -545,7 +563,8 @@ both themes.
 
 `pnpm --filter @stash/web audit:layout` (CI job `layout-audit`) builds the app, serves it with
 `vite preview` and opens every page in headless Chromium, one at a time: Inbox, Open now and
-Settings, each seeded and as a first-run user, Inbox and Open now with a selected row, Open now
+Settings → Devices & connections, each seeded and as a first-run user, the Settings list and each
+of its sections (Developer also with no tokens), Inbox and Open now with a selected row, Open now
 with tabs picked, with one long list and with two devices, the Inbox
 while searching, the search field's recent searches, Settings with each guide open, the
 extension's approve page, `/save`, a link's page (a YouTube video, an article with an image, a
@@ -616,6 +635,7 @@ extracted locally and put on `LD_LIBRARY_PATH`).
 | FilterMenu | `filter-menu` (`label`, `options`, `v-model`, `""` for Any, `size`): the compact `Type: Any ▾` |
 | Input / SearchField | `input`, `search-field` (`size`; `shortcut` adds a trailing `Kbd`) |
 | Kbd | `kbd` |
+| SectionNav | `section-nav` (`label`), `section-nav-item` (`href`, `active`, `placeholder`): a page's sections, a quiet column from `sm` up (36px items, the open one on `surface`) and 44px rows with a chevron on phones |
 | ListRow | `list-row` (slots `leading`, `title`, `meta`, `trailing`, extra lines, `#actions` while `selected`), `list-row-title` |
 | CompactRow | `compact-row` (48px at every width; slots `leading`, `title`, `meta`, `trailing`, `actions`: out under the pointer, with keyboard focus, while `selected` or `revealed`; emits `update:revealed` on a touch swipe and `hold` on a held finger), `compact-row-title` (14/500, one line), `compact-row-thumb` (64×36 preview at the row's end), `compact-row-skeleton`, `site-icon` (a site's favicon at 20px, its initial without one), `check-toggle` (a 16px checkbox in a 32px target, `v-model:checked`, `label`) |
 | MediaRow | `media-row` (one fixed height; slots `thumb`, `title`, `meta`, `summary`, `tags`, `#actions` while `selected`; `unread`), `media-row-title` (15/600, one line, two on phones, the whole row's target unless `:stretch="false"`), `site-title` (a title without the site's own name), `tag-line` (the tags on one line: as many chips as fit, then `+n`), `media-thumb` (16:9, 160×90, 110×62 on phones; a generated cover from `url` without an image or when it fails to load: host-hued gradient, favicon, host; `video`), `site-cover` (the cover's host, favicon URL and hue), `tag-chip` (24px); text role `text-row-title` |

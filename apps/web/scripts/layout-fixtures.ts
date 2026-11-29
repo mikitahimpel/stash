@@ -670,18 +670,41 @@ const search = (all: ReadonlyArray<AnyLink>, url: URL) => {
 // invite link nobody has used yet.
 const account = (now: number) => ({
   id: "owner",
-  displayName: "example-user",
+  displayName: "Dana Example",
   role: "owner",
   createdAt: iso(now - 90 * day),
   dailyAiQuota: null,
   ai: { dailyQuota: null, usedToday: 4, waiting: 0, resetsAt: iso(now + day) },
 });
 
+// What Settings → Account lists under Sign-in methods: a synced passkey and a Google account.
+const methods = (now: number) => ({
+  passkeys: [
+    {
+      id: "seed-passkey-synthetic-01",
+      name: "iCloud Keychain",
+      createdAt: iso(now - 60 * day),
+      lastUsedAt: iso(now - day),
+      synced: true,
+    },
+  ],
+  accounts: [
+    {
+      id: "google:seed-sub-1",
+      provider: "google",
+      label: "person@example.com",
+      linkedAt: iso(now - 30 * day),
+      fixed: false,
+    },
+  ],
+  providers: { google: true, github: true },
+});
+
 const members = (now: number, linkCount: number) => [
   { ...account(now), ai: undefined, links: linkCount },
   {
     id: "seed-member-1",
-    displayName: "example-friend",
+    displayName: "Sam Example",
     role: "member",
     createdAt: iso(now - 12 * day),
     dailyAiQuota: 200,
@@ -725,6 +748,7 @@ export const seeded = (now: number, options: { readonly tabs?: TabsScene } = {})
       if (path === "/members/me") return account(now);
       if (path === "/members") return members(now, all.length);
       if (path === "/invites") return invites(now);
+      if (path === "/auth/methods") return methods(now);
       return undefined;
     },
   };
@@ -746,6 +770,7 @@ export const empty = (now: number): Fixtures => ({
     if (path === "/members/me") return account(now);
     if (path === "/members") return members(now, 0).slice(0, 1);
     if (path === "/invites") return [];
+    if (path === "/auth/methods") return methods(now);
     return undefined;
   },
 });

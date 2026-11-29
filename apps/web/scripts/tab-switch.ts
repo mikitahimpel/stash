@@ -1,7 +1,8 @@
 // `pnpm --filter @stash/web check:tab-switch` (after a build; CI job `layout-audit` runs it): the
 // speed of the header tabs on the built app. It serves the build with `vite preview`, answers the
 // api from the layout fixtures after a delay (so a page that waits for the network shows it), and
-// clicks through Inbox, Open now and Settings in headless Chromium, one page at a time.
+// clicks through Inbox and Open now in headless Chromium, one page at a time. (Settings is not a
+// tab: it opens from the account menu.)
 //
 // It fails when a switch to a tab that was already open
 // - takes more than `budgetMillis` from the click to the frame that shows the tab's rows,
@@ -11,8 +12,8 @@
 // - or loses the tab's scroll position.
 // And when the first visit of a tab doesn't show its layout (the page title) and its rows within
 // the budget, which needs the tab's code and first data to be there before the click (the app
-// loads both while it is idle), or when a tab the pointer rested on
-// doesn't open with its rows, which needs the hover to have loaded its data.
+// loads both while it is idle), or when a tab the pointer rested on doesn't open with its rows
+// at once and asks for them a second time, which needs the hover to have loaded its data.
 //
 // It also saves a link "on another device" (the fixture gains one) while another tab is open, and
 // fails when the Inbox doesn't show it on the way back.
@@ -65,12 +66,6 @@ const tabs = {
     title: "Open now",
     rows: "[data-section] [data-tab]",
     data: "/api/tabs",
-  },
-  settings: {
-    label: "Settings",
-    title: "Settings",
-    rows: "[data-test=device]",
-    data: "/api/devices",
   },
 } as const satisfies Record<string, Tab>;
 
@@ -232,8 +227,8 @@ const walk = async (browser: Browser): Promise<ReadonlyArray<Row>> => {
 
     /**
      * A tab that was open before: its rows are there in the first frame, then it refreshes. With
-     * `hover` it is a tab that was never open, after the pointer rested on it: the same, since the
-     * hover loaded its data.
+     * `hover` the pointer rests on the tab first: that loads its data, and the click asks nothing
+     * more.
      */
     const again = async (tab: Tab, { scrollY = 0, hover = false } = {}) => {
       const step = `${hover ? "hovered" : "visited"}: ${tab.label}`;
@@ -270,13 +265,13 @@ const walk = async (browser: Browser): Promise<ReadonlyArray<Row>> => {
     };
 
     await first(tabs.openNow);
-    await again(tabs.settings, { hover: true });
+    await again(tabs.inbox, { hover: true });
     for (let round = 0; round < 2; round++) {
-      await again(tabs.inbox);
       await again(tabs.openNow);
-      await again(tabs.settings);
+      await again(tabs.inbox);
     }
     // Each tab keeps its place: down the Inbox, away, and back.
+    await again(tabs.openNow);
     await again(tabs.inbox);
     await page.mouse.wheel(0, 600);
     await page.waitForFunction("window.scrollY === 600");

@@ -189,6 +189,29 @@ describe("logout from the account menu", () => {
     registry.dispose();
   });
 
+  it("names who is signed in at the top of the menu, and Sign out last", async () => {
+    const { registry, router } = setup({ me: user });
+    await router.push("/links");
+    const wrapper = mount(AccountMenu, {
+      attachTo: "body",
+      props: { heading: "Ada Example" },
+      slots: { default: '<div role="menuitem" data-test="entry">Settings</div>' },
+      global: { plugins: [router], provide: { [AtomVue.registryKey]: registry } },
+    });
+    await flushPromises();
+    await wrapper.find("[data-test=account-menu]").trigger("keydown", { key: "Enter" });
+    const body = new DOMWrapper(wrapper.element.ownerDocument.body);
+    await vi.waitFor(() => expect(body.find("[data-test=account-name]").exists()).toBe(true));
+    const order = body
+      .findAll("[data-test=account-name], [data-test=entry], [data-test=sign-out]")
+      .map((element) => element.attributes("data-test"));
+    expect(order).toEqual(["account-name", "entry", "sign-out"]);
+    expect(body.find("[data-test=account-name]").text()).toBe("Ada Example");
+    // No login in the session: the avatar shows the name's initial.
+    expect(wrapper.find("[data-test=account-menu]").text()).toBe("A");
+    registry.dispose();
+  });
+
   it("shows the login page when the session was already gone", async () => {
     const session = { me: user };
     const { registry, router } = setup(session, {

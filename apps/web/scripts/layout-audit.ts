@@ -109,18 +109,43 @@ const views: ReadonlyArray<View> = [
     tabs: scene,
     prepare: (page: Page) => page.locator("[data-section]").first().waitFor(),
   })),
+  // Settings: the list of sections (beside Account from `sm` up), then each section.
   {
     name: "settings",
     path: "/settings",
+    data: "seeded",
+    prepare: (page) => page.locator("[data-section=developer]").waitFor(),
+  },
+  {
+    name: "settings-account",
+    path: "/settings/account",
+    data: "seeded",
+    prepare: (page) => page.locator("[data-test=security] [data-test=passkey]").waitFor(),
+  },
+  {
+    name: "settings-devices",
+    path: "/settings/devices",
     data: "seeded",
     prepare: async (page) => {
       await page.locator("[data-source]").first().waitFor();
       await page.locator("[data-test=device]").first().waitFor();
     },
   },
+  {
+    name: "settings-members",
+    path: "/settings/members",
+    data: "seeded",
+    prepare: (page) => page.locator("[data-test=member]").first().waitFor(),
+  },
+  {
+    name: "settings-developer",
+    path: "/settings/developer",
+    data: "seeded",
+    prepare: (page) => page.locator("[data-test=token]").first().waitFor(),
+  },
   ...(["iphone", "extension", "mac", "claude"] as const).map((guide) => ({
     name: `settings-${guide}`,
-    path: `/settings?guide=${guide}`,
+    path: `/settings/devices?guide=${guide}`,
     data: "seeded" as const,
     prepare: (page: Page) => page.locator(`[data-guide=${guide}]`).waitFor(),
   })),
@@ -188,8 +213,14 @@ const views: ReadonlyArray<View> = [
     prepare: (page) => page.locator("[data-slot=start-saving]").waitFor(),
   },
   {
+    name: "settings-developer-empty",
+    path: "/settings/developer",
+    data: "empty",
+    prepare: (page) => page.locator("[data-test=no-tokens]").waitFor(),
+  },
+  {
     name: "settings-empty",
-    path: "/settings",
+    path: "/settings/devices",
     data: "empty",
     prepare: async (page) => {
       await page.locator("[data-source]").first().waitFor();

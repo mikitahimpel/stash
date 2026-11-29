@@ -6,7 +6,10 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Component } from "vue";
+import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import AccountSection from "../src/account/account-section.vue";
 import * as MembersAtoms from "../src/members/members-atoms.ts";
 import MembersSection from "../src/members/members-section.vue";
 import * as SettingsAtoms from "../src/settings-atoms.ts";
@@ -59,6 +62,10 @@ const mountSection = async (
   options: {
     readonly me?: Record<string, unknown>;
     readonly removeStatus?: number;
+    /** `GET /members/me` answers 500. */
+    readonly meFails?: boolean;
+    /** The section to mount: Members, or Account (which holds the AI summaries line). */
+    readonly section?: Component;
   } = {},
 ) => {
   const calls: Array<string> = [];
@@ -77,6 +84,7 @@ const mountSection = async (
     {
       "GET /members/me": () => {
         calls.push("me");
+        if (options.meFails) return ApiTesting.json({ _tag: "Oops" }, 500);
         return ApiTesting.json(options.me ?? { ...user("owner", "Synthetic owner", "owner"), ai });
       },
       "GET /members": () => {
@@ -122,13 +130,22 @@ const mountSection = async (
       ],
     },
   );
-  const wrapper = mount(MembersSection, {
+  const empty = { render: () => null };
+  const router: Router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/settings", name: "settings", component: empty },
+      { path: "/settings/members", name: "settings-members", component: empty },
+    ],
+  });
+  await router.push("/settings/members");
+  const wrapper = mount(options.section ?? MembersSection, {
     attachTo: "body",
-    global: { provide: { [AtomVue.registryKey]: registry } },
+    global: { plugins: [router], provide: { [AtomVue.registryKey]: registry } },
   });
   page = new DOMWrapper(wrapper.element.ownerDocument.body);
   await settle();
-  return { wrapper, calls, copied };
+  return { wrapper, calls, copied, router };
 };
 
 describe("Settings → Members", () => {
@@ -208,24 +225,40 @@ describe("Settings → Members", () => {
     expect(body().findAll("[data-test=invite]")).toHaveLength(0);
   });
 
-  it("shows a member no Members section, and never asks for the lists", async () => {
-    const { calls } = await mountSection({
+  it("shows an error with Retry when the account can't load, never a skeleton forever", async () => {
+    const { calls } = await mountSection({ meFails: true });
+    await vi.waitFor(() => expect(body().find("[data-action=retry]").exists()).toBe(true));
+    expect(body().find("[aria-busy=true]").exists()).toBe(false);
+    expect(calls).toEqual(["me"]);
+    await click("[data-action=retry]");
+    expect(calls).toEqual(["me", "me"]);
+  });
+
+  it("counts the people once the lists are there", async () => {
+    const { wrapper } = await mountSection();
+    expect(wrapper.find("[aria-busy=true]").exists()).toBe(false);
+    expect(wrapper.find("[data-slot=section-header-count]").text()).toBe("2");
+  });
+
+  it("shows a member no Members section, never asks for the lists, and leaves", async () => {
+    const { calls, router } = await mountSection({
       me: { ...user("user-1", "Synthetic member", "member"), ai: { ...ai, dailyQuota: 200 } },
     });
     expect(body().find("[data-test=members]").exists()).toBe(false);
     expect(body().find("[data-test=create-invite]").exists()).toBe(false);
     expect(calls).toEqual(["me"]);
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("settings"));
   });
 });
 
-describe("the AI summaries line", () => {
+describe("the AI summaries line, in Account", () => {
   const member = (usage: Record<string, unknown>) => ({
     ...user("user-1", "Synthetic member", "member"),
     ai: { ...ai, dailyQuota: 200, ...usage },
   });
 
   it("says quietly that links over today's cap are saved and summarized tomorrow", async () => {
-    await mountSection({ me: member({ usedToday: 200, waiting: 3 }) });
+    await mountSection({ me: member({ usedToday: 200, waiting: 3 }), section: AccountSection });
     const line = body().find("[data-test=ai-quota]");
     expect(line.text()).toBe(
       "200 of 200 links summarized today · 3 more are saved and will be summarized tomorrow",
@@ -235,12 +268,12 @@ describe("the AI summaries line", () => {
   });
 
   it("shows the count for a member under the cap", async () => {
-    await mountSection({ me: member({ usedToday: 12 }) });
+    await mountSection({ me: member({ usedToday: 12 }), section: AccountSection });
     expect(body().find("[data-test=ai-quota]").text()).toBe("12 of 200 links summarized today");
   });
 
   it("shows the owner, who has no cap, no line", async () => {
-    await mountSection();
+    await mountSection({ section: AccountSection });
     expect(body().find("[data-test=ai-quota]").exists()).toBe(false);
   });
 
