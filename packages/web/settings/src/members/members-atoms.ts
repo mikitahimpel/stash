@@ -7,8 +7,17 @@ import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as SettingsAtoms from "../settings-atoms.ts";
 
-/** The signed-in user's account: their role, and their AI use today. */
+/**
+ * The signed-in user's account with their AI use today, which every saved link changes: it
+ * refreshes with the links. For the AI summaries line.
+ */
 export const account = ApiAtoms.query(["account", "links"], (client) => client.members.me());
+
+/**
+ * The same account for who someone is: their name and role, which links don't change. The app
+ * header reads it on every page, so saving or finishing a link asks nothing more.
+ */
+export const profile = ApiAtoms.query(["profile"], (client) => client.members.me());
 
 /** Everyone in this stash. Only the owner may ask. */
 export const members = ApiAtoms.query(["members"], (client) => client.members.list());

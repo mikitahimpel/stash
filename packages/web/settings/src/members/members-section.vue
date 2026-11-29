@@ -24,7 +24,7 @@ import * as MembersAtoms from "./members-atoms.ts";
 // Settings → Members (#177), for the owner only: who is here, removing someone (with everything
 // they stored), and invite links. A member has no such section: the lists are not even asked
 // for, and the address leads to the first section.
-const account = useAtomValue(() => MembersAtoms.account);
+const account = useAtomValue(() => MembersAtoms.profile);
 const me = computed(() => (AsyncResult.isSuccess(account.value) ? account.value.value : undefined));
 const isOwner = computed(() => me.value?.role === "owner");
 const router = useRouter();
@@ -40,12 +40,17 @@ const invites = useAtomValue(() => (isOwner.value ? MembersAtoms.invites : noInv
 const loaded = computed(
   () => AsyncResult.isSuccess(members.value) && AsyncResult.isSuccess(invites.value),
 );
+// The account decides whether the lists are asked for at all, so its failure is theirs too.
 const loadFailed = computed(
-  () => AsyncResult.isFailure(members.value) || AsyncResult.isFailure(invites.value),
+  () =>
+    AsyncResult.isFailure(account.value) ||
+    AsyncResult.isFailure(members.value) ||
+    AsyncResult.isFailure(invites.value),
 );
 const loading = useDelayedLoading(() => !loaded.value && !loadFailed.value);
 const registry = injectRegistry();
 const retry = () => {
+  registry.refresh(MembersAtoms.profile);
   registry.refresh(MembersAtoms.members);
   registry.refresh(MembersAtoms.invites);
 };
@@ -133,7 +138,7 @@ const dialog = computed(() => {
     class="flex flex-col gap-1"
     data-test="members"
   >
-    <SectionHeader title="Members" v-bind="loaded ? { count: people.length } : {}" />
+    <SectionHeader title="People" v-bind="loaded ? { count: people.length } : {}" />
     <p v-if="createError" role="alert" class="text-body text-destructive">{{ createError }}</p>
     <ErrorState v-if="loadFailed" title="Couldn't load the members" @retry="retry" />
     <ul

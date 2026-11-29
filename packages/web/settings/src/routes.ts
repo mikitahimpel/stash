@@ -1,7 +1,7 @@
 import * as ConnectStatus from "@stash/web-connect/connect-status";
 import * as ConnectRoutes from "@stash/web-connect/routes";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { RouteLocationNormalized, RouteLocationRaw, RouteRecordRaw } from "vue-router";
+import type { RouteLocationNormalized, RouteLocationRaw, RouteRecordRaw, Router } from "vue-router";
 import * as SettingsSections from "./settings-sections.ts";
 
 const layout = () => import("./settings-layout.vue");
@@ -45,7 +45,6 @@ export const routes: ReadonlyArray<RouteRecordRaw> = [
         path: "",
         name: "settings",
         component: accountPage,
-        beforeEnter: (to) => legacyTarget(to) ?? true,
       },
       {
         path: SettingsSections.account.path,
@@ -71,6 +70,16 @@ export const routes: ReadonlyArray<RouteRecordRaw> = [
     ],
   },
 ];
+
+/**
+ * Leads the old addresses to their section on every navigation to `/settings`, also one that
+ * changes only the query or the hash there (which a route's own `beforeEnter` never sees). A
+ * `redirect` on the record can't do it: it would leave `/settings` itself too, the list on a
+ * phone. `apps/web` installs it with the routes.
+ */
+export const installRedirects = (router: Router): void => {
+  router.beforeEach((to) => (to.name === "settings" ? (legacyTarget(to) ?? true) : true));
+};
 
 /** Loads the layout and the sections' code ahead of the first visit. */
 export const preload = (): void => {

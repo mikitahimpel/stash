@@ -62,6 +62,8 @@ const mountSection = async (
   options: {
     readonly me?: Record<string, unknown>;
     readonly removeStatus?: number;
+    /** `GET /members/me` answers 500. */
+    readonly meFails?: boolean;
     /** The section to mount: Members, or Account (which holds the AI summaries line). */
     readonly section?: Component;
   } = {},
@@ -82,6 +84,7 @@ const mountSection = async (
     {
       "GET /members/me": () => {
         calls.push("me");
+        if (options.meFails) return ApiTesting.json({ _tag: "Oops" }, 500);
         return ApiTesting.json(options.me ?? { ...user("owner", "Synthetic owner", "owner"), ai });
       },
       "GET /members": () => {
@@ -220,6 +223,15 @@ describe("Settings → Members", () => {
     await click("[data-test=confirm]");
     expect(calls).toContain("revoke invite-open");
     expect(body().findAll("[data-test=invite]")).toHaveLength(0);
+  });
+
+  it("shows an error with Retry when the account can't load, never a skeleton forever", async () => {
+    const { calls } = await mountSection({ meFails: true });
+    await vi.waitFor(() => expect(body().find("[data-action=retry]").exists()).toBe(true));
+    expect(body().find("[aria-busy=true]").exists()).toBe(false);
+    expect(calls).toEqual(["me"]);
+    await click("[data-action=retry]");
+    expect(calls).toEqual(["me", "me"]);
   });
 
   it("counts the people once the lists are there", async () => {

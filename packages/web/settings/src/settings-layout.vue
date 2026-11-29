@@ -16,7 +16,7 @@ import * as SettingsSections from "./settings-sections.ts";
 // section; on a phone `/settings` is the list alone, and a section has the page to itself with
 // a way back to the list.
 const route = useRoute();
-const account = useAtomValue(() => MembersAtoms.account);
+const account = useAtomValue(() => MembersAtoms.profile);
 const role = computed(() =>
   AsyncResult.isSuccess(account.value) ? account.value.value.role : undefined,
 );
@@ -24,6 +24,12 @@ const role = computed(() =>
 /** `/settings` itself: the list on a phone, the first section beside it from `sm` up. */
 const atList = computed(() => route.name === "settings");
 const current = computed(() => (atList.value ? SettingsSections.account.name : route.name));
+// On a phone a section has the page to itself, so its name is the page's title there.
+const sectionTitle = computed(() =>
+  atList.value
+    ? undefined
+    : SettingsSections.all.find((section) => section.name === route.name)?.title,
+);
 
 // An owner-only section keeps its place in the list until the role is known, so the items under
 // it don't move when it arrives; a member never sees it.
@@ -40,7 +46,7 @@ const pending = (section: SettingsSections.Section) =>
       </RouterLink>
     </Button>
 
-    <PageHeader title="Settings" />
+    <PageHeader title="Settings" :phone-title="sectionTitle" />
 
     <SectionLayout :phone="atList ? 'nav' : 'section'">
       <template #nav>

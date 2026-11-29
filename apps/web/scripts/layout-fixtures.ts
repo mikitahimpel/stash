@@ -670,7 +670,7 @@ const search = (all: ReadonlyArray<AnyLink>, url: URL) => {
 // invite link nobody has used yet.
 const account = (now: number) => ({
   id: "owner",
-  displayName: "example-user",
+  displayName: "Dana Example",
   role: "owner",
   createdAt: iso(now - 90 * day),
   dailyAiQuota: null,
@@ -704,7 +704,7 @@ const members = (now: number, linkCount: number) => [
   { ...account(now), ai: undefined, links: linkCount },
   {
     id: "seed-member-1",
-    displayName: "example-friend",
+    displayName: "Sam Example",
     role: "member",
     createdAt: iso(now - 12 * day),
     dailyAiQuota: 200,

@@ -85,7 +85,7 @@ const statusHint = computed(() =>
 );
 
 // The menu names who is signed in, once the account has loaded.
-const account = useAtomValue(() => MembersAtoms.account);
+const account = useAtomValue(() => MembersAtoms.profile);
 const accountName = computed(() =>
   AsyncResult.isSuccess(account.value) ? account.value.value.displayName : undefined,
 );

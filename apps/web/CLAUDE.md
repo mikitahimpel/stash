@@ -147,7 +147,8 @@ Feature behavior is tested in `packages/web/*`.
   `CheckClock.now()`; never `Date.now()` for data or `browser.newContext` in a check.
   `test/check-clock.test.ts` enforces it; `check:loading` fails unless the Inbox opens on Today
   with two rows or more. Only views without day groups stay on the wall clock and the real api
-  (the screenshots of Settings, the search results, the header, the invite and the login;
+  (the screenshots of the search results, the header, the invite and the login, and Settings'
+  sign-in methods;
   `sign-in-walk.ts`, `live-session-check.ts`).
 - `scripts/sign-in-walk.ts` (`pnpm --filter @stash/web walk:sign-in`): boots `alchemy dev`
   (stage `sign-in-walk`), Vite and a fake OpenID provider of its own (`GOOGLE_FAKE_IDP`, RS256

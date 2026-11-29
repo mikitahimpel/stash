@@ -262,23 +262,28 @@ const views: ReadonlyArray<View> = [
       await page.locator("[data-slot=post-lightbox-photo]").waitFor();
     },
   },
-  // Settings: the list (with Account beside it from `sm` up), then each section.
+  // Settings: the list (with Account beside it from `sm` up), then each section and each guide,
+  // all on the fixtures: every guide that creates a device adds one to the shared seed, so on it
+  // the lists would grow from one pass to the next. The sign-in methods stay the seed's.
   {
     name: "settings",
     path: "/settings",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-section=developer]").waitFor(),
   },
   {
     name: "settings-account",
     path: "/settings/account",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-test=security] [data-test=passkey]").first().waitFor(),
   },
   {
     name: "settings-devices",
     path: "/settings/devices",
     signedIn: true,
+    fixtures: true,
     prepare: async (page) => {
       await page.locator("[data-source]").first().waitFor();
       await page.locator("[data-test=device]").first().waitFor();
@@ -288,13 +293,13 @@ const views: ReadonlyArray<View> = [
     name: "settings-members",
     path: "/settings/members",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-test=member]").first().waitFor(),
   },
   {
     name: "settings-developer",
     path: "/settings/developer",
     signedIn: true,
-    // The seed has no tokens; the fixtures list a device's and Claude's.
     fixtures: true,
     prepare: (page) => page.locator("[data-test=token]").first().waitFor(),
   },
@@ -302,6 +307,7 @@ const views: ReadonlyArray<View> = [
     name: "settings-iphone",
     path: "/settings/devices?guide=iphone",
     signedIn: true,
+    fixtures: true,
     prepare: async (page) => {
       // The guide as it looks once the device exists: the Shortcut URL prefilled, waiting.
       await page.locator("[data-guide=iphone] [data-action=create]").click();
@@ -312,12 +318,14 @@ const views: ReadonlyArray<View> = [
     name: "settings-extension",
     path: "/settings/devices?guide=extension",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-guide=extension]").waitFor(),
   },
   {
     name: "settings-mac",
     path: "/settings/devices?guide=mac",
     signedIn: true,
+    fixtures: true,
     prepare: async (page) => {
       await page.locator("[data-guide=mac] [data-action=create]").click();
       await page.locator("[data-test=waiting]").waitFor();
@@ -327,6 +335,7 @@ const views: ReadonlyArray<View> = [
     name: "settings-claude",
     path: "/settings/devices?guide=claude",
     signedIn: true,
+    fixtures: true,
     prepare: (page) => page.locator("[data-guide=claude] [data-test=waiting]").waitFor(),
   },
   {
@@ -482,7 +491,12 @@ const answerFixtures = (page: Page, tabs: Fixtures.TabsScene | undefined) => {
       (path.startsWith("/links") ||
         path === "/spaces" ||
         path === "/devices" ||
+        path === "/devices/activity" ||
+        path === "/connect/info" ||
         path === "/tokens" ||
+        path === "/members/me" ||
+        path === "/members" ||
+        path === "/invites" ||
         (path === "/tabs" && tabs !== undefined))
         ? fixtures.answer("GET", url)
         : undefined;

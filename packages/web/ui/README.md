@@ -58,7 +58,7 @@ Each `.vue` file is its own export, so there is no barrel: `import Button from "
 | action-bar | `action-bar` (`label`; a row of buttons from `sm` up, a 56px bar fixed above the nav on phones, which `app-main` pads for) |
 | section-header | `section-header` (`title`, `count`, `as`, `#actions` slot) |
 | section-nav | `section-nav` (`label`; the sections of a page as a column from `sm` up, rows to drill into on phones), `section-nav-item` (`active`; one `<a>`, with a chevron on phones; use with a RouterLink `custom`) |
-| page-header | `page-header` (`title`, `subtitle`, `#actions` slot) |
+| page-header | `page-header` (`title`, `subtitle`, `phoneTitle` (the title on phones, where it differs), `#actions` slot) |
 | card | `card`, `card-header`, `card-title`, `card-description`, `card-content`, `card-footer` |
 | dialog | `dialog`, `dialog-trigger`, `dialog-content`, `dialog-header`, `dialog-footer`, `dialog-title`, `dialog-description`, `dialog-close` |
 | dropdown-menu | `dropdown-menu`, `dropdown-menu-trigger`, `dropdown-menu-content`, `dropdown-menu-item`, `dropdown-menu-label`, `dropdown-menu-separator`, `dropdown-menu-radio-group`, `dropdown-menu-radio-item` |

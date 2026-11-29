@@ -432,7 +432,10 @@ section, `/settings/<section>`, in this order:
 From `sm` up the page header sits over a quiet column of sections (`<SectionNav>`, 192px) with the
 open section beside it; `/settings` shows the first section. On a phone `/settings` is the list
 alone, rows with a chevron, and a section has the page to itself with an **All settings** button
-(`secondary` `sm`, like a link page's back button) over the header. An owner-only item keeps its
+(`secondary` `sm`, like a link page's back button) over the header, whose title there is the
+section's name (`PageHeader`'s `phoneTitle`). So that name isn't repeated under it, a section's
+own headers name what they hold: Profile and Sign-in methods, Connections and Devices, People,
+API tokens. An owner-only item keeps its
 place, unseen, until the role is known, so the items under it don't move.
 
 Old addresses lead to their section: `/connect`, `/connect?guide=…`, `/settings?guide=…` and

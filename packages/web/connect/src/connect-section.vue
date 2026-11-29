@@ -28,26 +28,17 @@ defineProps<{
   guide?: ConnectStatus.Source | undefined;
 }>();
 
+// A row's meta is only its status: anything longer pushes the title out of Settings' section
+// column, since the meta keeps its width and the title gives way.
 const sources: ReadonlyArray<{
   readonly id: ConnectStatus.Source;
   readonly title: string;
-  readonly what: string;
   readonly guide: Component;
 }> = [
-  {
-    id: "iphone",
-    title: "iPhone / iPad",
-    what: "Save from the Share sheet",
-    guide: IphoneGuide,
-  },
-  {
-    id: "extension",
-    title: "Zen",
-    what: "Save tabs with a hotkey, see them in Open now",
-    guide: ExtensionGuide,
-  },
-  { id: "mac", title: "Mac", what: "The iPhone's Safari tabs in Open now", guide: MacGuide },
-  { id: "claude", title: "Claude", what: "Save and search from a chat", guide: ClaudeGuide },
+  { id: "iphone", title: "iPhone / iPad", guide: IphoneGuide },
+  { id: "extension", title: "Zen", guide: ExtensionGuide },
+  { id: "mac", title: "Mac", guide: MacGuide },
+  { id: "claude", title: "Claude", guide: ClaudeGuide },
 ];
 
 const router = useRouter();
@@ -85,7 +76,7 @@ const count = computed(() => {
 
 <template>
   <section id="connections" aria-label="Devices & connections" class="flex flex-col gap-1">
-    <SectionHeader title="Devices & connections" v-bind="count" />
+    <SectionHeader title="Connections" v-bind="count" />
 
     <!-- One skeleton row per source, the list's own rows: nothing moves when they load. Before
          the skeleton shows (a fast load never shows it) the rows already hold their place. -->
@@ -132,7 +123,6 @@ const count = computed(() => {
             :title="ConnectStatus.describe(source.id, statuses!.get(source.id)!, now)"
             >{{ ConnectStatus.describe(source.id, statuses!.get(source.id)!, now) }}</span
           >
-          <span class="max-sm:hidden">{{ source.what }}</span>
         </template>
         <template v-if="guide !== source.id" #trailing>
           <Button as-child variant="secondary" size="sm">

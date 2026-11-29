@@ -1,8 +1,8 @@
 // `pnpm --filter @stash/web check:loading` (after a build; CI job `layout-audit` runs it): the
 // loading states of the built app (docs/design.md, "Loading states"). It serves the build with
 // `vite preview`, answers the api from the layout fixtures after `apiDelay` ms, and opens the
-// Inbox, Open now, a link's page and the sections of Settings in headless Chromium, at desktop and phone width,
-// one page at a time.
+// Inbox, Open now, a link's page and the sections of Settings in headless Chromium, at desktop
+// and phone width, one page at a time.
 //
 // For each page it fails when
 // - the skeleton never shows (the api is slow enough that it must),

@@ -300,9 +300,12 @@ describe("cached pages", () => {
 
     // A → B: Settings → Devices (loaded once, so its chunk is in place before the clock is faked).
     await router.push("/settings/devices");
-    await vi.waitFor(() => expect(wrapper.find("main h1").text()).toBe("Settings"), {
-      timeout: 10_000,
-    });
+    await vi.waitFor(
+      () => expect(wrapper.find("main [data-slot=page-header-title]").text()).toBe("Settings"),
+      {
+        timeout: 10_000,
+      },
+    );
 
     // The user stays on B a moment, long enough for A's atoms to lose their last reader.
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -495,9 +498,12 @@ describe("app shell", () => {
 
   it("opens the guide of /connect?guide=… in Settings → Devices & connections", async () => {
     const { wrapper, router } = await mountApp("/connect?guide=claude");
-    await vi.waitFor(() => expect(wrapper.find("main h1").text()).toBe("Settings"), {
-      timeout: 10_000,
-    });
+    await vi.waitFor(
+      () => expect(wrapper.find("main [data-slot=page-header-title]").text()).toBe("Settings"),
+      {
+        timeout: 10_000,
+      },
+    );
     await vi.waitFor(() => expect(wrapper.find("section#connections").exists()).toBe(true), {
       timeout: 10_000,
     });
@@ -677,7 +683,7 @@ describe("header controls", () => {
     expect(order).toEqual(["NAV", "FORM", "BUTTON"]);
   });
 
-  it("holds Settings, the theme switch, the sync status and Sign out in the account menu", async () => {
+  it("holds Settings, the theme, the sync status and Sign out in the account menu", async () => {
     const { wrapper } = await mountApp("/links");
     await openAccountMenu(wrapper);
     const menu = body(wrapper).find("[role=menu]");

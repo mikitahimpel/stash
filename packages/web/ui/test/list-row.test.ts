@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import ListRowTitle from "../src/list-row/list-row-title.vue";
 import ListRow from "../src/list-row/list-row.vue";
 import SearchField from "../src/search-field/search-field.vue";
 import SectionHeader from "../src/section-header/section-header.vue";
@@ -40,6 +41,15 @@ describe("ListRow slots", () => {
     const wrapper = mount(ListRow, { slots: { default: "Just text" } });
     expect(wrapper.find("[data-slot=list-row-meta]").exists()).toBe(false);
     expect(wrapper.find("[data-slot=list-row-title-line]").exists()).toBe(false);
+  });
+});
+
+describe("ListRowTitle", () => {
+  it("keeps a muted title on the middle of its 36px line, like a plain one", () => {
+    const title = mount(ListRowTitle, { props: { muted: true }, slots: { default: "Revoked" } });
+
+    expect(title.classes()).toContain("text-body");
+    expect(title.classes()).toContain("leading-(--spacing-control-md)");
   });
 });
 

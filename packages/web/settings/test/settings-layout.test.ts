@@ -27,11 +27,14 @@ const account = (role: "owner" | "member") => ({
   ai: { dailyQuota: null, usedToday: 0, waiting: 0, resetsAt: "2026-01-03T00:00:00.000Z" },
 });
 
-const router = () =>
-  createRouter({
+const router = () => {
+  const app = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: "/", component: { render: () => null } }, ...Routes.routes],
   });
+  Routes.installRedirects(app);
+  return app;
+};
 
 const mountAt = async (path: string, role: "owner" | "member" = "owner") => {
   registry = ApiTesting.makeRegistry({
@@ -90,6 +93,21 @@ describe("Settings sections", () => {
     await vi.waitFor(() => expect(wrapper.find("[data-test=tokens]").exists()).toBe(true));
     expect(wrapper.find("[aria-current=page]").text()).toBe("Developer");
     expect(wrapper.find("[data-action=back]").attributes("href")).toBe("/settings");
+    // On a phone the section's name is the page's title; from `sm` up it stays Settings.
+    expect(wrapper.find("[data-slot=page-header-phone-title]").text()).toBe("Developer");
+    expect(wrapper.find("[data-slot=page-header-title]").text()).toBe("Settings");
+  });
+
+  it.each([
+    ["/settings#connections", "/settings/devices"],
+    ["/settings?guide=mac", "/settings/devices?guide=mac"],
+    ["/settings#security", "/settings/account"],
+  ])("leads %s to its section also from /settings itself", async (to, landed) => {
+    const app = router();
+    await app.push("/settings");
+    // The same route with another hash or query: no route is entered, the guard still runs.
+    await app.push(to);
+    expect(app.currentRoute.value.fullPath).toBe(landed);
   });
 
   it.each([
@@ -98,7 +116,16 @@ describe("Settings sections", () => {
     ["/settings#security", "/settings/account"],
     ["/settings?signin=google_taken", "/settings/account?signin=google_taken"],
     ["/settings", "/settings"],
-  ])("leads the old address %s to %s", (from, to) => {
+  ])("leads the old address %s to %s", async (from, to) => {
+    const app = router();
+    await app.push(from);
+    expect(app.currentRoute.value.fullPath).toBe(to);
+  });
+
+  it.each([
+    ["/settings?guide=mac", "/settings/devices?guide=mac"],
+    ["/settings", "/settings"],
+  ])("finds the section of %s as %s", (from, to) => {
     const resolved = router().resolve(from);
     const target = Routes.legacyTarget(resolved);
     expect(target === undefined ? resolved.fullPath : router().resolve(target).fullPath).toBe(to);

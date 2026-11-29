@@ -29,4 +29,16 @@ describe("PageHeader", () => {
     expect(wrapper.find("[data-slot=page-header-subtitle]").text()).toBe("17 tabs · 3 devices");
     expect(wrapper.find("[data-slot=page-header-actions] button").text()).toBe("Archive");
   });
+
+  it("names the open section on a phone and the page from sm up", () => {
+    const wrapper = mount(PageHeader, { props: { title: "Settings", phoneTitle: "Members" } });
+
+    expect(wrapper.findAll("h1")).toHaveLength(1);
+    const phone = wrapper.find("[data-slot=page-header-phone-title]");
+    const wide = wrapper.find("[data-slot=page-header-title]");
+    expect(phone.text()).toBe("Members");
+    expect(phone.classes()).toContain("sm:hidden");
+    expect(wide.text()).toBe("Settings");
+    expect(wide.classes()).toContain("max-sm:hidden");
+  });
 });

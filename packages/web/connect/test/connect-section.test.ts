@@ -87,7 +87,7 @@ describe("Connect section", () => {
     expect(wrapper.attributes("aria-label")).toBe("Devices & connections");
     expect(wrapper.find("h1").exists()).toBe(false);
     expect(wrapper.find("[data-slot=section-header] h2").text()).toBe(
-      "Devices & connections 0 of 4 connected",
+      "Connections 0 of 4 connected",
     );
   });
 

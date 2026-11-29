@@ -28,7 +28,7 @@ const notice = computed(() =>
 
 <template>
   <section aria-label="Account" class="flex flex-col gap-1" data-test="account">
-    <SectionHeader title="Account" />
+    <SectionHeader title="Profile" />
     <ErrorState
       v-if="AsyncResult.isFailure(account)"
       title="Couldn't load your account"
