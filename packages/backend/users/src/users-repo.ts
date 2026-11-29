@@ -17,10 +17,7 @@ import * as Schema from "effect/Schema";
 /** The id of the owner, fixed by `0011-users.sql`. */
 export const ownerId = User.UserId.make("owner");
 
-/**
- * An account at a sign-in provider. For GitHub the subject is the account's numeric id, for
- * Google the ID token's `sub`.
- */
+/** An account at a sign-in provider. For Google the subject is the ID token's `sub`. */
 export interface Identity {
   readonly provider: SignIn.AccountProvider;
   readonly subject: string;
@@ -87,6 +84,14 @@ export class UsersRepo extends Context.Service<
      */
     readonly linkIdentity: (
       userId: User.UserId,
+      identity: Identity,
+      now: DateTime.Utc,
+    ) => Effect.Effect<boolean, D1Database.DatabaseError>;
+    /**
+     * Links an account to the owner while the owner has no way to sign in yet (no linked account,
+     * no passkey): how a new deploy gets its owner. `false`, with nothing written, otherwise.
+     */
+    readonly claimOwner: (
       identity: Identity,
       now: DateTime.Utc,
     ) => Effect.Effect<boolean, D1Database.DatabaseError>;
@@ -176,6 +181,18 @@ export const make = Effect.gen(function* () {
               (provider, subject, user_id, label, created_at)
             VALUES (${identity.provider}, ${identity.subject}, ${userId}, ${identity.label},
               ${DateTime.formatIso(now)})`,
+        )
+        .pipe(Effect.map((result) => result.changes > 0)),
+    // One statement, so two first sign-ins at once cannot both claim the owner.
+    claimOwner: (identity, now) =>
+      db
+        .run(
+          D1Database.sql`INSERT OR IGNORE INTO user_identities
+              (provider, subject, user_id, label, created_at)
+            SELECT ${identity.provider}, ${identity.subject}, ${ownerId}, ${identity.label},
+              ${DateTime.formatIso(now)}
+            WHERE NOT EXISTS (SELECT 1 FROM user_identities WHERE user_id = ${ownerId})
+              AND NOT EXISTS (SELECT 1 FROM passkeys WHERE user_id = ${ownerId})`,
         )
         .pipe(Effect.map((result) => result.changes > 0)),
     unlinkIdentity: (userId, provider, subject) =>

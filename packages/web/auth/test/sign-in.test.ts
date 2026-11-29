@@ -58,8 +58,7 @@ const mountPage = async (
   };
   registry = ApiTesting.makeRegistry(
     {
-      "GET /auth/providers": () =>
-        ApiTesting.json({ google: options.google ?? true, github: true }),
+      "GET /auth/providers": () => ApiTesting.json({ google: options.google ?? true }),
       "POST /invites/check": () => ApiTesting.json({ expiresAt: "2099-02-01T00:00:00.000Z" }),
       "POST /auth/passkey/options": record("options", () => ApiTesting.json(challenge)),
       "POST /auth/passkey/sign-in": record("sign-in", options.signIn ?? signedIn),
@@ -104,14 +103,10 @@ const settle = async () => {
 };
 
 describe("login page: passkeys", () => {
-  it("offers passkey first, then Google and GitHub", async () => {
+  it("offers passkey first, then Google", async () => {
     const { wrapper } = await mountPage();
     const buttons = wrapper.findAll("button").map((button) => button.text());
-    expect(buttons).toEqual([
-      "Continue with passkey",
-      "Continue with Google",
-      "Continue with GitHub",
-    ]);
+    expect(buttons).toEqual(["Continue with passkey", "Continue with Google"]);
   });
 
   it("hides Google where it is not configured", async () => {

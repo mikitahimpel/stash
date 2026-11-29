@@ -77,26 +77,9 @@ export const layer = (env: ApiEnv, options: Options = {}): Layer.Layer<StashApiC
   );
 
 /**
- * Mints the api token for a grant: a user token named `Claude (MCP)` for the Stash user of the
- * GitHub account the OAuth flow verified, listed and revocable in that user's Settings. The api
- * decides who the account is; it fails with `LoginNotAllowed` if it is nobody (not the owner and
- * not a member).
- */
-export const createMcpToken = (
-  env: ApiEnv,
-  account: { readonly login: string; readonly id: string },
-) =>
-  HttpApiClient.make(InternalApi.InternalApi, { baseUrl }).pipe(
-    Effect.flatMap((client) =>
-      client.internal.createMcpToken({ payload: { login: account.login, githubId: account.id } }),
-    ),
-    Effect.map((created) => created.token),
-    Effect.provide(layerHttpClient(env.API)),
-  );
-
-/**
- * Mints the api token of a grant for whoever the web session `session` (the `stash_session`
- * cookie the browser sent to the MCP sign-in on the site's own host) signs in. Fails with
+ * Mints the api token of a grant (a user token named `Claude (MCP)`, listed and revocable in
+ * that user's Settings) for whoever the web session `session` (the `stash_session` cookie the
+ * browser sent to the MCP sign-in on the site's own host) signs in. Fails with
  * `Unauthorized` for a session that is unknown or expired.
  */
 export const createMcpTokenForSession = (env: ApiEnv, session: Redacted.Redacted<string>) =>

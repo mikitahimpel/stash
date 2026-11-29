@@ -368,8 +368,8 @@ const views: ReadonlyArray<View> = [
       await page.locator("[data-test=no-devices]").waitFor();
     },
   },
-  // Signing in (#178): passkey first, then Google (on: the run binds a synthetic client) and
-  // GitHub; the invite link's page; and Settings → Security with passkeys and linked accounts.
+  // Signing in (#178): passkey first, then Google (on: the run binds a synthetic client); the
+  // invite link's page; and Settings → Security with passkeys and linked accounts.
   {
     name: "login",
     path: "/login",

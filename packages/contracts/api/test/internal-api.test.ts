@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
 import { OpenApi } from "effect/http-api";
-import * as Schema from "effect/Schema";
 import * as InternalApi from "../src/internal-api.ts";
 import * as Api from "../src/stash-api.ts";
 import * as Security from "../src/security.ts";
@@ -16,12 +15,10 @@ const groups = InternalApi.InternalApi.groups as unknown as Record<
 >;
 
 describe("InternalApi", () => {
-  it("has only the two MCP token endpoints", () => {
+  it("has only the MCP token endpoint", () => {
     expect(Object.keys(groups)).toEqual(["internal"]);
     const endpoints = groups["internal"]!.endpoints;
-    expect(Object.keys(endpoints)).toEqual(["createMcpToken", "createMcpTokenForSession"]);
-    expect(endpoints["createMcpToken"]!.method).toBe("POST");
-    expect(endpoints["createMcpToken"]!.path).toBe("/internal/mcp-tokens");
+    expect(Object.keys(endpoints)).toEqual(["createMcpTokenForSession"]);
     expect(endpoints["createMcpTokenForSession"]!.method).toBe("POST");
     expect(endpoints["createMcpTokenForSession"]!.path).toBe("/internal/mcp-tokens/session");
   });
@@ -32,24 +29,16 @@ describe("InternalApi", () => {
     }
   });
 
-  it("responds with 201 or 403", () => {
+  it("responds with 201 or 401", () => {
     const spec = OpenApi.fromApi(InternalApi.InternalApi);
     const operation = (spec.paths as Record<string, Record<string, { responses: object }>>)[
-      "/internal/mcp-tokens"
+      "/internal/mcp-tokens/session"
     ]?.["post"];
     expect(
       Object.keys(operation?.responses ?? {})
         .filter((s) => s !== "400")
         .sort(),
-    ).toEqual(["201", "403"]);
-  });
-
-  it("asks for the GitHub account's stable id, not only its login", () => {
-    const account = { login: "synthetic-login", githubId: "1001" };
-    expect(Schema.decodeUnknownSync(InternalApi.CreateMcpToken)(account)).toEqual(account);
-    expect(() =>
-      Schema.decodeUnknownSync(InternalApi.CreateMcpToken)({ login: "synthetic-login" }),
-    ).toThrow();
+    ).toEqual(["201", "401"]);
   });
 
   it("is not part of the public StashApi", () => {

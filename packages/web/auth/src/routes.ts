@@ -57,8 +57,8 @@ const page = () => import("./login-page.vue");
 
 export const routes: ReadonlyArray<RouteRecordRaw> = [
   { path: "/login", name: login, component: page, meta: { public: true } },
-  // An invite link (`Invite.invitePath`): the login page, which signs a new GitHub account up
-  // with the invite. Public, like the login page.
+  // An invite link (`Invite.invitePath`): the login page, which signs a new account up with the
+  // invite (a new passkey, or a Google account). Public, like the login page.
   {
     path: `${Invite.invitePath}:token`,
     name: invite,

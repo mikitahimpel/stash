@@ -88,53 +88,6 @@ describe("GrantApiToken", () => {
   });
 });
 
-describe("createMcpToken", () => {
-  it.effect("posts the login to /internal/mcp-tokens and returns the token redacted", () => {
-    const { binding, requests } = recordingBinding(() =>
-      Response.json(
-        {
-          id: "token-1",
-          deviceId: null,
-          name: "Claude (MCP)",
-          createdAt: "2026-01-02T03:04:05.000Z",
-          revokedAt: null,
-          token: "synthetic-minted-token",
-        },
-        { status: 201 },
-      ),
-    );
-    return Effect.gen(function* () {
-      const minted = yield* ApiClient.createMcpToken(
-        { API: binding },
-        { login: "synthetic-user", id: "1001" },
-      );
-      assert.isTrue(Redacted.isRedacted(minted));
-      assert.strictEqual(Redacted.value(minted), "synthetic-minted-token");
-      const [request] = requests;
-      assert.strictEqual(request!.method, "POST");
-      assert.strictEqual(request!.url, `${ApiClient.baseUrl}/internal/mcp-tokens`);
-      assert.isNull(request!.headers.get("authorization"));
-      assert.deepStrictEqual(yield* Effect.promise(() => request!.json()), {
-        login: "synthetic-user",
-        githubId: "1001",
-      });
-    });
-  });
-
-  it.effect("fails with LoginNotAllowed when the api refuses the login", () => {
-    const { binding } = recordingBinding(() =>
-      Response.json({ _tag: "LoginNotAllowed", message: "no" }, { status: 403 }),
-    );
-    return Effect.gen(function* () {
-      const error = yield* ApiClient.createMcpToken(
-        { API: binding },
-        { login: "synthetic-x", id: "1002" },
-      ).pipe(Effect.flip);
-      assert.instanceOf(error, Errors.LoginNotAllowed);
-    });
-  });
-});
-
 describe("isTokenActive", () => {
   const check = (response: () => Response) =>
     ApiClient.isTokenActive(

@@ -14,7 +14,7 @@ packages implement it.
 | `enrichment/` | `@stash/backend-enrichment` | Content fetcher (page text, preview image and author, YouTube oEmbed metadata and transcripts, posts on X from the public syndication endpoint with oEmbed as the fallback and never from x.com's HTML, text to R2), classifier (Claude via `@effect/ai`) with a junk filter, embedder, queue consumer, hourly requeue of pending links and metadata backfill (image and author of links enriched earlier, once per `metadataVersion`) |
 | `search/` | `@stash/backend-search` | FTS5 keyword search and Vectorize semantic search behind one `SearchService` (hybrid) |
 | `tabs/` | `@stash/backend-tabs` | Open-tab snapshots (with window, last active time and icon per tab; a per-device report limit kept on the device row; `tabs.updated` on the live stream after each write), which tabs are saved (by canonical url), devices, remote commands |
-| `auth/` | `@stash/backend-auth` | Sign-in (#178): passkeys (`passkeys/`: `@simplewebauthn/server`, challenges in D1, taken once with `DELETE … RETURNING`), Sign in with Google (`google/`: OIDC code flow with PKCE, ID token checked against the JWKS), linking and unlinking (`methods/`), the `signIn` handlers with their rate limit (`sign-in/`); GitHub Device Flow login and sessions (each with its `method`), API tokens (per device, or a user token such as the MCP connector's `Claude (MCP)`; only hashes stored), the internal mint endpoint, auth middleware |
+| `auth/` | `@stash/backend-auth` | Sign-in (#178): passkeys (`passkeys/`: `@simplewebauthn/server`, challenges in D1, taken once with `DELETE … RETURNING`), Sign in with Google (`google/`: OIDC code flow with PKCE, ID token checked against the JWKS; the first sign-in with `OWNER_EMAIL` claims the owner while the owner has no way in), linking and unlinking (`methods/`), the `signIn` handlers with their rate limit (`sign-in/`); sessions (each with its `method`, `passkey` or `google`) with `me` and `logout`, API tokens (per device, or a user token such as the MCP connector's `Claude (MCP)`; only hashes stored), the internal mint endpoint, auth middleware |
 | `users/` | `@stash/backend-users` | The users of a Stash (#177): `UsersRepo` (owner, members, sign-in identities), invites (create, accept once, revoke; only hashes stored), the members and invites handlers (owner only: `require-owner`), removing a member with everything they stored (`remove-member`), the daily AI quota (`ai-quota`), and `for-each-user` for cron jobs |
 | `digest/` | `@stash/backend-digest` | Cron jobs: auto-done of old Zen tabs (marked done and closed), weekly digest |
 | `platform/` | `@stash/backend-platform` | Cloudflare bindings as Effect services |
@@ -59,7 +59,7 @@ services and never on `env` or `fetch` directly. Outbound HTTP goes through the 
   (`AiQuota.reserve`), gives it back when the run fails, and leaves the link pending when the
   day's quota is used up (`Deferred`): the link is saved either way.
 - Each feature exposes Effect services and handler layers. `apps/api` composes them.
-- External services (GitHub, Anthropic, Workers AI, YouTube) are always behind a service, and tests
+- External services (Google, Anthropic, Workers AI, YouTube) are always behind a service, and tests
   mock them. No test calls a real external API.
 - Retries and timeouts use Effect `Schedule`, not hand-written loops.
 - **Every write that changes a link tells the live stream.** After the write, publish through

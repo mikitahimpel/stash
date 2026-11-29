@@ -32,7 +32,7 @@ and the `fetch` / `queue` / `scheduled` handler arguments. Nothing else here sho
 
 - Keep the entry small: build layers, compose handlers, export the `fetch`, `queue` and `scheduled`
   handlers.
-- Bindings and personal values (allowlisted GitHub login, domain) come from env and Alchemy config,
+- Bindings and personal values (the owner's address `OWNER_EMAIL`, domain) come from env and Alchemy config,
   never from source. Secrets use `pass://` references in `.env` (see root `CLAUDE.md`).
 - `apps/mcp` reaches this Worker through a Service Binding, so every endpoint it uses must be in
   the contracts `HttpApi`.
@@ -60,8 +60,7 @@ Wiring tests only: the composed layer builds, routes respond, and auth is requir
   synthetic screenshot data in `src/smoke-seed.ts`; `/_smoke/invite` and
   `/_smoke/sign-in-methods` seed an invite and the owner's passkeys for the screenshots and the
   sign-in walk.
-- `src/login-not-configured.ts`: 503 on the device flow routes (and linking GitHub) while
-  `GITHUB_CLIENT_ID` is unset, and on `/auth/google/*` until both `GOOGLE_CLIENT_ID` and
+- `src/login-not-configured.ts`: 503 on `/auth/google/*` until both `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET` are set. Passkeys always work.
 - `src/events-upgrade.ts`: the WebSocket upgrade of `GET /events`. Effect's router cannot return
   a Workers WebSocket response, so the Worker asks the router first without the upgrade headers

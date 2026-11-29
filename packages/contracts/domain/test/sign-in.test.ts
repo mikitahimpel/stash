@@ -25,7 +25,6 @@ describe("sign-in", () => {
       provider: "google",
       label: "person@example.com",
       linkedAt: "2026-01-01T00:00:00.000Z",
-      fixed: false,
     };
     expect(
       Schema.encodeSync(SignIn.LinkedAccount)(

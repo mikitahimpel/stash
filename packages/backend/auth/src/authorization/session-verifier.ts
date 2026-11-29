@@ -13,7 +13,7 @@ export interface Verified {
 
 /**
  * Checks the web session cookie. `Authorization` calls it when a request carries no valid bearer
- * token. The GitHub OAuth sessions provide the real implementation.
+ * token. The web sessions (`session-verifier-live`) provide the real implementation.
  */
 export class SessionVerifier extends Context.Service<
   SessionVerifier,

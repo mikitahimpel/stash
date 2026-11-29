@@ -7,7 +7,6 @@ import * as AnthropicConfig from "@stash/backend-platform/anthropic-config";
 import * as Blobs from "@stash/backend-platform/blobs";
 import * as D1Database from "@stash/backend-platform/d1-database";
 import * as EnrichmentQueue from "@stash/backend-platform/enrichment-queue";
-import * as GithubConfig from "@stash/backend-platform/github-config";
 import * as GoogleConfig from "@stash/backend-platform/google-config";
 import * as HttpClientLive from "@stash/backend-platform/http-client";
 import * as Kv from "@stash/backend-platform/kv";
@@ -44,10 +43,6 @@ const platform = Layer.mergeAll(
   EnrichmentQueue.layer(workerEnv.ENRICHMENT_QUEUE),
   Kv.layer(workerEnv.KV),
   StashConfig.layerFromEnv(workerEnv),
-  // Without a client id the login routes never reach GitHub (see `handleLoginNotConfigured`).
-  workerEnv.GITHUB_CLIENT_ID === undefined
-    ? Layer.succeed(GithubConfig.GithubConfig)({ clientId: "" })
-    : GithubConfig.layerFromEnv(workerEnv),
   // Sign in with Google is on only with both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; without
   // them its routes answer 503 before the api runs (see `handleLoginNotConfigured`).
   GoogleConfig.layerFromEnv(workerEnv),

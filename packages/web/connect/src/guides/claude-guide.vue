@@ -40,7 +40,7 @@ const since = DateTime.nowUnsafe();
       </Step>
       <Step :number="3" title="Sign in and try it">
         <p class="text-body text-muted-foreground">
-          Choose Connect, approve, and sign in with GitHub. Then ask Claude: “Save
+          Choose Connect, approve, and sign in with a passkey or Google. Then ask Claude: “Save
           https://example.com to Stash”.
         </p>
         <GuideWait

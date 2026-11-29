@@ -28,7 +28,7 @@ import * as AuthTestLayer from "./auth-test-layer.ts";
 /** Synthetic placeholder for a session cookie, not a real session. */
 const validSession = "synthetic-session";
 
-/** Accepts only `validSession`, standing in for the GitHub OAuth sessions. */
+/** Accepts only `validSession`, standing in for the web sessions. */
 const layerSessionStub = Layer.succeed(SessionVerifier.SessionVerifier)({
   verify: (session) =>
     Redacted.value(session) === validSession
@@ -40,8 +40,6 @@ const layerSessionStub = Layer.succeed(SessionVerifier.SessionVerifier)({
 const meHandlers = HttpApiBuilder.group(Api.StashApi, "auth", (handlers) =>
   handlers
     .handle("me", () => Effect.service(Security.CurrentPrincipal))
-    .handle("deviceStart", () => Effect.die("not under test"))
-    .handle("devicePoll", () => Effect.die("not under test"))
     .handle("logout", () => Effect.die("not under test")),
 );
 
@@ -52,7 +50,7 @@ const server = (sessions: Layer.Layer<SessionVerifier.SessionVerifier>) =>
     Layer.provideMerge(Layer.merge(ApiTokensRepo.layer, PairingsRepo.layer)),
     Layer.provideMerge(AuthTestLayer.layerDatabase),
     Layer.merge(HttpServer.layerServices),
-    Layer.merge(Testing.layerStashConfig({ allowedGithubLogin: "synthetic-owner" })),
+    Layer.merge(Testing.layerStashConfig()),
   );
 
 interface Credentials {
@@ -116,10 +114,9 @@ describe("Authorization (live)", () => {
 
     it.effect("authenticates a user token (the MCP connector's) as that user", () =>
       Effect.gen(function* () {
-        const created = yield* CreateMcpToken.createMcpToken({
-          id: "1001",
-          login: "synthetic-owner",
-        });
+        const created = yield* CreateMcpToken.createMcpTokenForSession(
+          Redacted.make(validSession),
+        ).pipe(Effect.provide(layerSessionStub));
         const bearer = Redacted.value(created.token);
         const client = yield* HttpApiTest.groups(Api.StashApi, ["auth"]).pipe(
           Effect.provide(

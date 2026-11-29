@@ -149,7 +149,7 @@ const links: ReadonlyArray<SeedLink> = [
   ],
   ["Fuzzy matching for tab titles", "search/fuzzy", "article", ["search"], "done", 20.4, 1],
   ["Mono fonts for metadata", "type/mono", "article", ["type", "design"], "seen", 22.3, 1],
-  ["Device Flow login explained", "auth/device-flow", "article", ["auth"], "done", 24.0, 0],
+  ["Passkeys explained", "auth/passkeys", "article", ["auth"], "done", 24.0, 0],
   ["Charting time with ticks", "dataviz/ticks", "article", ["dataviz"], "seen", 25.5, 1],
   ["Habits of tidy browser tabs", "productivity/tabs", "video", ["productivity"], "done", 27.2, 2],
   ["Shipping a monorepo with turbo", "tools/turbo", "tool", ["tooling"], "seen", 28.9, 0],

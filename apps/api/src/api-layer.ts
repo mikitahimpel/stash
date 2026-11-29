@@ -1,8 +1,5 @@
 import * as ApiTokensRepo from "@stash/backend-auth/api-tokens-repo";
 import * as AuthorizationLive from "@stash/backend-auth/authorization-live";
-import * as DeviceFlowsStore from "@stash/backend-auth/device-flows-store";
-import * as DeviceStartRateLimiter from "@stash/backend-auth/device-start-rate-limiter";
-import * as GithubClient from "@stash/backend-auth/github-client";
 import * as GoogleClient from "@stash/backend-auth/google-client";
 import * as GoogleFlowsStore from "@stash/backend-auth/google-flows-store";
 import * as PasskeyChallenges from "@stash/backend-auth/passkey-challenges";
@@ -19,7 +16,6 @@ import * as LinksRepo from "@stash/backend-links/links-repo";
 import * as SaveRateLimiter from "@stash/backend-links/save-rate-limiter";
 import type * as D1Database from "@stash/backend-platform/d1-database";
 import type * as EnrichmentQueue from "@stash/backend-platform/enrichment-queue";
-import type * as GithubConfig from "@stash/backend-platform/github-config";
 import type * as GoogleConfig from "@stash/backend-platform/google-config";
 import type * as Kv from "@stash/backend-platform/kv";
 import type * as LinkEvents from "@stash/backend-platform/link-events";
@@ -50,7 +46,6 @@ export type Requirements =
   | EnrichmentQueue.EnrichmentQueue
   | Kv.Kv
   | StashConfig.StashConfig
-  | GithubConfig.GithubConfig
   | GoogleConfig.GoogleConfig
   | HttpClient.HttpClient
   | Ai.Ai
@@ -77,7 +72,8 @@ const cors = Layer.unwrap(
 
 /**
  * `GET /health` and the `StashApi`, guarded by `Authorization` (API tokens, then web sessions from
- * a passkey, Google or the GitHub Device Flow), with CORS for the web origin. Needs an `HttpRouter` and the platform services.
+ * a passkey or Google), with CORS for the web origin. Needs an `HttpRouter` and the platform
+ * services.
  */
 export const layer: Layer.Layer<never, never, HttpRouter.HttpRouter | Requirements> =
   Layer.mergeAll(
@@ -85,14 +81,12 @@ export const layer: Layer.Layer<never, never, HttpRouter.HttpRouter | Requiremen
       Layer.provide(Handlers.layer),
       Layer.provide(AuthorizationLive.layer),
       Layer.provide(SessionVerifierLive.layer),
-      Layer.provide(Layer.mergeAll(GithubClient.layer, GoogleClient.layer)),
+      Layer.provide(GoogleClient.layer),
       Layer.provide(
         Layer.mergeAll(
           ApiTokensRepo.layer,
           PairingsRepo.layer,
           SessionsRepo.layer,
-          DeviceFlowsStore.layer,
-          DeviceStartRateLimiter.layer(),
           PasskeysRepo.layer,
           PasskeyChallenges.layer,
           GoogleFlowsStore.layer,
@@ -112,7 +106,7 @@ export const layer: Layer.Layer<never, never, HttpRouter.HttpRouter | Requiremen
   ).pipe(Layer.provide(HttpServer.layerServices));
 
 /**
- * Everything in `layer`, plus the `InternalApi` (`POST /internal/mcp-tokens`). Served only on the
+ * Everything in `layer`, plus the `InternalApi` (`POST /internal/mcp-tokens/session`). Served only on the
  * Worker's `InternalApi` entrypoint, which only a Service Binding can call (`apps/mcp`'s `API`).
  * The public `fetch` (the `*.workers.dev` route and the web Worker's `/api/*` proxy) serves `layer`
  * alone, so the internal routes do not exist there.
@@ -123,9 +117,7 @@ export const internalLayer: Layer.Layer<never, never, HttpRouter.HttpRouter | Re
     HttpApiBuilder.layer(InternalApi.InternalApi).pipe(
       Layer.provide(InternalHandlers.layer),
       Layer.provide(SessionVerifierLive.layer),
-      Layer.provide(
-        Layer.mergeAll(ApiTokensRepo.layer, UsersRepo.layer, InvitesRepo.layer, SessionsRepo.layer),
-      ),
+      Layer.provide(Layer.mergeAll(ApiTokensRepo.layer, SessionsRepo.layer)),
       Layer.provide(HttpServer.layerServices),
     ),
   );

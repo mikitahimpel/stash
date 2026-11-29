@@ -22,9 +22,8 @@ Nothing else is needed for stage `prod`. Everything else is optional there:
 
 | Env var | When unset |
 |---|---|
-| `STASH_ALLOWED_GITHUB_LOGIN` | stage `prod` uses the committed owner login (`PROD_ALLOWED_GITHUB_LOGIN` in [`alchemy.run.ts`](../alchemy.run.ts), public and committed at the owner's request). Any other deployed stage fails without it |
-| `GITHUB_CLIENT_ID` | stage `prod` uses the committed id of the project's OAuth App (see [below](#github-oauth-app)). Any other stage: the login routes answer **503** `NotConfigured` (`POST /auth/device/start` and `/auth/device/poll` on the api, `/authorize*` on mcp), and everything else works |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret) | no Sign in with Google: the button is hidden and `/api/auth/google/*` answers **503** `NotConfigured`. Passkeys and GitHub work. See [below](#google-sign-in) |
+| `OWNER_EMAIL` | no owner sign-in on a new deploy. Personal: set it in your own `.env` or shell, never in a committed file. See [The owner's first sign-in](#the-owners-first-sign-in) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret) | no Sign in with Google: the button is hidden and `/api/auth/google/*` answers **503** `NotConfigured`. Passkeys work. See [below](#google-sign-in) |
 | `ANTHROPIC_API_KEY` (secret) | the enrichment consumer fails each message and the queue retries it |
 | `STASH_DOMAIN` | stage `prod` uses the committed hostname (`PROD_DOMAIN` in [`alchemy.run.ts`](../alchemy.run.ts), committed at the owner's request). Any other stage has no custom domain. Set it empty to keep a stage on `workers.dev` |
 | `STASH_WEB_ORIGIN`, `STASH_MCP_ORIGIN` | read only without a domain, then derived: `https://stash-web.<subdomain>.workers.dev`, `https://stash-mcp.<subdomain>.workers.dev`. With a domain both origins are `https://<domain>` |
@@ -61,7 +60,7 @@ The first deploy after #177 migrates live data. Nothing in it is manual, but kno
   their hashes, so devices and the Claude connector stay signed in). `links_fts` is dropped and
   rebuilt from `links` in the same transaction (`0021`). Web sessions are kept.
 - **Between the migration and the new Worker** (seconds) the old Worker is broken for most
-  requests. Its bearer auth reads `api_tokens.github_login`, which `0019` drops, so every device
+  requests. Its bearer auth reads a column of `api_tokens` that `0019` drops, so every device
   and Claude request fails, reads included. Its inserts carry no `user_id` and are refused, so web
   saves fail too; only web-session reads still work. Clients retry saves (the extension and the
   Shortcut report the error), and everything works again once the new Worker is live. Deploy when
@@ -74,6 +73,32 @@ The first deploy after #177 migrates live data. Nothing in it is manual, but kno
   owner with the number of links there were before the deploy.
 - **Roll back.** The old Worker does not run on the new schema. Roll forward instead; the data is
   intact either way.
+
+### Deploying the passkey and Google only change (#199)
+
+Migration `0028` removes the old sign-in's data: its linked accounts and its sessions (their
+users sign in again with a passkey or Google). Users, passkeys, Google accounts and all their
+data stay.
+
+- **Before.** Note a D1 Time Travel bookmark of the prod database (`PROD_NAMES.Database`), so the
+  data can be restored to the moment before: in the Cloudflare dashboard (D1 → the database →
+  Time Travel), or `wrangler d1 time-travel info <database>`.
+- **The guard.** The file first counts the members whose only way in would go away. If there is
+  one, it fails, Alchemy rolls the file back and the deploy stops with nothing changed: add a
+  passkey or link Google for that member (Settings → Security, signed in as them), then deploy
+  again. The owner is not counted, because `OWNER_EMAIL` lets the owner in again (see below).
+- **Check.** `check:live` as before, then sign in with a passkey and with Google.
+
+## The owner's first sign-in
+
+A new deploy has the user `owner` (the migrations create it) and no way to sign in as them. Set
+`OWNER_EMAIL` to the owner's Google address, in your own `.env` or shell and never in a committed
+file, and deploy with Google sign-in on ([below](#google-sign-in)). While the owner has neither a
+passkey nor a Google account, the first Google sign-in whose verified address is `OWNER_EMAIL`
+(case does not matter) becomes the owner's Google account. From then on it signs in by Google's
+account id like any other, and the address is not read again: once the owner has a way in,
+nothing can claim the owner. Add a passkey in Settings → Security after that. Without
+`OWNER_EMAIL`, a Google account that is not invited is refused, the owner's included.
 
 ## What gets created
 
@@ -101,7 +126,7 @@ other stages the storage gets Alchemy's derived names (`stash-<LogicalId>-<stage
 `*.workers.dev` is on the Public Suffix List, so `stash-web.<subdomain>.workers.dev` and
 `stash-api.<subdomain>.workers.dev` are **different sites**. A session cookie set by `stash-api` is
 then third-party to the web app: Safari blocks it, and a `SameSite=Lax` cookie is never sent on
-the web app's cross-site `fetch`, so a finished Device Flow never signs the user in. The web
+the web app's cross-site `fetch`, so a sign-in never reaches the web app. The web
 origin therefore serves the api itself under `/api`: `stash-web` forwards `/api/*` to `stash-api`
 through a Service Binding and **strips the prefix**, so `/api/auth/me` reaches the api's
 `/auth/me`. The api keeps its root paths for the extension, the Shortcut, mac-agent and mcp, which
@@ -111,10 +136,10 @@ Path=/`, no `Domain`) is first-party on the web origin. The build needs no api U
 same way. The api's CORS for `WEB_ORIGIN` stays only for a SPA built with a cross-origin
 `VITE_API_BASE_URL`.
 
-`Api` also gets the plain vars `ALLOWED_GITHUB_LOGIN`, `WEB_ORIGIN`, `GITHUB_CLIENT_ID` (always on `prod`),
-`GOOGLE_CLIENT_ID` (when set) and `SMOKE_ROUTES=off`, and the secrets `ANTHROPIC_API_KEY` and
+`Api` also gets the plain vars `WEB_ORIGIN`, `MCP_ORIGIN`, `OWNER_EMAIL` and `GOOGLE_CLIENT_ID`
+(when set) and `SMOKE_ROUTES=off`, and the secrets `ANTHROPIC_API_KEY` and
 `GOOGLE_CLIENT_SECRET` (when set). `Mcp` gets
-`MCP_ORIGIN`, `WEB_ORIGIN`, `GITHUB_CLIENT_ID` (always on `prod`), and its `API` binding targets the `Api`
+`MCP_ORIGIN`, `WEB_ORIGIN`, `MCP_LEGACY_ORIGIN` (with a domain), and its `API` binding targets the `Api`
 Worker's `InternalApi` entrypoint. It has no secrets: each Claude sign-in mints its own api token
 (see [mcp-connector.md](mcp-connector.md#the-connectors-api-token)).
 
@@ -162,7 +187,7 @@ until they are moved:
 | `https://stash-web.<subdomain>.workers.dev/<page>` | a `GET` (or `HEAD`) answers **301** to `https://<domain>/<page>`, path and query kept. That covers bookmarks, the home-screen app and the Shortcut's `/save?…` page |
 | `https://stash-web.<subdomain>.workers.dev/api/*` | still served, any method, no redirect: an extension paired with the old address, the Mac agent and a token-based Shortcut keep calling it |
 | `https://stash-web.<subdomain>.workers.dev/assets/*`, `/downloads/*` | still served (static files never reach the Worker) |
-| `https://stash-mcp.<subdomain>.workers.dev` | still served in full, with itself as issuer and resource (`MCP_LEGACY_ORIGIN`), so a connector added with the old URL keeps its grant, refreshes its token and can sign in again. Its sign-in pages are part of that flow, so they are not redirected |
+| `https://stash-mcp.<subdomain>.workers.dev` | still served, with itself as issuer and resource (`MCP_LEGACY_ORIGIN`), so a connector added with the old URL keeps its grant and refreshes its token. It has no sign-in (that is the web app's, on the domain): `/authorize` answers **503** with the new URL, so such a connector is added again once its grant runs out |
 | `https://stash-api.<subdomain>.workers.dev` | unchanged: the api has no custom domain of its own |
 
 Nothing but a `GET`/`HEAD` of a page is ever redirected: a redirect would drop the
@@ -233,8 +258,8 @@ curl -s -o /dev/null -w '%{http_code} %{content_type}\n' $W/                    
 curl -s $M/.well-known/oauth-authorization-server                                            # 200, issuer = $M
 curl -s $M/.well-known/oauth-protected-resource/mcp                                          # 200, resource = $M/mcp
 curl -s -o /dev/null -w '%{http_code}\n' -X POST $M/mcp                                       # 401
-curl -s -X POST https://stash-api.<subdomain>.workers.dev/auth/device/start                  # 200 {"flowId",…,"userCode":"XXXX-XXXX","verificationUri":"https://github.com/login/device",…}
-curl -s -X POST $W/api/auth/device/start                                                     # the same, same-origin through the web Worker
+curl -s https://stash-api.<subdomain>.workers.dev/auth/providers                             # 200 {"google":true}
+curl -s $W/api/auth/providers                                                                # the same, same-origin through the web Worker
 ```
 
 After a move to a custom domain, the old addresses (see [above](#old-workersdev-addresses)):
@@ -247,9 +272,9 @@ curl -s https://stash-mcp.<subdomain>.workers.dev/.well-known/oauth-authorizatio
 ```
 
 `pnpm --filter @stash/web check:live` (`apps/web/scripts/live-session-check.ts`) checks the web
-origin end to end with scripted requests: `/api/auth/device/start` answers with a `userCode`, no
-bundled asset names a `stash-api.` origin, and the session cookie round-trips. A real session needs
-a person on github.com, so it seeds a synthetic one (only the hash of a random token) straight into
+origin end to end with scripted requests: `/api/auth/providers` answers, no bundled asset names a
+`stash-api.` origin, and the session cookie round-trips. A real session needs a person with a
+passkey or a Google account, so it seeds a synthetic one (only the hash of a random token) straight into
 the prod D1 `sessions` table with the deploy credentials, takes the cookie attributes from the
 `Set-Cookie` that `/api/auth/logout` answers on the web origin, and checks that an RFC 6265 cookie
 jar sends the cookie back on `/api/auth/me` (200). With that session it opens the live stream
@@ -266,7 +291,6 @@ PROTON_PASS_AGENT_REASON="stash live session check" pp run --env-file .env -- en
   STASH_MCP_URL=https://<domain>/mcp \
   STASH_OLD_WEB_URL=https://stash-web.<subdomain>.workers.dev \
   STASH_D1_DATABASE=<PROD_NAMES.Database in alchemy.run.ts> \
-  STASH_ALLOWED_GITHUB_LOGIN=<PROD_ALLOWED_GITHUB_LOGIN in alchemy.run.ts> \
   pnpm --filter @stash/web check:live
 ```
 
@@ -277,9 +301,9 @@ endpoint answers 401 without a token; with `STASH_OLD_WEB_URL`, a `GET` of a pag
 address answers 301 to the same path on `STASH_WEB_URL`, and `/api` is still served there. Leave
 both out on a stage without a domain.
 
-A `userCode` from `POST /auth/device/start` proves GitHub accepts the client id. On a stage
-without `GITHUB_CLIENT_ID` the same call answers 503 `NotConfigured`. The MCP side is checked in
-[GitHub OAuth App](#github-oauth-app).
+`{"google":true}` from `/auth/providers` says both Google values are bound; Google itself is
+checked by signing in ([below](#sign-in-end-to-end-manual)). The MCP side is checked in
+[Check the MCP login](#check-the-mcp-login).
 
 The applied D1 migrations (the database id is `attr.databaseId` in
 `.alchemy/state/stash/prod/Database.json`):
@@ -291,26 +315,11 @@ PROTON_PASS_AGENT_REASON="stash d1 check" pp run --env-file .env -- sh -c 'curl 
   -d "{\"sql\":\"SELECT name, applied_at FROM __alchemy_migrations ORDER BY id\"}"'
 ```
 
-## GitHub OAuth App
+## The old GitHub OAuth App
 
-Both logins use the GitHub **Device Flow**, so GitHub never redirects back to Stash and neither the
-api nor mcp has a callback route. One OAuth App serves both: the same public `GITHUB_CLIENT_ID` is
-bound on `Api` and `Mcp`. The app exists, with **Enable Device Flow** checked and no client secret
-(don't generate one). Its client id is public, so it is committed in
-[`alchemy.run.ts`](../alchemy.run.ts) as the default for stage `prod` (`PROD_GITHUB_CLIENT_ID`).
-A `GITHUB_CLIENT_ID` in env overrides it, on any stage.
-
-To make a new app (another account, or a fork), create it at GitHub → Settings → Developer
-settings → OAuth Apps:
-
-| Field | Value |
-|---|---|
-| Homepage URL | the web URL (`https://<domain>`, or `https://stash-web.<subdomain>.workers.dev`) |
-| Authorization callback URL | the same, with a trailing `/` |
-| Enable Device Flow | **checked** |
-
-GitHub's form requires a callback URL even though the Device Flow never uses one. Then change
-`PROD_GITHUB_CLIENT_ID`, or deploy with `GITHUB_CLIENT_ID=<client id>` in `.env`.
+Stash no longer signs in with GitHub (#199). The project's old GitHub OAuth App is unused: delete
+it by hand on GitHub (Settings → Developer settings → OAuth Apps). Nothing in the deploy refers
+to it.
 
 ## Google sign-in
 
@@ -335,8 +344,8 @@ Passkeys need no setup: their RP id is the host of `WEB_ORIGIN` (`stash.mikitahi
 ### Check the MCP login
 
 The MCP `/authorize` page needs a registered client. Register a throwaway one (Dynamic Client
-Registration), open the consent page, approve it, and read the user code from the device page.
-`M` is the MCP origin (`mcpUrl` of the deploy):
+Registration), open the consent page and approve it: without a web session it sends you to the
+web login page. `M` is the MCP origin (`mcpUrl` of the deploy):
 
 ```sh
 M=https://<domain>; J=$(mktemp); R=http://localhost:9999/callback
@@ -346,28 +355,22 @@ CID=$(curl -s -X POST $M/register -H 'content-type: application/json' \
 CH=$(node -pe 'require("crypto").createHash("sha256").update("x".repeat(43)).digest("base64url")')
 Q="response_type=code&client_id=$CID&redirect_uri=$R&code_challenge=$CH&code_challenge_method=S256&state=check"
 H=$(curl -s -c $J -b $J "$M/authorize?$Q" | grep -o 'name="handle" value="[^"]*"' | cut -d'"' -f4)
-curl -s -c $J -b $J -L "$M/authorize?$Q" --data-urlencode "handle=$H" -d decision=approve-device \
-  | grep -o -E '[A-Z0-9]{4}-[A-Z0-9]{4}|https://github.com/login/device' | sort -u   # user code + GitHub link
+S=$(curl -s -c $J -b $J -o /dev/null -w '%{redirect_url}' "$M/authorize?$Q" \
+  --data-urlencode "handle=$H" -d decision=approve)
+echo "$S"                                                  # https://<domain>/authorize/session?state=…
+curl -s -c $J -b $J -o /dev/null -w '%{http_code} %{redirect_url}\n' "$S"   # to /login?redirect=…
 ```
 
-Don't pass `-X POST`: curl would keep POST on the 303 to `/authorize/device` and get a 404.
-`approve-device` is the consent page's fallback link (a GitHub code); its main button,
-`approve`, goes to the web sign-in on the domain instead.
+On the old `workers.dev` MCP address, `/authorize` answers 503 instead.
 
 ### Sign in end to end (manual)
 
-A full sign-in needs a person to enter the code on github.com, signed in as
-`STASH_ALLOWED_GITHUB_LOGIN`. Any other account is refused after GitHub approves.
-
-1. **Web.** Open the web URL (`https://<domain>`) and press **Continue with GitHub**. The page
-   shows a code and a link to `https://github.com/login/device`. Open it, enter the code,
-   authorize the app. The page signs in by itself within a few seconds (it polls
-   `/api/auth/device/poll`) and shows your links. Then add a passkey in Settings → Security, sign
-   out, and sign in again with **Continue with passkey**.
+1. **Web.** Open the web URL (`https://<domain>`) and press **Continue with Google** (or
+   **Continue with passkey** once you have one). The page signs in and shows your links. Add a
+   passkey in Settings → Security, sign out, and sign in again with **Continue with passkey**.
 2. **MCP.** Add `https://<domain>/mcp` as a custom connector in Claude
    ([mcp-connector.md](mcp-connector.md)). Claude opens `/authorize`: press **Continue**, sign in
-   on the web login page (a passkey, Google or GitHub), and it returns you to Claude. **Sign in
-   with a GitHub code instead** is the old Device Flow.
+   on the web login page (a passkey or Google), and it returns you to Claude.
 3. **MCP tools.** Nothing to set up: the sign-in minted a **Claude (MCP)** token, listed in the web
    app under Settings → API tokens. Ask Claude to search or save a link to check.
 
@@ -376,8 +379,7 @@ A full sign-in needs a person to enter the code on github.com, signed in as
 The move to the custom domain (#179) is not deployed yet. Its first deploy changes `Web` (the
 custom domain, the `MCP` binding, the Worker running first), `Mcp` (`MCP_ORIGIN`,
 `MCP_LEGACY_ORIGIN`) and `Api` (`WEB_ORIGIN`, `MCP_ORIGIN`), and rebuilds the extension with the
-new address. It needs the [token permissions](#deploy-token-permissions) above. The GitHub OAuth
-App needs no change: the Device Flow uses neither its homepage nor its callback URL.
+new address. It needs the [token permissions](#deploy-token-permissions) above.
 
 Commit `ea4e92f` on 2026-10-31, stage `prod`, from the #133 branch (same-origin api under `/api`).
 Only the `stash-web` Worker changed: it gained the `API` Service Binding and lost
@@ -388,25 +390,7 @@ $ PROTON_PASS_AGENT_REASON="…" pp run --env-file .env -- pnpm exec alchemy pla
 Plan: 2 to update, 2 binding changes  # Web/Build, Web; Web/API create, Web/VITE_API_BASE_URL unbind
 $ PROTON_PASS_AGENT_REASON="…" pp run --env-file .env -- pnpm exec alchemy deploy --stage prod --yes
 Done: 2 succeeded
-$ PROTON_PASS_AGENT_REASON="…" pp run --env-file .env -- env STASH_WEB_URL=… STASH_D1_DATABASE=… \
-    STASH_ALLOWED_GITHUB_LOGIN=… pnpm --filter @stash/web check:live
-$ node scripts/live-session-check.ts
-ok   POST /api/auth/device/start on the web origin: 200 with a userCode
-ok   the page loads 5 bundled assets
-ok   /assets/index-BIIYeqL7.js: no stash-api. origin
-ok   /assets/api-atoms-B8iVdlwB.js: no stash-api. origin
-ok   /assets/createLucideIcon-BH9F-g4D.js: no stash-api. origin
-ok   /assets/forward-props-DyYZuBEB.js: no stash-api. origin
-ok   /assets/index-Cp-1Solf.css: no stash-api. origin
-ok   /api/auth/logout sets stash_session
-ok   the cookie carries path=/
-ok   the cookie carries samesite=lax
-ok   the cookie carries secure
-ok   the cookie carries httponly
-ok   the cookie has no Domain (host-only)
-ok   the jar sends the cookie on /api/auth/me
-ok   /api/auth/me: 200 user
-ok   logout ends the session: /api/auth/me 401
+$ … pnpm --filter @stash/web check:live     # the check of that time (before #199)
 live session check passed
 $ pnpm --filter @stash/web build && grep -o 'src="/assets/[^"]*"' apps/web/dist/index.html
 src="/assets/index-BIIYeqL7.js"       # same entry hash as deployed

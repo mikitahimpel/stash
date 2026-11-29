@@ -1,6 +1,4 @@
 import { OAuthProvider, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
-import type { Layer } from "effect";
-import type * as GitHub from "./github-identity.ts";
 import * as McpServer from "./mcp-server.ts";
 import * as OAuthHandler from "./oauth-handler.ts";
 import type { WorkerEnv } from "./worker-env.ts";
@@ -9,24 +7,16 @@ import type { WorkerEnv } from "./worker-env.ts";
 export type ProviderEnv = WorkerEnv & { readonly OAUTH_PROVIDER: OAuthHelpers };
 
 export interface Options {
-  readonly env: Pick<
-    WorkerEnv,
-    "MCP_ORIGIN" | "MCP_LEGACY_ORIGIN" | "WEB_ORIGIN" | "GITHUB_CLIENT_ID"
-  >;
+  readonly env: Pick<WorkerEnv, "MCP_ORIGIN" | "MCP_LEGACY_ORIGIN" | "WEB_ORIGIN">;
   /** Serves an authenticated MCP request, calling the api with the grant's `apiToken`. */
   readonly mcp: (request: Request, apiToken: string) => Promise<Response>;
-  readonly github: Layer.Layer<GitHub.GitHubIdentity>;
-  /** Mints the api token for a new grant (see `OAuthHandler.Options`). */
-  readonly mintApiToken: OAuthHandler.Options["mintApiToken"];
   /**
    * Mints a grant's api token for a web session's user (see `OAuthHandler.Options.webSignIn`).
    * Used only by the provider of the origin that is also `WEB_ORIGIN`.
    */
-  readonly mintForSession?: NonNullable<OAuthHandler.Options["webSignIn"]>["mintForSession"];
+  readonly mintForSession: NonNullable<OAuthHandler.Options["webSignIn"]>["mintForSession"];
   /** Whether the api still accepts a grant's token: `false` once it is revoked in Settings. */
   readonly isApiTokenActive: (apiToken: string) => Promise<boolean>;
-  /** Epoch milliseconds, for the device flow's poll interval. Tests pass their own clock. */
-  readonly now?: () => number;
 }
 
 /** Whether `origin` is the web app's too, so its sign-in pages see the web session cookie. */
@@ -37,9 +27,6 @@ export const sharesWebOrigin = (
   env.WEB_ORIGIN !== undefined &&
   env.WEB_ORIGIN !== "" &&
   new URL(env.WEB_ORIGIN).origin === origin;
-
-const isGithubConfigured = (env: Pick<WorkerEnv, "GITHUB_CLIENT_ID">) =>
-  env.GITHUB_CLIENT_ID !== undefined && env.GITHUB_CLIENT_ID !== "";
 
 /**
  * The Worker's `fetch`. A deploy that moved the server to another host keeps answering on the old
@@ -68,19 +55,14 @@ export const make = (options: Options) => {
 
 /**
  * The provider of one origin: OAuth 2.1 metadata, dynamic client registration and tokens from
- * `@cloudflare/workers-oauth-provider`, the bearer check on `/mcp`, and the GitHub Device Flow sign-in pages.
+ * `@cloudflare/workers-oauth-provider`, the bearer check on `/mcp`, and the consent page that
+ * signs in through the web app (on the origin that is also `WEB_ORIGIN`).
  */
 const makeFor = (origin: string, options: Options) => {
-  const { mcp, github, mintApiToken, isApiTokenActive, now, mintForSession } = options;
+  const { mcp, isApiTokenActive, mintForSession } = options;
   const handleOAuth = OAuthHandler.make({
     origin,
-    github,
-    mintApiToken,
-    githubConfigured: isGithubConfigured(options.env),
-    ...(mintForSession !== undefined && sharesWebOrigin(origin, options.env)
-      ? { webSignIn: { mintForSession } }
-      : {}),
-    ...(now === undefined ? {} : { now }),
+    ...(sharesWebOrigin(origin, options.env) ? { webSignIn: { mintForSession } } : {}),
   });
 
   // The bearer challenge the provider sends for an invalid token, so the client signs in again.
@@ -118,7 +100,7 @@ const makeFor = (origin: string, options: Options) => {
     },
     defaultHandler: {
       fetch: (request, env) =>
-        handleOAuth(request as unknown as Request, env.OAUTH_PROVIDER, env.OAUTH_KV) as never,
+        handleOAuth(request as unknown as Request, env.OAUTH_PROVIDER) as never,
     },
     authorizeEndpoint: OAuthHandler.authorizePath,
     tokenEndpoint: "/token",

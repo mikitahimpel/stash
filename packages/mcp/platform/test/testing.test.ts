@@ -184,13 +184,11 @@ describe("Testing.layerFetcher internal api", () => {
     Effect.gen(function* () {
       const API = yield* Testing.FetcherService;
       const test = yield* Testing.TestApi;
-      const minted = yield* ApiClient.createMcpToken(
+      const { token: minted } = yield* ApiClient.createMcpTokenForSession(
         { API },
-        { login: Testing.allowedLogin, id: Testing.allowedGithubId },
+        Redacted.make(Testing.webSession),
       );
-      assert.deepStrictEqual(yield* test.mintedTokens, [
-        { token: Redacted.value(minted), login: Testing.allowedLogin },
-      ]);
+      assert.deepStrictEqual(yield* test.mintedTokens, [{ token: Redacted.value(minted) }]);
       assert.isTrue(yield* ApiClient.isTokenActive({ API }, minted));
       yield* test.revokeToken(Redacted.value(minted));
       assert.isFalse(yield* ApiClient.isTokenActive({ API }, minted));

@@ -592,7 +592,7 @@ const tokens = (now: number) => [
   },
 ];
 
-const me = { kind: "user", login: "example" };
+const me = { kind: "user" };
 
 const info = { mcpUrl: "https://mcp.example.com/mcp" };
 

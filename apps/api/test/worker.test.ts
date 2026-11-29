@@ -1,8 +1,8 @@
 // Wiring tests for the composed API on Node: the layer builds, `/health` is public, every group is
-// routed behind `Authorization`, the auth group is wired (device flow, session cookies), links
+// routed behind `Authorization`, the auth group is wired (session cookies), links
 // search, tabs, devices and the digest are served, and CORS follows the web origin. D1 is the
 // in-memory platform layer with the schema the migrations create (`d1-schema.test.ts` checks that
-// it is the same) and two users, and GitHub is never called.
+// it is the same) and two users, and no sign-in provider is ever called.
 // The same checks run against the real Worker in workerd in `local-dev-smoke.test.ts`.
 import * as ApiTokenSecret from "@stash/backend-auth/api-token-secret";
 import * as SessionToken from "@stash/backend-auth/session-token";
@@ -45,8 +45,8 @@ const layerDatabase = Layer.effectDiscard(
         VALUES ('token-1', 'owner', 'device-1', ${hash})`,
       D1Database.sql`INSERT INTO links (id, user_id, url, title, type)
         VALUES ('link-1', 'owner', 'https://example.com/a', 'Economics explained', 'article')`,
-      D1Database.sql`INSERT INTO sessions (id, user_id, github_login, expires_at)
-        VALUES (${sessionId}, 'owner', 'example-user', '2999-01-01T00:00:00.000Z')`,
+      D1Database.sql`INSERT INTO sessions (id, user_id, method, expires_at)
+        VALUES (${sessionId}, 'owner', 'google', '2999-01-01T00:00:00.000Z')`,
       D1Database.sql`INSERT INTO devices (id, user_id, name, kind)
         VALUES ('device-member', ${member}, 'Member Zen', 'zen')`,
       D1Database.sql`INSERT INTO api_tokens (id, user_id, device_id, hash)
@@ -54,15 +54,13 @@ const layerDatabase = Layer.effectDiscard(
       D1Database.sql`INSERT INTO links (id, user_id, url, title, type)
         VALUES ('link-member', ${member}, 'https://example.com/a', 'Economics for members',
           'article')`,
-      D1Database.sql`INSERT INTO sessions (id, user_id, github_login, expires_at)
-        VALUES (${memberSessionId}, ${member}, 'synthetic-member', '2999-01-01T00:00:00.000Z')`,
-      D1Database.sql`INSERT INTO user_identities (provider, subject, user_id, label)
-        VALUES ('github', '7001', ${member}, 'synthetic-member')`,
+      D1Database.sql`INSERT INTO sessions (id, user_id, method, expires_at)
+        VALUES (${memberSessionId}, ${member}, 'passkey', '2999-01-01T00:00:00.000Z')`,
     ]);
   }).pipe(Effect.orDie),
 ).pipe(Layer.provideMerge(Testing.layerDatabase));
 
-/** Wiring tests never reach GitHub. */
+/** Wiring tests never reach a sign-in provider. */
 const layerNoNetwork = Layer.succeed(HttpClient.HttpClient)(
   HttpClient.make(() => Effect.die(new Error("unexpected outbound request"))),
 );
@@ -75,7 +73,6 @@ const makeApp = (layer: typeof ApiLayer.layer) =>
       Layer.provide(Testing.layerAi()),
       Layer.provide(Testing.layerVectors),
       Layer.provide(Testing.layerBlobs),
-      Layer.provide(Testing.layerGithubConfig),
       Layer.provide(Testing.layerGoogleNotConfigured),
       Layer.provide(layerNoNetwork),
       Layer.provide(Testing.layerEnrichmentQueue),
@@ -206,13 +203,6 @@ describe("composed API", () => {
     const response = await request(method, path);
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({ _tag: "Unauthorized" });
-  });
-
-  it("routes the device flow without a credential", async () => {
-    // An unknown flow is answered from KV, so GitHub is not called.
-    const response = await request("POST", "/auth/device/poll", {}, { flowId: "unknown-flow" });
-    expect(response.status).toBe(410);
-    expect(await response.json()).toMatchObject({ _tag: "DeviceFlowExpired" });
   });
 
   it("pairs an extension: the owner approves, the extension claims without a credential", async () => {
@@ -448,11 +438,10 @@ describe("composed API", () => {
   it("authenticates a session cookie and logs it out", async () => {
     const me = await request("GET", "/auth/me", cookie);
     expect(me.status).toBe(200);
-    expect(await me.json()).toEqual({ kind: "user", login: "example-user" });
+    expect(await me.json()).toEqual({ kind: "user" });
     expect((await request("GET", "/tokens", cookie)).status).toBe(200);
     expect(await (await request("GET", "/auth/me", memberCookie)).json()).toEqual({
       kind: "user",
-      login: "synthetic-member",
     });
     expect(await (await request("GET", "/auth/me", bearer)).json()).toEqual({
       kind: "device",
@@ -467,9 +456,8 @@ describe("composed API", () => {
 
   it("has no internal routes on the public fetch, with or without credentials", async () => {
     for (const headers of [{}, bearer, cookie]) {
-      const response = await request("POST", "/internal/mcp-tokens", headers, {
-        login: "example-user",
-        githubId: "1001",
+      const response = await request("POST", "/internal/mcp-tokens/session", headers, {
+        session,
       });
       expect(response.status).toBe(404);
     }
@@ -478,7 +466,7 @@ describe("composed API", () => {
   it("tells the web app which sign-in buttons to show, without a session", async () => {
     const response = await request("GET", "/auth/providers");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ google: false, github: true });
+    expect(await response.json()).toEqual({ google: false });
   });
 
   it("allows CORS with credentials from the web origin only", async () => {
@@ -503,12 +491,7 @@ describe("composed API", () => {
 
 describe("InternalApi entrypoint", () => {
   it("mints a Claude (MCP) user token that acts as the user until it is revoked", async () => {
-    const minted = await internalRequest(
-      "POST",
-      "/internal/mcp-tokens",
-      {},
-      { login: "Example-User", githubId: "1001" },
-    );
+    const minted = await internalRequest("POST", "/internal/mcp-tokens/session", {}, { session });
     expect(minted.status).toBe(201);
     const created = (await minted.json()) as { id: string; name: string; token: string };
     expect(created).toMatchObject({ deviceId: null, name: "Claude (MCP)", revokedAt: null });
@@ -530,43 +513,7 @@ describe("InternalApi entrypoint", () => {
     expect(revoked.status).toBe(401);
   });
 
-  it("mints a member's token by their GitHub id, and it acts as that member only", async () => {
-    const minted = await internalRequest(
-      "POST",
-      "/internal/mcp-tokens",
-      {},
-      // The login was renamed since they signed up: the id decides.
-      { login: "renamed-member", githubId: "7001" },
-    );
-    expect(minted.status).toBe(201);
-    const { token: mcpToken } = (await minted.json()) as { token: string };
-    const asMcp = { authorization: `Bearer ${mcpToken}` };
-    expect(await (await internalRequest("GET", "/members/me", asMcp)).json()).toMatchObject({
-      id: Testing.member.id,
-    });
-    const links = await (await internalRequest("GET", "/links", asMcp)).text();
-    expect(links).toContain("link-member");
-    expect(links).not.toContain("link-1");
-    // The owner does not see the member's token in Settings.
-    expect(await (await internalRequest("GET", "/tokens", cookie)).text()).not.toContain(
-      "token-member",
-    );
-  });
-
-  it("refuses an account that has no Stash user, whatever login it names", async () => {
-    for (const login of ["synthetic-stranger", "synthetic-member"]) {
-      const response = await internalRequest(
-        "POST",
-        "/internal/mcp-tokens",
-        {},
-        { login, githubId: "9999" },
-      );
-      expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({ _tag: "LoginNotAllowed" });
-    }
-  });
-
-  it("mints the token of a web session's user for the MCP sign-in on the site's host", async () => {
+  it("mints a member's token for their session, and it acts as that member only", async () => {
     const minted = await internalRequest(
       "POST",
       "/internal/mcp-tokens/session",

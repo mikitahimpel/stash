@@ -141,8 +141,8 @@ behind services.
 ## Public repo hygiene
 
 - The repo is public. Never commit secrets, tokens, account IDs, domains, real e-mail addresses or
-  GitHub logins. Personal values come from env. The two exceptions, both committed at the owner's
-  request as prod defaults in `alchemy.run.ts`, are the owner's GitHub login and the prod hostname
+  logins. Personal values come from env (the owner's address is `OWNER_EMAIL`). The one exception,
+  committed at the owner's request as the prod default in `alchemy.run.ts`, is the prod hostname
   `stash.mikitahimpel.com` (which the README and `docs/deploy.md` also name). No other domain, and
   never the account's `workers.dev` subdomain.
 - Never hardcode, log or print secret values. That includes command output, test snapshots and
@@ -177,10 +177,8 @@ behind services.
   deploy needs (see [docs/deploy.md](docs/deploy.md)); `Google` turns on Sign in with Google, and
   its fields are upper case (`CLIENT_ID`, `CLIENT_SECRET`). Neither the Cloudflare account id nor any other value from
   them may appear in a committed file.
-- GitHub needs no vault item: the Device Flow login has no client secret, and `GITHUB_CLIENT_ID`
-  is public. The project's OAuth App exists. Its client id is committed in `alchemy.run.ts` as
-  the default for stage `prod`. Env overrides it, and other stages without it answer 503 on the
-  login routes. Never create a client secret.
+- `OWNER_EMAIL` is not a secret and has no vault item, but it is personal: set it in your own
+  `.env` or shell, never in a committed file (see [docs/deploy.md](docs/deploy.md)).
 - **Planned items (`app`, `migrate`, `AMO`) are not created in the vault
   yet.** Their item titles above are placeholders. They stay commented out in `.env.example`. When
   an item is created, uncomment its lines and change the reference to match the real item title

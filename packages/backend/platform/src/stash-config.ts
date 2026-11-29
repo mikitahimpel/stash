@@ -8,8 +8,11 @@ import * as Schema from "effect/Schema";
 export class StashConfig extends Context.Service<
   StashConfig,
   {
-    /** The one GitHub login allowed to sign in to the web app and MCP. */
-    readonly allowedGithubLogin: string;
+    /**
+     * The owner's e-mail address. A new deploy's owner has no way to sign in yet, so their first
+     * Google sign-in with this verified address becomes the owner's (`undefined`: none does).
+     */
+    readonly ownerEmail?: string;
     /** The web app's origin, for CORS and OAuth redirects, e.g. `https://stash.example.com`. */
     readonly webOrigin: string;
     /** The MCP Worker's origin, for the Connect page's Claude guide. `undefined` if unset. */
@@ -41,7 +44,7 @@ const PositiveIntFromString = Schema.NumberFromString.pipe(
 
 /** The Worker vars this config reads. */
 export const Env = Schema.Struct({
-  ALLOWED_GITHUB_LOGIN: NonEmpty,
+  OWNER_EMAIL: Schema.optional(Schema.String),
   WEB_ORIGIN: Origin,
   MCP_ORIGIN: Schema.optional(Origin),
   ARCHIVE_AFTER_DAYS: Schema.optional(PositiveIntFromString),
@@ -52,7 +55,9 @@ export type Env = typeof Env.Encoded;
 export const fromEnv = (env: unknown): Effect.Effect<StashConfig["Service"], StashConfigError> =>
   Schema.decodeUnknownEffect(Env)(env).pipe(
     Effect.map((vars) => ({
-      allowedGithubLogin: vars.ALLOWED_GITHUB_LOGIN,
+      ...(vars.OWNER_EMAIL === undefined || vars.OWNER_EMAIL.trim() === ""
+        ? {}
+        : { ownerEmail: vars.OWNER_EMAIL.trim() }),
       webOrigin: vars.WEB_ORIGIN,
       ...(vars.MCP_ORIGIN === undefined ? {} : { mcpOrigin: vars.MCP_ORIGIN }),
       archiveAfterDays: vars.ARCHIVE_AFTER_DAYS ?? defaultArchiveAfterDays,

@@ -1,4 +1,3 @@
-import type * as GithubConfig from "@stash/backend-platform/github-config";
 import type * as GoogleConfig from "@stash/backend-platform/google-config";
 import * as ServiceContext from "@stash/backend-platform/service-context";
 import type * as StashConfig from "@stash/backend-platform/stash-config";
@@ -13,17 +12,14 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as AuthHandlers from "../device-flow/auth-handlers.ts";
-import type * as DeviceFlowsStore from "../device-flow/device-flows-store.ts";
-import type * as GithubClient from "../device-flow/github-client.ts";
 import * as GoogleClient from "../google/google-client.ts";
 import type * as GoogleFlowsStore from "../google/google-flows-store.ts";
 import * as GoogleSignIn from "../google/google-sign-in.ts";
-import * as LinkGithub from "../methods/link-github.ts";
 import * as SignInMethods from "../methods/sign-in-methods.ts";
 import * as PasskeyCeremonies from "../passkeys/passkey-ceremonies.ts";
 import type * as PasskeyChallenges from "../passkeys/passkey-challenges.ts";
 import type * as PasskeysRepo from "../passkeys/passkeys-repo.ts";
+import * as AuthHandlers from "../sessions/auth-handlers.ts";
 import type * as SessionsRepo from "../sessions/sessions-repo.ts";
 import * as StartSession from "../sessions/start-session.ts";
 import * as RequireSession from "./require-session.ts";
@@ -57,7 +53,7 @@ const bindingCookie = (response: HttpServerResponse.HttpServerResponse, binding:
 
 /**
  * The `signIn` group of the `StashApi`: passkeys, Google, and the linked ways to sign in. Needs
- * the passkeys, Google and device flow services, `SessionsRepo`, `UsersRepo`, `InvitesRepo`, the
+ * the passkeys and Google services, `SessionsRepo`, `UsersRepo`, `InvitesRepo`, the
  * configs, `SignInRateLimiter` and the `Authorization` middleware.
  */
 export const layer = HttpApiBuilder.group(Api.StashApi, "signIn", (handlers) =>
@@ -67,14 +63,11 @@ export const layer = HttpApiBuilder.group(Api.StashApi, "signIn", (handlers) =>
       | PasskeyChallenges.PasskeyChallenges
       | GoogleClient.GoogleClient
       | GoogleFlowsStore.GoogleFlowsStore
-      | GithubClient.GithubClient
-      | DeviceFlowsStore.DeviceFlowsStore
       | SessionsRepo.SessionsRepo
       | UsersRepo.UsersRepo
       | InvitesRepo.InvitesRepo
       | StashConfig.StashConfig
       | GoogleConfig.GoogleConfig
-      | GithubConfig.GithubConfig
     >();
     const limiter = yield* SignInRateLimiter.SignInRateLimiter;
     const withContext = Effect.provideContext(context);
@@ -205,12 +198,6 @@ export const layer = HttpApiBuilder.group(Api.StashApi, "signIn", (handlers) =>
             HttpServerResponse.jsonUnsafe({ url: started.location }),
             Redacted.value(started.binding),
           );
-        }),
-      )
-      .handle("githubLink", ({ request, payload }) =>
-        Effect.gen(function* () {
-          yield* RequireSession.requireSession(request);
-          return yield* LinkGithub.linkGithub(payload.flowId).pipe(withContext);
         }),
       )
       .handle("accountRemove", ({ request, params }) =>

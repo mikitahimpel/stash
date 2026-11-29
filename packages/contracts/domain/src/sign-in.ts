@@ -1,14 +1,14 @@
 import { Schema } from "effect";
 
-// How a person signs in (#178): passkeys, and accounts at Google and GitHub. A user may have
-// several, and keeps at least one.
+// How a person signs in (#178): passkeys, and accounts at Google. A user may have several, and
+// keeps at least one.
 
 /** The ways to sign in. */
-export const SignInMethod = Schema.Literals(["passkey", "google", "github"]);
+export const SignInMethod = Schema.Literals(["passkey", "google"]);
 export type SignInMethod = typeof SignInMethod.Type;
 
 /** A provider whose account can be linked to a user. */
-export const AccountProvider = Schema.Literals(["google", "github"]);
+export const AccountProvider = Schema.Literals(["google"]);
 export type AccountProvider = typeof AccountProvider.Type;
 
 /** A passkey's credential id, as base64url. */
@@ -46,25 +46,21 @@ export const AccountId = Schema.String.pipe(
 export type AccountId = typeof AccountId.Type;
 
 /**
- * An account at Google or GitHub that signs its user in. It is matched by the provider's id of
- * the account (Google's `sub`, GitHub's numeric id), never by the label.
+ * An account at Google that signs its user in. It is matched by the provider's id of the account
+ * (Google's `sub`), never by the label.
  */
 export const LinkedAccount = Schema.Struct({
   id: AccountId,
   provider: AccountProvider,
-  /** What the provider calls the account (an e-mail address, a GitHub login), to show. */
+  /** What the provider calls the account (an e-mail address), to show. */
   label: Schema.NullOr(Schema.String),
-  /** `null` for the owner's GitHub login, which the deployment sets. */
-  linkedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
-  /** The owner's GitHub login is set by the deployment (`ALLOWED_GITHUB_LOGIN`): never unlinked. */
-  fixed: Schema.Boolean,
+  linkedAt: Schema.DateTimeUtcFromString,
 });
 export type LinkedAccount = typeof LinkedAccount.Type;
 
 /** Which providers this deployment has. Passkeys always work. */
 export const SignInProviders = Schema.Struct({
   google: Schema.Boolean,
-  github: Schema.Boolean,
 });
 export type SignInProviders = typeof SignInProviders.Type;
 
