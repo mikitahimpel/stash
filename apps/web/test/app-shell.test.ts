@@ -513,7 +513,7 @@ describe("header search", () => {
     async (path) => {
       const { wrapper } = await mountApp(path);
       expect(wrapper.findAll("header form[role=search] input[type=search]")).toHaveLength(1);
-      expect(field(wrapper).attributes("aria-label")).toBe("Search links");
+      expect(field(wrapper).attributes("aria-label")).toBe("Search or save a link");
     },
   );
 

@@ -152,10 +152,9 @@ Each page starts with `<PageHeader>` (`@stash/web-ui/page-header`): the title as
 (`6 unread · 30 saved in 30 days`). The line keeps its place while there is nothing to count
 (loading, or a first-run page: `subtitle=""`), so the header is one height in every state (see
 "Loading states"). The page's **primary action** sits on the right, in the
-`#actions` slot: Inbox has the Save a link field (sunken input and primary Save; Enter submits, and
-the new row shows at once), Open now has Add device (also over its onboarding card, which offers
-the same per device), Settings has none. Search has no page: its field is in the app header (see
-"Search"), and its results show under the Inbox's header. Sections inside a page keep `<SectionHeader>`
+`#actions` slot: Open now has Add device (also over its onboarding card, which offers the same per
+device); Inbox and Settings have none. The Inbox saves a link from the app header's one field
+(see "Search"), where its results also start, showing under the Inbox's header. Sections inside a page keep `<SectionHeader>`
 (14px/500). `PageHeader` carries its own 24px bottom margin, which adds to the page's `gap-6`.
 
 ### Control hierarchy
@@ -387,7 +386,23 @@ under or beside it.
 ### Search
 
 Search is an input, not a page (#156): one field in the app header, on every page. `⌘K` / `Ctrl+K`
-and `/` focus it; `esc` clears it and leaves it.
+and `/` focus it; `esc` clears it and leaves it. The same field saves a link (#204): it is the
+only place to type one, "Search or paste a link".
+
+- **One URL alone is a link** (`@stash/web-search/link-query`: a scheme, or a dotted name that ends
+  in letters, or a port; no spaces). Words, several URLs or a URL among words search. Once typing
+  pauses, the field and the Inbox look the link up with the same request (`GET /links?url=`).
+  Until it answers nothing new shows: no suggestion, and the list keeps its skeleton.
+  - **Saved:** the Inbox shows that link alone, under a quiet `Saved Mar 4, 2026` line in place of
+    the results line, and the field offers it as "<title> · Already saved"; `↵` opens its page.
+  - **Not saved:** the field offers one row, "+ Save example.com/post" with `↵` as its key, and the
+    Inbox searches for the text as usual. `↵` (or the row) saves it: the field clears, the pending
+    row shows at once, and the link is selected when it arrives; a failure takes the row back,
+    puts the link back in the field and says so under it (`role="alert"`). `↵` before the lookup
+    answers waits for it, and a second `↵` meanwhile does nothing (the api keeps one link per
+    page anyway).
+  - The field is a `combobox` and its rows the `option`s of a listbox (`aria-activedescendant`),
+    so a screen reader says "Save link example.com/post" or "Already saved: <title>".
 
 - **Typing filters in place.** The query goes to the URL of the Inbox (`/links?q=…`) once typing
   pauses (300 ms), and the Inbox's list becomes the results: the same media rows with the same
@@ -519,6 +534,7 @@ Cumulative Layout Shift is over 0.01; the first-run pages are held to the same l
 credentials), seeds synthetic data and a session through the dev-only `/_smoke/seed` and
 `/_smoke/session` routes, runs Vite against it and captures every page (Inbox with a selected row, Inbox while searching
 (`inbox-search-*`), the focused empty search field with recent searches (`inbox-search-recent-*`),
+a link in the field, not saved and saved (`inbox-link-new-*`, `inbox-link-saved-*`),
 the app header alone with the search field at rest and focused (`header-*`, `header-focused-*`),
 Open now five times, with its tabs from the audit's fixtures (`open-now`: three devices, a stale group
 and saved tabs; `open-now-many`: one browser with a long list; `open-now-two-devices`;

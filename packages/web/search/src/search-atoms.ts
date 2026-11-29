@@ -1,5 +1,7 @@
 import type * as SearchGroup from "@stash/contracts-api/search";
+import type * as Link from "@stash/contracts-domain/link";
 import * as ApiAtoms from "@stash/web-api-client/api-atoms";
+import * as Effect from "effect/Effect";
 import * as WebPlatform from "@stash/web-platform/live";
 import * as RecentSearches from "@stash/web-platform/recent-searches";
 import type * as Layer from "effect/Layer";
@@ -20,6 +22,21 @@ const none = Atom.make(null);
 /** The results of `query`, or `null` when there is nothing to search for (`undefined`). */
 export const results = (query: SearchGroup.SearchQuery | undefined) =>
   query === undefined ? none : search(query);
+
+/**
+ * The link saved for `url` (the api matches the canonical URL), or `null` when it is not saved.
+ * Saving a link refreshes it, so a link saved a moment ago is found.
+ */
+export const saved = Atom.family((url: Link.Url) =>
+  ApiAtoms.query(["links"], (client) =>
+    client.links
+      .list({ query: { url, limit: 1 } })
+      .pipe(Effect.map((page): Link.Link | null => page.items[0] ?? null)),
+  ),
+);
+
+/** `saved` for the field and the Inbox: `null` when there is no URL to look up (`undefined`). */
+export const lookup = (url: Link.Url | undefined) => (url === undefined ? none : saved(url));
 
 /**
  * The `RecentSearches` service of the app. Defaults to the browser's (`localStorage`, from

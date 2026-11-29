@@ -47,7 +47,7 @@ Each `.vue` file is its own export, so there is no barrel: `import Button from "
 | segmented-control | `segmented-control` (radio group, `v-model`, `size` `sm` / `md`, arrow keys move the selection), `segmented-control-option` (type) |
 | toggle-chip | `toggle-chip` (`v-model:pressed`, `size`, sets `aria-pressed`; sunken off, raised on) |
 | filter-menu | `filter-menu` (`Type: Any ▾`, a raised menu trigger, `size`; `plain` for a choice that is always made: `Hybrid ▾`, no `Any`) |
-| field-popup | `field-popup` (a panel under a field, `open`, `label`, `#panel`), `field-popup-item` (`active`, `@pick`, slots `icon`, `note`, `trailing`) |
+| field-popup | `field-popup` (a panel under a field: a listbox for a combobox field; `open`, `label`, `id`, `#panel`, `#alert`), `field-popup-item` (an option: `id`, `active`, `label`, `@pick`, slots `icon`, `note`, `trailing`) |
 | tabs | `tabs`, `tabs-list`, `tabs-trigger`, `tabs-content` (the segmented look) |
 | avatar | `avatar-button` (32px round, `initial`, `alert`) |
 | kbd | `kbd` (keycap) |

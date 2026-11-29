@@ -141,7 +141,7 @@ const walks: ReadonlyArray<{
       await page.goto(`${baseUrl}/search?q=economics`);
       await page.waitForURL(`${baseUrl}/links?q=economics`);
       await page.locator("[data-slot=search-results] [data-slot=link-row]").first().waitFor();
-      const field = await value(page, "Search links");
+      const field = await value(page, "Search or save a link");
       check(field === "economics", `the search field holds "${field}"`);
     },
   },

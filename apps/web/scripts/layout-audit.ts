@@ -51,7 +51,7 @@ const views: ReadonlyArray<View> = [
     path: "/links",
     data: "seeded",
     prepare: async (page) => {
-      await page.getByRole("searchbox", { name: "Search links" }).fill("economics");
+      await page.getByRole("combobox", { name: "Search or save a link" }).fill("economics");
       await page.locator("[data-slot=search-results] [data-slot=link-row]").first().waitFor();
     },
   },
@@ -63,8 +63,32 @@ const views: ReadonlyArray<View> = [
     recentSearches: true,
     prepare: async (page) => {
       await page.locator("[data-slot=link-day]").first().waitFor();
-      await page.getByRole("searchbox", { name: "Search links" }).focus();
+      await page.getByRole("combobox", { name: "Search or save a link" }).focus();
       await page.locator("[data-recent]").first().waitFor();
+    },
+  },
+  {
+    // One link in the field, not saved yet: the field offers to save it.
+    name: "inbox-link-new",
+    path: "/links",
+    data: "seeded",
+    prepare: async (page) => {
+      await page.locator("[data-slot=link-day]").first().waitFor();
+      const field = page.getByRole("combobox", { name: "Search or save a link" });
+      await field.fill("https://example.com/new-article");
+      await page.locator("[data-link=save]").waitFor();
+    },
+  },
+  {
+    // One link in the field, already saved: the Inbox shows it alone.
+    name: "inbox-link-saved",
+    path: "/links",
+    data: "seeded",
+    prepare: async (page) => {
+      await page.locator("[data-slot=link-day]").first().waitFor();
+      const field = page.getByRole("combobox", { name: "Search or save a link" });
+      await field.fill("https://example.com/economics/rates");
+      await page.locator("[data-slot=saved-line]").getByText("Saved").waitFor();
     },
   },
   {

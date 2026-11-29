@@ -7,6 +7,7 @@
   "exports": {
     "./routes": "./src/routes.ts",
     "./search-atoms": "./src/search-atoms.ts",
+    "./link-query": "./src/link-query.ts",
     "./search-request": "./src/search-request.ts",
     "./search-route": "./src/search-route.ts",
     "./use-search-results": "./src/use-search-results.ts",
