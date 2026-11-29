@@ -81,9 +81,9 @@ const seconds = (at: DateTime.Utc | null | undefined) =>
   at === null || at === undefined ? null : Math.floor(DateTime.toEpochMillis(at) / 1000);
 
 /**
- * What counts as a change: URLs, titles, windows, spaces, icons and when each tab was last active
- * (to the second), in order. `lastSeenAt` and `openedAt` are left out, so a snapshot of the same tabs
- * taken later hashes the same.
+ * What counts as a change: URLs, titles, windows, spaces, icons and when each tab was last
+ * active (to the second), in order. `lastSeenAt` and `openedAt` are left out, so a snapshot of
+ * the same tabs taken later hashes the same.
  */
 export const hash = (tabs: ReadonlyArray<Tab.OpenTab>): number =>
   Hash.string(

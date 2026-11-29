@@ -15,8 +15,9 @@ import * as SaveRateLimiter from "./save-rate-limiter.ts";
  * again: the existing link is returned unchanged. Each newly stored link is enqueued for
  * enrichment and announced on the live stream (`link.updated`), so it appears in an Inbox that is
  * open on another device. A save with a space moves the link there, a stored one too (the last
- * save wins), and a stored link that moved is announced as changed. A save attributed to a device (its token, or an input `deviceId` from a caller
- * without one) also becomes that device's latest save.
+ * save wins), and a stored link that moved is announced as changed. A save attributed to a
+ * device (its token, or an input `deviceId` from a caller without one) also becomes that device's
+ * latest save.
  */
 export const storeLinks = Effect.fn("storeLinks")(function* (
   principal: Security.Principal,

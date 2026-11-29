@@ -254,8 +254,8 @@ export const seed = async (env: WorkerEnv): Promise<{ links: number; tabs: numbe
       db
         .prepare(
           `INSERT INTO links (user_id, id, url, canonical_url, title, status, type, summary, language,
-            source_device_id, created_at, enriched_at, image_url, author, metadata_version, vector_version,
-            space, space_key, space_color)
+            source_device_id, created_at, enriched_at, image_url, author, metadata_version,
+            vector_version, space, space_key, space_color)
             VALUES ('owner', ?, ?, ?, ?, ?, ?, ?, 'en', ?, ?, ?, ?, ?, 1, 1, ?, ?, ?)`,
         )
         .bind(

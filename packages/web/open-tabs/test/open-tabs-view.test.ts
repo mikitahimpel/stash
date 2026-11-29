@@ -297,6 +297,8 @@ describe("windows", () => {
 
   it("keeps a device with one window or none as one part, without a title", () => {
     expect(sections[1]?.windows.map((part) => [part.title, part.tabs.length])).toEqual([["", 2]]);
+    expect(sections[0]?.windows.map((part) => part.labeled)).toEqual([false, true]);
+    expect(sections[1]?.windows.map((part) => part.labeled)).toEqual([false]);
   });
 });
 
@@ -326,6 +328,27 @@ describe("spaces", () => {
       ["Learning", ["Example a", "Example c"]],
       ["Window 1", ["Example b"]],
       ["Work", ["Example d"]],
+    ]);
+  });
+
+  it("names every part of a device with a space, and lists its tabs in the drawn order", () => {
+    expect(sections[0]?.windows.map((part) => part.labeled)).toEqual([true, true, true]);
+    // What the arrow keys walk: part after part, not the browser's order a, b, c, d.
+    expect(sections[0]?.tabs.map((tab) => tab.title)).toEqual([
+      "Example a",
+      "Example c",
+      "Example b",
+      "Example d",
+    ]);
+  });
+
+  it("names the space of a device whose tabs are all in it", () => {
+    const one = decode(
+      Fixtures.allTabs(Fixtures.deviceTabs("laptop", [spaceTab("a", "1", { name: "Learning" })])),
+    );
+    const [section] = OpenTabsView.sections(OpenTabsView.group(one, opts()), now);
+    expect(section?.windows.map((part) => [part.title, part.labeled])).toEqual([
+      ["Learning", true],
     ]);
   });
 

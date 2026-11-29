@@ -298,6 +298,39 @@ describe("open-tabs-page", () => {
     expect(titles(wrapper)).toHaveLength(4);
   });
 
+  it("walks the rows with ↓ in the order of the drawn parts, each part named", async () => {
+    // A tab strip x, [Learning: g1, g2], y: Window 1 holds x and y, Learning g1 and g2.
+    const inWindow = (path: string) => ({
+      ...Fixtures.windowTab(path, { id: "1" }),
+      openedAt: daysAgo(1 / 24),
+    });
+    const { wrapper, press } = await mountPage({
+      "GET /tabs": () =>
+        ApiTesting.json(
+          Fixtures.allTabs(
+            Fixtures.deviceTabs("laptop", [
+              inWindow("x"),
+              { ...inWindow("g1"), space: { name: "Learning", color: "green" } },
+              { ...inWindow("g2"), space: { name: "Learning", color: "green" } },
+              inWindow("y"),
+            ]),
+          ),
+        ),
+    });
+    expect(titles(wrapper)).toEqual(["Example x", "Example y", "Example g1", "Example g2"]);
+    expect(wrapper.findAll("[data-slot=compact-row-label]").map((label) => label.text())).toEqual([
+      "Window 12 tabs",
+      "Learning2 tabs",
+    ]);
+    const walked: Array<string | undefined> = [];
+    for (let step = 0; step < 4; step++) {
+      await press("ArrowDown");
+      walked.push(selectedTitle(wrapper));
+    }
+    // Not the strip's order x, g1, g2, y.
+    expect(walked).toEqual(["Example x", "Example y", "Example g1", "Example g2"]);
+  });
+
   it("moves the selection with ↑/↓ and marks the selected tab done with E", async () => {
     const archived: Array<unknown> = [];
     const { wrapper, press } = await mountPage({

@@ -958,6 +958,9 @@ importers:
 
   packages/backend/search:
     dependencies:
+      '@stash/backend-links':
+        specifier: workspace:*
+        version: link:../links
       '@stash/backend-platform':
         specifier: workspace:*
         version: link:../platform

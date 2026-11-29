@@ -84,7 +84,7 @@ describe("spaces of links", () => {
     }).pipe(Effect.provide(LinksTestLayer.layer())),
   );
 
-  it.effect("the filter and the list of spaces ignore case, and name a space as saved last", () =>
+  it.effect("filter and spaces list ignore case; a space is named as on its latest link", () =>
     Effect.gen(function* () {
       const one = yield* save("https://example.com/problems/one", { name: "learning" });
       const two = yield* save("https://example.com/problems/two", learning);

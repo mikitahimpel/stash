@@ -166,8 +166,9 @@ groups; the workspace path is ready for when it does.
   it (and the live stream gets `link.updated`); a save without a space leaves it. Spaces are not
   edited by hand.
 - `GET /links?space=`, `GET /search?space=` filter by it; `GET /spaces` lists the user's spaces
-  with their link counts, the most links first, each named as saved last. Open now groups a
-  device's tabs by space when they have one.
+  with their link counts (done links included), the most links first, each named as on its
+  most recently changed link. Open now groups a device's tabs by space when they have one, and
+  names every part of a device that has a space.
 
 ## Data model (initial)
 

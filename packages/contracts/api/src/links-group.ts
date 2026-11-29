@@ -94,8 +94,10 @@ export type LinksPage = typeof LinksPage.Type;
 const LinkIdParams = { id: Link.LinkId };
 
 /**
- * The user's spaces that hold links, the most links first (then by name). Each has the name and
- * color of the link saved to it last.
+ * The user's spaces that hold links, the most links first (then by name). A count includes done
+ * links, so it is how many links were saved there, not how many the Inbox shows. Each space has
+ * the name and color as stored on its most recently changed link (`updatedAt`: a save, a status
+ * or tag change, enrichment), which is the casing of the latest save in nearly every case.
  */
 export const Spaces = Schema.Struct({
   spaces: Schema.Array(Space.SpaceSummary),

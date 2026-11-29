@@ -9,7 +9,8 @@ import * as LinkText from "./link-text.ts";
 
 export const tool = Tool.make("list_links", {
   description:
-    "List saved links, newest first: all recent ones, the inbox (not done yet), or only those not yet seen. Filter by tag, type, status or space.",
+    "List saved links, newest first: all recent ones, the inbox (not done yet), or only those " +
+    "not yet seen. Filter by tag, type, status or space.",
   parameters: Schema.Struct({
     view: Schema.optionalKey(
       Schema.Literals(["recent", "inbox", "unseen"]).annotate({

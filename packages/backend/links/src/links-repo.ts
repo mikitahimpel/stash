@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as SpaceColumns from "./space-columns.ts";
 
 // The `links`, `tags` and `link_tags` tables. Lists of values travel as one JSON parameter read
 // with `json_each`, so a statement never runs into D1's limit on bound parameters, and a batch of
@@ -29,9 +30,6 @@ export interface NewLink {
   /** The space it was saved from: it moves there, also when it was stored already. */
   readonly space?: Space.Space | null;
 }
-
-/** What makes two spaces one (see `Space.Space`): the name, ignoring case. */
-export const spaceKey = (name: string): string => name.trim().toLowerCase();
 
 /** Where a page of the newest-first list starts: strictly after this link. */
 export interface ListPosition {
@@ -135,15 +133,7 @@ const PostColumn = Schema.NullOr(Schema.String).pipe(
   ),
 );
 
-const isSpaceName = Schema.is(Space.SpaceName);
-const isSpaceColor = Schema.is(Space.SpaceColor);
-
 /** The stored space, or none: a value another version wrote that this one can't read is none. */
-const toSpace = (name: string | null, color: string | null): Space.Space | null => {
-  if (name === null || !isSpaceName(name)) return null;
-  return isSpaceColor(color) ? { name, color } : { name };
-};
-
 /** A link row as selected below: tags arrive as a JSON array, the space as two columns. */
 const LinkRow = Schema.Struct({
   ...Link.Link.fields,
@@ -164,7 +154,7 @@ const toLink = <R extends LinkRow>({
   spaceColor,
   ...row
 }: R): Omit<R, "post" | "spaceName" | "spaceColor"> & Link.Link => {
-  const link = { ...row, space: toSpace(spaceName, spaceColor) };
+  const link = { ...row, space: SpaceColumns.fromColumns(spaceName, spaceColor) };
   return post === null ? link : { ...link, post };
 };
 
@@ -259,7 +249,7 @@ const spaceStatement = (
     [...lastByUrl].map(([canonicalUrl, space]) => ({
       canonicalUrl,
       name: space.name,
-      key: spaceKey(space.name),
+      key: SpaceColumns.key(space.name),
       color: space.color ?? null,
     })),
   );
@@ -390,7 +380,7 @@ export const make = Effect.gen(function* () {
       }
       if (filter.space !== undefined) {
         conditions.push("l.space_key = ?");
-        params.push(spaceKey(filter.space));
+        params.push(SpaceColumns.key(filter.space));
       }
       if (filter.tag !== undefined) {
         conditions.push(`EXISTS (SELECT 1 FROM link_tags lt JOIN tags t ON t.id = lt.tag_id
@@ -469,7 +459,7 @@ export const make = Effect.gen(function* () {
       ).pipe(
         Effect.map((rows) =>
           rows.flatMap(({ name, color, linkCount }) => {
-            const space = toSpace(name, color);
+            const space = SpaceColumns.fromColumns(name, color);
             return space === null ? [] : [{ ...space, linkCount }];
           }),
         ),

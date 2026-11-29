@@ -107,9 +107,11 @@ const setOpen = (id: string, open: boolean) => {
   else next.add(id);
   setFolded(next);
 };
-/** The rows on screen, in order: what the arrow keys walk. A folded group has none. */
+/** The rows on screen, part after part as drawn: what the arrow keys walk. None when folded. */
 const rows = computed(() =>
-  sections.value.flatMap((section) => (isOpen(section.id) ? section.tabs : [])),
+  sections.value.flatMap((section) =>
+    isOpen(section.id) ? section.windows.flatMap((part) => part.tabs) : [],
+  ),
 );
 const stale = computed(
   () => sections.value.find((section) => section.kind === "stale")?.tabs ?? [],
@@ -342,12 +344,10 @@ onMounted(() => listen({ enabled: () => !confirming.value, run }));
             </template>
           </GroupHeader>
           <ul v-if="isOpen(section.id)" class="flex flex-col">
-            <template v-for="(part, index) in section.windows" :key="part.id">
-              <!-- A device with several windows (or Zen spaces) labels each one after the first:
-                   the first window's rows start under the group's header, where the skeleton's
-                   rows are, so nothing moves when the tabs arrive. -->
+            <template v-for="part in section.windows" :key="part.id">
+              <!-- Which parts are named: see `WindowPart.labeled`. -->
               <CompactRowLabel
-                v-if="index > 0"
+                v-if="part.labeled"
                 as="li"
                 :title="part.title"
                 :count="part.count"

@@ -19,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@stash/backend-links": "workspace:*",
     "@stash/backend-platform": "workspace:*",
     "@stash/contracts-api": "workspace:*",
     "@stash/contracts-domain": "workspace:*",

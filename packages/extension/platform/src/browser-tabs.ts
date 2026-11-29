@@ -61,8 +61,9 @@ export class Tabs extends Context.Service<
     /**
      * Emits whenever the set of open tabs may have changed: a tab was opened, closed, moved,
      * attached to another window, activated, shown or hidden, its URL, title, icon or group
-     * changed or it finished loading, a tab group was renamed or removed, or a window was closed. Bursts are not coalesced. Run it when the
-     * background page starts, like `Alarms.fired`.
+     * changed or it finished loading, a tab group was renamed or removed, or a window was
+     * closed. Bursts are not coalesced. Run it when the background page starts, like
+     * `Alarms.fired`.
      */
     readonly changed: Stream.Stream<void>;
   }

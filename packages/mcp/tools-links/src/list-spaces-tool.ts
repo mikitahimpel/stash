@@ -5,7 +5,9 @@ import { Tool } from "effect/ai";
 
 export const tool = Tool.make("list_spaces", {
   description:
-    "List the user's browser spaces (Zen workspaces, tab groups) that hold saved links, with how many each holds. Pass a name to list_links or search_links as space.",
+    "List the user's browser spaces (Zen workspaces, tab groups) that hold saved links, with " +
+    "how many links each holds, done ones included. Pass a name to list_links or search_links " +
+    "as space.",
   parameters: Tool.EmptyParams,
   success: Links.Spaces,
 })

@@ -287,7 +287,7 @@ const cases: Record<string, Case> = {
     input: (v) => ({ params: { id: v.link }, body: { status: "done", tags: ["taken"] } }),
     status: 404,
   },
-  // The victim's space has their mark in its name; asking for it by name finds nothing.
+  // The answer lists only the caller's spaces, never the victim's marked one.
   "links.spaces": { kind: "own", status: [200] },
   "links.remove": { kind: "resource", input: (v) => ({ params: { id: v.link } }), status: 404 },
   "search.search": {

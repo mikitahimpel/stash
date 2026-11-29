@@ -303,11 +303,17 @@ export const search = (
 /** The id of the group of stale tabs. A device's group has the device's id. */
 export const staleId = "stale";
 
-/** The tabs of one window inside a device's group. */
+/** The tabs of one space or window inside a device's group. */
 export interface WindowPart {
   readonly id: string;
-  /** `Learning` (a space), `Work` (a named window), `Window 2`; `""` when it is the only part. */
+  /** `Learning` (a space), `Work` (a named window), `Window 2`; `""` for an unlabeled part. */
   readonly title: string;
+  /**
+   * Whether the page draws the part's label. A device with a space names every part. Otherwise
+   * the first window has none: its rows start under the group's header, where the skeleton's rows
+   * are, so nothing moves when the tabs arrive.
+   */
+  readonly labeled: boolean;
   /** `4 tabs`. */
   readonly count: string;
   readonly tabs: ReadonlyArray<TabRow>;
@@ -324,10 +330,11 @@ export interface Section {
   readonly count: string;
   /** Once per group: `synced just now` for a device, what stale means for the stale tabs. */
   readonly note: string;
+  /** The tabs in the order the page draws them: part after part. What the arrow keys walk. */
   readonly tabs: ReadonlyArray<TabRow>;
   /**
-   * The same tabs by window, in the device's order. One part (titled `""`) when the device has
-   * one window or none: the page labels the parts only when there are several.
+   * The same tabs by space or window, in the device's order. One unlabeled part when the device
+   * has one window or none and no space.
    */
   readonly windows: ReadonlyArray<WindowPart>;
 }
@@ -338,7 +345,7 @@ export const plural = (count: number, one: string, many: string): string =>
 const oldestFirst = (a: TabRow, b: TabRow) => (b.age.ms ?? 0) - (a.age.ms ?? 0);
 
 const one = (id: string, tabs: ReadonlyArray<TabRow>): ReadonlyArray<WindowPart> => [
-  { id, title: "", count: plural(tabs.length, "tab", "tabs"), tabs },
+  { id, title: "", labeled: false, count: plural(tabs.length, "tab", "tabs"), tabs },
 ];
 
 /**
@@ -350,13 +357,17 @@ export const windowParts = (
   tabs: ReadonlyArray<TabRow>,
 ): ReadonlyArray<WindowPart> => {
   const byWindow = Map.groupBy(tabs, (tab) => tab.windowId ?? "");
+  const only = group.windows.find((window) => window.id === tabs[0]?.windowId);
   // One part keeps its window's id, so it is the same part when a second window shows up.
-  if (byWindow.size <= 1) return one(`${group.device.id}#${tabs[0]?.windowId ?? ""}`, tabs);
+  if (byWindow.size <= 1 && only?.space !== true) {
+    return one(`${group.device.id}#${tabs[0]?.windowId ?? ""}`, tabs);
+  }
   let windowCount = 0;
   const known = group.windows.map((window) => ({
     ...window,
     number: window.space ? 0 : ++windowCount,
   }));
+  const hasSpace = known.some((window) => window.space && byWindow.has(window.id));
   const parts: Array<WindowPart> = [];
   for (const window of known) {
     const rows = byWindow.get(window.id);
@@ -364,6 +375,7 @@ export const windowParts = (
     parts.push({
       id: `${group.device.id}#${window.id}`,
       title: window.name ?? `Window ${window.number}`,
+      labeled: hasSpace || parts.length > 0,
       count: plural(rows.length, "tab", "tabs"),
       tabs: rows,
     });
@@ -374,6 +386,7 @@ export const windowParts = (
     parts.push({
       id: `${group.device.id}#`,
       title: "Other tabs",
+      labeled: parts.length > 0,
       count: plural(loose.length, "tab", "tabs"),
       tabs: loose,
     });
@@ -382,7 +395,8 @@ export const windowParts = (
 };
 
 /**
- * The page's groups: one per device with its tabs in the browser's own order, then `Stale`, the
+ * The page's groups: one per device with its tabs by part, in the browser's own order inside a
+ * part, then `Stale`, the
  * tabs of every device open longer than `staleAfterDays`, oldest first. A group without tabs is
  * left out.
  */
@@ -395,7 +409,11 @@ export const sections = (
     .toSorted(oldestFirst);
   const all: ReadonlyArray<Section> = [
     ...groups.map((group) => {
-      const tabs = group.tabs.filter((tab) => !tab.age.stale);
+      const parts = windowParts(
+        group,
+        group.tabs.filter((tab) => !tab.age.stale),
+      );
+      const tabs = parts.flatMap((part) => part.tabs);
       return {
         id: group.device.id as string,
         kind: "device" as const,
@@ -403,7 +421,7 @@ export const sections = (
         count: plural(tabs.length, "tab", "tabs"),
         note: synced(group.reportedAt, now),
         tabs,
-        windows: windowParts(group, tabs),
+        windows: parts,
       };
     }),
     {

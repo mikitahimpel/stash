@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as SpaceColumns from "@stash/backend-links/space-columns";
 
 // The `open_tabs` table and `devices.tabs_taken_at`. The tabs of a snapshot travel as one JSON
 // parameter read with `json_each`, so a snapshot of any size is a fixed number of statements.
@@ -80,15 +81,7 @@ const TabRow = Schema.Struct({
   spaceColor: Schema.NullOr(Schema.String),
 });
 
-const isSpaceName = Schema.is(Space.SpaceName);
-const isSpaceColor = Schema.is(Space.SpaceColor);
-
 /** The stored space of a tab, or none: a row from another version may hold what this one can't. */
-const toSpace = (name: string | null, color: string | null): Space.Space | undefined => {
-  if (name === null || !isSpaceName(name)) return undefined;
-  return isSpaceColor(color) ? { name, color } : { name };
-};
-
 // The optional keys stay away when the device did not report them, as in the contract.
 const toOpenTab = (row: typeof TabRow.Type): Tab.OpenTab => ({
   url: row.url,
@@ -105,10 +98,10 @@ const toOpenTab = (row: typeof TabRow.Type): Tab.OpenTab => ({
         },
       }),
   ...(row.faviconUrl === null ? {} : { faviconUrl: row.faviconUrl }),
-  ...spaceField(toSpace(row.spaceName, row.spaceColor)),
+  ...spaceField(SpaceColumns.fromColumns(row.spaceName, row.spaceColor)),
 });
 
-const spaceField = (space: Space.Space | undefined) => (space === undefined ? {} : { space });
+const spaceField = (space: Space.Space | null) => (space === null ? {} : { space });
 
 // RETURNING gives the rows in no set order, so they carry their id to be put in tab-strip order.
 const InsertedTabRow = Schema.Struct({ ...TabRow.fields, id: Schema.Number });
