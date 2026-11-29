@@ -95,6 +95,37 @@ describe("save all & close", () => {
     },
   );
 
+  it.effect("sends each tab's space: the Zen workspace shown, else its tab group", () => {
+    const { sent, handler } = api();
+    const tabs = [page(1, { groupId: 5 }), page(2), page(3, { groupId: 6 })];
+    return Effect.gen(function* () {
+      yield* saveAll({ windowId: 1 });
+      expect(sent[0]?.body.links).toEqual([
+        { url: "https://example.com/page/1", title: "Page 1", space: { name: "Learning" } },
+        { url: "https://example.com/page/2", title: "Page 2", space: { name: "Learning" } },
+        {
+          url: "https://example.com/page/3",
+          title: "Page 3",
+          space: { name: "Work", color: "red" },
+        },
+      ]);
+    }).pipe(
+      Effect.provide(
+        Testing.make({
+          tabs,
+          config,
+          handler,
+          workspace: { id: "ws-1", name: "Learning" },
+          workspaceTabIds: [1, 2],
+          tabGroups: [
+            { id: 5, title: "Reading", color: "blue" },
+            { id: 6, title: "Work", color: "red" },
+          ],
+        }),
+      ),
+    );
+  });
+
   it.effect("partial failure: closes only the tabs whose links came back saved", () => {
     const { handler } = api((body) =>
       Response.json(

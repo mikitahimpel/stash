@@ -26,6 +26,8 @@ export interface Tab {
   readonly incognito: boolean;
   /** When the tab was last active, in epoch milliseconds, if the browser reports it. */
   readonly lastAccessed: number | null;
+  /** The tab group the tab is in, `null` when it is in none or the browser has no groups. */
+  readonly groupId: number | null;
 }
 
 /** Which tabs to return. Every field that is set must match. */
@@ -58,8 +60,8 @@ export class Tabs extends Context.Service<
     readonly createBlank: (windowId: number) => Effect.Effect<Tab, BrowserError>;
     /**
      * Emits whenever the set of open tabs may have changed: a tab was opened, closed, moved,
-     * attached to another window, activated, shown or hidden, its URL, title or icon changed or
-     * it finished loading, or a window was closed. Bursts are not coalesced. Run it when the
+     * attached to another window, activated, shown or hidden, its URL, title, icon or group
+     * changed or it finished loading, a tab group was renamed or removed, or a window was closed. Bursts are not coalesced. Run it when the
      * background page starts, like `Alarms.fired`.
      */
     readonly changed: Stream.Stream<void>;
@@ -80,6 +82,8 @@ const fromBrowser = (tab: browser.tabs.Tab): Option.Option<Tab> =>
         hidden: tab.hidden ?? false,
         incognito: tab.incognito === true,
         lastAccessed: tab.lastAccessed ?? null,
+        // Firefox marks "no group" with `TAB_GROUP_ID_NONE`, which is -1.
+        groupId: tab.groupId === undefined || tab.groupId < 0 ? null : tab.groupId,
       });
 
 const queryInfo = (filter: TabsFilter): browser.tabs._QueryQueryInfo => {
@@ -99,6 +103,8 @@ const relevantUpdate = (change: browser.tabs._OnUpdatedChangeInfo) =>
   change.hidden !== undefined ||
   change.pinned !== undefined ||
   change.favIconUrl !== undefined ||
+  // Firefox 139+ reports a tab moving into or out of a group; the bundled types predate it.
+  (change as { readonly groupId?: number }).groupId !== undefined ||
   change.status === "complete";
 
 const changed = Stream.callback<void>((queue) => {
@@ -115,14 +121,19 @@ const changed = Stream.callback<void>((queue) => {
     browser.tabs.onActivated,
     browser.windows.onRemoved,
   ] as ReadonlyArray<WebExtEvent<() => void>>;
+  // A group renamed or recolored changes the space of its tabs. Older browsers have no groups.
+  const groups = "tabGroups" in browser ? browser.tabGroups : undefined;
+  const groupEvents = (
+    groups === undefined ? [] : [groups.onUpdated, groups.onRemoved]
+  ) as ReadonlyArray<WebExtEvent<() => void>>;
   return Effect.acquireRelease(
     Effect.sync(() => {
-      for (const event of events) event.addListener(notify);
+      for (const event of [...events, ...groupEvents]) event.addListener(notify);
       browser.tabs.onUpdated.addListener(onUpdated);
     }),
     () =>
       Effect.sync(() => {
-        for (const event of events) event.removeListener(notify);
+        for (const event of [...events, ...groupEvents]) event.removeListener(notify);
         browser.tabs.onUpdated.removeListener(onUpdated);
       }),
   );

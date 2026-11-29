@@ -1,6 +1,7 @@
 import type * as Link from "@stash/contracts-domain/link";
 import * as SaveCurrentTab from "@stash/ext-capture/save-current-tab";
-import * as Tabs from "@stash/ext-platform/browser-tabs";
+import type * as Spaces from "@stash/ext-platform/browser-spaces";
+import type * as Tabs from "@stash/ext-platform/browser-tabs";
 import * as StashApiClient from "@stash/ext-platform/stash-api-client";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -35,29 +36,31 @@ const notConnected = "This browser is not connected to Stash.";
  * Saves the active tab with `POST /links`. Never fails: every error becomes a message for the
  * popup. Unlike the hotkey, a failed save is not queued, since the popup says so at once.
  */
-export const save: Effect.Effect<SaveResult, never, Tabs.Tabs | StashApiClient.StashApiClient> =
-  Effect.gen(function* () {
-    const tabs = yield* Tabs.Tabs;
-    const input = Option.flatMap(yield* tabs.current, SaveCurrentTab.toInput);
-    if (Option.isNone(input)) {
-      return { _tag: "Failed", message: "Only http(s) pages can be saved to Stash." } as const;
-    }
-    const client = yield* StashApiClient.StashApiClient;
-    const { created, ...link } = yield* client.links.save({ payload: input.value });
-    return { _tag: "Saved", link: PopupLink.fromLink(link), created } as const;
-  }).pipe(
-    Effect.catch((error) =>
-      Effect.succeed<SaveResult>({
-        _tag: "Failed",
-        message:
-          error._tag === "RateLimited"
-            ? `Stash is rate limiting saves. Try again in ${error.retryAfterSeconds} s.`
-            : error._tag === "Unauthorized" || error._tag === "ConfigError"
-              ? notConnected
-              : unreachable,
-      }),
-    ),
-  );
+export const save: Effect.Effect<
+  SaveResult,
+  never,
+  Tabs.Tabs | Spaces.SpaceOf | StashApiClient.StashApiClient
+> = Effect.gen(function* () {
+  const input = yield* SaveCurrentTab.currentInput;
+  if (Option.isNone(input)) {
+    return { _tag: "Failed", message: "Only http(s) pages can be saved to Stash." } as const;
+  }
+  const client = yield* StashApiClient.StashApiClient;
+  const { created, ...link } = yield* client.links.save({ payload: input.value });
+  return { _tag: "Saved", link: PopupLink.fromLink(link), created } as const;
+}).pipe(
+  Effect.catch((error) =>
+    Effect.succeed<SaveResult>({
+      _tag: "Failed",
+      message:
+        error._tag === "RateLimited"
+          ? `Stash is rate limiting saves. Try again in ${error.retryAfterSeconds} s.`
+          : error._tag === "Unauthorized" || error._tag === "ConfigError"
+            ? notConnected
+            : unreachable,
+    }),
+  ),
+);
 
 /** Takes a link out of Stash again (`DELETE /links/:id`). A link that is gone counts as removed. */
 export const undo = (

@@ -20,6 +20,7 @@ import { Storage, type StorageChange } from "./browser-storage.ts";
 import { Tabs, type Tab, type TabsFilter } from "./browser-tabs.ts";
 import { Windows } from "./browser-windows.ts";
 import { Workspaces, type Workspace } from "./browser-workspaces.ts";
+import * as Spaces from "./browser-spaces.ts";
 import type * as Live from "./live.ts";
 
 // In-memory layers for every service in `./live`. Each build starts from its own state, so a test
@@ -36,6 +37,7 @@ export const tab = (fields: Partial<Tab> & { readonly id: number }): Tab => ({
   hidden: false,
   incognito: false,
   lastAccessed: null,
+  groupId: null,
   ...fields,
 });
 
@@ -312,6 +314,14 @@ export const layerWorkspaces = (
     }),
   );
 
+/** The in-memory `TabGroups`: these groups exist, any other id is gone. */
+export const layerTabGroups = (
+  groups: ReadonlyArray<Spaces.TabGroup> = [],
+): Layer.Layer<Spaces.TabGroups> =>
+  Layer.succeed(Spaces.TabGroups)({
+    get: (ids) => Effect.succeed(groups.filter((group) => ids.includes(group.id))),
+  });
+
 /** Test controls for the in-memory `ToolbarAction`. */
 export class TestToolbarAction extends Context.Service<
   TestToolbarAction,
@@ -405,6 +415,8 @@ export interface Options {
   readonly commands?: ReadonlyArray<Command>;
   readonly workspace?: Workspace;
   readonly workspaceTabIds?: ReadonlyArray<number>;
+  /** The tab groups that exist (`Tab.groupId` points at them). */
+  readonly tabGroups?: ReadonlyArray<Spaces.TabGroup>;
   /** Answers the requests `StashApiClient` sends. */
   readonly handler?: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<Response>;
 }
@@ -434,6 +446,7 @@ export const make = (options: Options = {}): Layer.Layer<Live.Services | Control
   });
   return StashApiClient.layer.pipe(
     Layer.provideMerge(ExtensionConfig.layer),
+    Layer.provideMerge(Spaces.layer),
     Layer.provideMerge(
       Layer.mergeAll(
         layerTabs(tabsOptions),
@@ -441,6 +454,7 @@ export const make = (options: Options = {}): Layer.Layer<Live.Services | Control
         layerAlarms,
         layerCommands(options.commands),
         layerWorkspaces(workspaceOptions),
+        layerTabGroups(options.tabGroups),
         layerToolbarAction,
         layerExtensionPages,
         layerHttpClient(options.handler),

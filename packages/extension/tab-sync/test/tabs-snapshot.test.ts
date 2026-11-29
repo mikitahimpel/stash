@@ -58,6 +58,21 @@ describe("tabs snapshot", () => {
     expect(second).not.toHaveProperty("lastActiveAt");
   });
 
+  it("carries the space of a tab beside its window, and hashes a move to another space", () => {
+    const tabs = [Testing.tab({ id: 1 }), Testing.tab({ id: 2 })];
+    const learning = new Map([[1, { name: "Learning", color: "green" as const }]]);
+    const [first, second] = TabsSnapshot.fromTabs(tabs, now, new Map(), learning);
+    expect(first).toMatchObject({
+      window: { id: "1" },
+      space: { name: "Learning", color: "green" },
+    });
+    expect(second).not.toHaveProperty("space");
+    const work = new Map([[1, { name: "Work" }]]);
+    expect(TabsSnapshot.hash(TabsSnapshot.fromTabs(tabs, now, new Map(), work))).not.toBe(
+      TabsSnapshot.hash([first!, second!]),
+    );
+  });
+
   it("keeps when a tab was first seen at its url and forgets closed tabs", () => {
     const t = 1_000_000;
     const a = "https://example.com/a";
