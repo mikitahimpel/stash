@@ -294,6 +294,8 @@ const views: ReadonlyArray<View> = [
     name: "settings-developer",
     path: "/settings/developer",
     signedIn: true,
+    // The seed has no tokens; the fixtures list a device's and Claude's.
+    fixtures: true,
     prepare: (page) => page.locator("[data-test=token]").first().waitFor(),
   },
   {
@@ -480,6 +482,7 @@ const answerFixtures = (page: Page, tabs: Fixtures.TabsScene | undefined) => {
       (path.startsWith("/links") ||
         path === "/spaces" ||
         path === "/devices" ||
+        path === "/tokens" ||
         (path === "/tabs" && tabs !== undefined))
         ? fixtures.answer("GET", url)
         : undefined;
