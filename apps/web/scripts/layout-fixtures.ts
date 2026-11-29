@@ -694,10 +694,9 @@ const methods = (now: number) => ({
       provider: "google",
       label: "person@example.com",
       linkedAt: iso(now - 30 * day),
-      fixed: false,
     },
   ],
-  providers: { google: true, github: true },
+  providers: { google: true },
 });
 
 const members = (now: number, linkCount: number) => [

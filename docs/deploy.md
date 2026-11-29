@@ -88,11 +88,11 @@ data stay.
 - **The guard.** The file first counts the members whose only way in would go away. If there is
   one, the file stops at that check, its first write, before anything is deleted, and the deploy
   stops (at most an empty `sign_in_guard` table is left, which the next run takes up). Add a
-  passkey or link Google for that member (Settings → Security, signed in as them), then deploy
-  again. The owner never had a GitHub account of their own (the old allowlist named them), so
+  passkey or link Google for that member (Settings → Account, signed in as them), then deploy
+  again. The owner never had a linked account of the old kind (the old allowlist named them), so
   the guard finds none for them.
 - **Check.** `check:live` as before, then sign in with a passkey and with Google.
-- **After.** Add a passkey for the owner (Settings → Security) if they have only Google: a
+- **After.** Add a passkey for the owner (Settings → Account) if they have only Google: a
   broken or unset Google client would otherwise lock the owner out, and `OWNER_EMAIL` cannot
   help an owner who already has an account.
 
@@ -104,7 +104,7 @@ file, and deploy with Google sign-in on ([below](#google-sign-in)). While the ow
 passkey nor a Google account, the first Google sign-in whose verified address is `OWNER_EMAIL`
 (case does not matter) becomes the owner's Google account. From then on it signs in by Google's
 account id like any other, and the address is not read again: once the owner has a way in,
-nothing can claim the owner. Add a passkey in Settings → Security after that. Without
+nothing can claim the owner. Add a passkey in Settings → Account after that. Without
 `OWNER_EMAIL`, a Google account that is not invited is refused, the owner's included.
 
 ## What gets created
@@ -374,7 +374,7 @@ On the old `workers.dev` MCP address, `/authorize` answers 503 instead.
 
 1. **Web.** Open the web URL (`https://<domain>`) and press **Continue with Google** (or
    **Continue with passkey** once you have one). The page signs in and shows your links. Add a
-   passkey in Settings → Security, sign out, and sign in again with **Continue with passkey**.
+   passkey in Settings → Account, sign out, and sign in again with **Continue with passkey**.
 2. **MCP.** Add `https://<domain>/mcp` as a custom connector in Claude
    ([mcp-connector.md](mcp-connector.md)). Claude opens `/authorize`: press **Continue**, sign in
    on the web login page (a passkey or Google), and it returns you to Claude.

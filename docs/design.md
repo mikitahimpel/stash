@@ -420,7 +420,7 @@ Settings opens from the account menu, not from a header tab (#200). It has one a
 section, `/settings/<section>`, in this order:
 
 1. **Account** (`/settings/account`): the name and role, today's AI summaries for a user with a
-   daily cap (a quiet line), then **Sign-in methods** (passkeys, linked Google and GitHub).
+   daily cap (a quiet line), then **Sign-in methods** (passkeys, linked Google accounts).
 2. **Devices & connections** (`/settings/devices`): one row per source (iPhone / iPad, Zen, Mac,
    Claude) with its status and a guide that opens in place (`/settings/devices?guide=iphone`), then
    the devices they registered, each with New token. `/connect/extension?code=…` is still the page
