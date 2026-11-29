@@ -1,17 +1,19 @@
 // `pnpm --filter @stash/extension icons`: draws the toolbar and add-on icons from the two logo
-// SVGs in `assets/` in headless Chromium, so no icon is exported by hand. 16 and 32 px come from
-// the small mark (`stash-mark-sm.svg`, made for those sizes), 48, 96 and 128 from the full one.
-// It writes `public/icon/<size>.png`, which `wxt.config.ts` lists. The SVGs are copies of the web
-// kit's (`packages/web/ui/src/logo/`); keep them in step by hand, like `assets/tokens.css`.
+// SVGs of `@stash/ext-popup` in headless Chromium, so no icon is exported by hand. 16 and 32 px
+// come from the small mark (`stash-mark-sm.svg`, made for those sizes), 48, 96 and 128 from the
+// full one. It writes `public/icon/<size>.png`, which `wxt.config.ts` lists. The SVGs are copies of
+// the web kit's (`packages/web/ui/src/logo/`); keep them in step by hand, like its `tokens.css`.
 import * as Fs from "node:fs";
 import * as Path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const appDir = Path.resolve(import.meta.dirname, "..");
 const outDir = Path.join(appDir, "public/icon");
-const read = (name: string) => Fs.readFileSync(Path.join(appDir, "assets", name), "utf8");
-const full = read("stash-mark.svg");
-const small = read("stash-mark-sm.svg");
+const read = (specifier: string) =>
+  Fs.readFileSync(fileURLToPath(import.meta.resolve(specifier)), "utf8");
+const full = read("@stash/ext-popup/stash-mark.svg");
+const small = read("@stash/ext-popup/stash-mark-sm.svg");
 
 const icons = [
   { size: 16, svg: small },

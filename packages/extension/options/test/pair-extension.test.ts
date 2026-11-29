@@ -6,7 +6,7 @@ import * as Fiber from "effect/Fiber";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Redacted from "effect/Redacted";
 import * as TestClock from "effect/testing/TestClock";
-import * as PairExtension from "../entrypoints/options/pair-extension.ts";
+import * as PairExtension from "../src/pair-extension.ts";
 
 // A fake api that answers `pairings.claim` with 404 until `approve()`, then once with a synthetic
 // token (not a real one), then 404 again.

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import * as PopupLink from "@stash/ext-popup/popup-link";
-import type * as PopupView from "@stash/ext-popup/popup-view";
+import * as PopupLink from "./popup-link.ts";
+import type * as PopupView from "./popup-view.ts";
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
-import markUrl from "../../assets/stash-mark-sm.svg";
+import markUrl from "./stash-mark-sm.svg";
 import type * as PopupActions from "./popup-actions.ts";
 
 // The toolbar popup: this page with Save (or Saved and Undo), a search field and Open Stash, the
 // latest saved links and the connection. It only shows state and calls `actions`; the logic is in
-// `@stash/ext-popup`. The rows follow the media rows of the web app: a thumb, a title and one
+// the modules beside it. The rows follow the media rows of the web app: a thumb, a title and one
 // muted line. A post on X is the same row in a post's order: the author's line first (picture,
 // name, verified mark, @handle, age), then the post's words on two lines. The popup is at most
 // 600px tall (Firefox's limit), and the recent list scrolls inside it. Remote pictures load
@@ -410,7 +410,7 @@ const openStash = () => {
 </template>
 
 <!-- The shared tokens and tactile classes, for the whole page. -->
-<style src="../../assets/tokens.css"></style>
+<style src="./tokens.css"></style>
 
 <style scoped>
 /* Firefox gives a popup at most 600px of height; past that, the recent list scrolls inside. */

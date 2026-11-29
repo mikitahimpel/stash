@@ -18,11 +18,11 @@
     "screenshots:options": "playwright install chromium && node scripts/options-screenshots.ts"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "catalog:",
     "@stash/contracts-api": "workspace:*",
     "@stash/contracts-domain": "workspace:*",
     "@stash/ext-capture": "workspace:*",
     "@stash/ext-device-commands": "workspace:*",
+    "@stash/ext-options": "workspace:*",
     "@stash/ext-platform": "workspace:*",
     "@stash/ext-popup": "workspace:*",
     "@stash/ext-tab-sync": "workspace:*",
@@ -36,9 +36,7 @@
     "@types/firefox-webext-browser": "catalog:",
     "@types/node": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
-    "@vue/test-utils": "catalog:",
     "@wxt-dev/module-vue": "catalog:",
-    "happy-dom": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "playwright": "catalog:",

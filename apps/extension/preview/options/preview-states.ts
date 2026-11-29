@@ -1,5 +1,5 @@
-import type * as OptionsActions from "../../entrypoints/options/options-actions.ts";
-import type * as OptionsView from "../../entrypoints/options/options-view.ts";
+import type * as OptionsActions from "@stash/ext-options/options-actions";
+import type * as OptionsView from "@stash/ext-options/options-view";
 
 // Made-up states of the options page for `scripts/options-screenshots.ts`: no api, no browser.
 // The Stash address, the device and the saved page are invented.

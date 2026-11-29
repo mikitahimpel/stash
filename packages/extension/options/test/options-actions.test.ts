@@ -3,7 +3,7 @@ import * as Testing from "@stash/ext-platform/testing";
 import * as Effect from "effect/Effect";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as OptionsActions from "../entrypoints/options/options-actions.ts";
+import * as OptionsActions from "../src/options-actions.ts";
 
 // The pairing round trip of the options page, on the in-memory platform and a fake api: from a
 // build that knows its Stash, through the approval, to the connected page and back out. The

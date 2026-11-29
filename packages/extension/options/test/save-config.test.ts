@@ -4,7 +4,7 @@ import * as Testing from "@stash/ext-platform/testing";
 import * as Effect from "effect/Effect";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Redacted from "effect/Redacted";
-import * as SaveConfig from "../entrypoints/options/save-config.ts";
+import * as SaveConfig from "../src/save-config.ts";
 
 // Synthetic placeholders, not real tokens.
 const saved = { apiBaseUrl: "https://old.example.com", deviceToken: "synthetic-old" };

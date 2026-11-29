@@ -50,7 +50,7 @@ describe("build memo for deploy", () => {
     const files = await resolve(BuildMemo.include(false));
     for (const input of [
       "../extension/entrypoints/background.ts",
-      "../extension/entrypoints/options/options-page.vue",
+      "../../packages/extension/options/src/options-page.vue",
       "../extension/scripts/package-xpi.ts",
       "../extension/wxt.config.ts",
       "../extension/package.json",

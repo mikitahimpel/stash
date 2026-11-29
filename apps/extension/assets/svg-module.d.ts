@@ -1,4 +1,5 @@
-// Vite gives the URL of an imported SVG (the logo in the popup and the options page).
+// Vite gives the URL of an imported SVG (the logo on the pages from `@stash/ext-popup` and
+// `@stash/ext-options`, which the entry points mount).
 declare module "*.svg" {
   const url: string;
   export default url;

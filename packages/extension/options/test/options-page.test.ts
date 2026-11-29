@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type * as OptionsActions from "../entrypoints/options/options-actions.ts";
-import OptionsPage from "../entrypoints/options/options-page.vue";
-import type * as OptionsView from "../entrypoints/options/options-view.ts";
+import type * as OptionsActions from "../src/options-actions.ts";
+import OptionsPage from "../src/options-page.vue";
+import type * as OptionsView from "../src/options-view.ts";
 
 // What only the page decides: that the normal path has one button and nothing to type, and that
 // disconnecting takes a second, deliberate click. The address is invented.

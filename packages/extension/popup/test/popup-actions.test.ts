@@ -2,10 +2,10 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Testing from "@stash/ext-platform/testing";
 import * as Effect from "effect/Effect";
 import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as PopupActions from "../entrypoints/popup/popup-actions.ts";
+import * as PopupActions from "../src/popup-actions.ts";
 
 // Wiring only: the popup's actions run on the platform services. Their behavior is tested in
-// `@stash/ext-popup`.
+// `open-stash.test.ts`, `popup-view.test.ts` and `save-page.test.ts`.
 describe("popup actions", () => {
   it("shows the page and offers to connect before the browser is paired", async () => {
     const runtime = ManagedRuntime.make(

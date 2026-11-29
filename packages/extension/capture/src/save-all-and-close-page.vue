@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type * as SaveAllAndClose from "@stash/ext-capture/save-all-and-close";
+import type * as SaveAllAndClose from "./save-all-and-close.ts";
 import { computed, onMounted, ref } from "vue";
 
 const props = defineProps<{
