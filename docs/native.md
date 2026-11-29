@@ -70,8 +70,14 @@ packages/contracts/domain + api     Effect Schema, HttpApi
 packages/contracts/api/openapi.json  committed; CI fails when it is stale
         │  packages/contracts/swift-gen (run by apps/codegen)
         ▼
-packages/ios/api                     generated Swift package, committed
+packages/ios/api                     Swift package; its generated sources are not committed
 ```
+
+Only `openapi.json` is committed. Its diff is short and reads as the change to the wire format, so
+a review sees what a contract change does to every client, including changes TypeScript does not
+notice (a lost `identifier`, a field that became required). The Swift sources are generated before
+every Swift build and test, and are gitignored: one committed artifact is enough. `packages/ios/api`
+commits only its `Package.swift` and hand-written code.
 
 `openapi.json` is the header file of the API. The Swift generator reads it, not the TypeScript
 AST, so the Swift side depends on a text format and not on `effect/unstable` internals.
@@ -112,8 +118,8 @@ Apple's `swift-openapi-generator` was considered. Its call sites are verbose
 (`Operations.listLinks.Output.ok(.init(body: .json(…)))`) and it does not know the event stream.
 
 **Conformance fixtures.** `packages/contracts/api/test/round-trip.test.ts` already round-trips the
-schemas. It also writes synthetic fixtures (JSON files) that the Swift tests decode, so a format
-drift fails on both sides.
+schemas. The codegen run also writes synthetic fixtures (JSON files, gitignored like the Swift
+sources) that the Swift tests decode, so a format drift fails on both sides.
 
 ## The iOS app
 
@@ -136,7 +142,8 @@ packages/ios/             lib: Swift packages, one job each
 The rules are those of every context: `packages/ios/*` depend on `packages/ios/api` and on each
 other, features never know `apps/ios`, and only `platform` touches runtime services. pnpm and turbo
 skip these folders (no `package.json`). They are checked with `swift test` and `xcodebuild` on a
-Mac and in a macOS CI job.
+Mac and in a macOS CI job. Both run `apps/codegen` first: a pre-build script in `project.yml` for
+Xcode, a step before `swift test` in CI. So a Swift build needs Node and `pnpm install`.
 
 - **Sign-in.** Native passkeys (`ASAuthorization`) with the web app's RP id, which needs an
   `apple-app-site-association` file on the web origin. The Team ID in it comes from env (public
@@ -157,8 +164,8 @@ Mac and in a macOS CI job.
    committed `openapi.json` and a CI check that it is fresh.
 2. Move library code out of `apps/` (one PR per app; `apps/web` and `apps/mcp` after #200 and #199), then the
    "no unit tests in `apps/`" check.
-3. `packages/contracts/swift-gen`, `apps/codegen`, the generated `packages/ios/api` and the
-   conformance fixtures.
+3. `packages/contracts/swift-gen`, `apps/codegen`, `packages/ios/api` (generated sources
+   gitignored) and the conformance fixtures.
 4. `apps/ios` skeleton: sign-in, device token, share extension, App Intent. Needs a Mac.
 5. Safari Web Extension build of `apps/extension` and iPhone tabs. Needs a Mac.
 6. Native Inbox, search and Open now. Needs a Mac.
