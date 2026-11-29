@@ -45,6 +45,7 @@ export const listLinks = Effect.fn("listLinks")(function* (query: LinksGroup.Lis
     ...(query.type === undefined ? {} : { type: query.type }),
     ...(query.tag === undefined ? {} : { tag: query.tag }),
     ...(query.seen === undefined ? {} : { seen: query.seen }),
+    ...(query.done === undefined ? {} : { done: query.done }),
     // The same key a save dedupes on, so a lookup finds what a save of this URL would answer.
     ...(query.url === undefined ? {} : { canonicalUrl: CanonicalizeUrl.canonicalize(query.url) }),
     ...(query.updatedSince === undefined

@@ -33,12 +33,16 @@ export interface ListPosition {
   readonly seq: number;
 }
 
-/** Filters that combine with AND. `seen: false` means status `new`, `seen: true` any other. */
+/**
+ * Filters that combine with AND. `seen: false` means status `new`, `seen: true` any other.
+ * `done: false` means the Inbox (`new` or `seen`), `done: true` status `done`.
+ */
 export interface ListFilter {
   readonly status?: Link.LinkStatus;
   readonly type?: Link.LinkType;
   readonly tag?: Tag.TagName;
   readonly seen?: boolean;
+  readonly done?: boolean;
   /** Only the link stored under this canonical URL. */
   readonly canonicalUrl?: Link.Url;
   /** Only links that changed at or after this moment (UTC ISO 8601, as `updated_at` holds it). */
@@ -290,6 +294,9 @@ export const make = Effect.gen(function* () {
       }
       if (filter.seen !== undefined) {
         conditions.push(filter.seen ? "l.status <> 'new'" : "l.status = 'new'");
+      }
+      if (filter.done !== undefined) {
+        conditions.push(filter.done ? "l.status = 'done'" : "l.status <> 'done'");
       }
       if (filter.canonicalUrl !== undefined) {
         conditions.push("l.canonical_url = ?");

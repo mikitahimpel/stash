@@ -18,16 +18,18 @@ export const keyboard: Atom.Writable<Layer.Layer<Keyboard.Keyboard>> = Atom.make
 
 const runtime = Atom.runtime((get) => get(keyboard));
 
-/** ↑/↓ select a row, ↵ opens it, S marks it seen, D done, E archives it. */
-export type Command = "previous" | "next" | "open" | "seen" | "done" | "archive";
+/**
+ * ↑/↓ select a row, ↵ opens it, E marks it done (D too: an alias). Done on a done link brings it
+ * back. There is no key for seen: opening a link marks it seen.
+ */
+export type Command = "previous" | "next" | "open" | "done";
 
 const commands: Readonly<Record<string, Command>> = {
   ArrowUp: "previous",
   ArrowDown: "next",
   Enter: "open",
-  s: "seen",
+  e: "done",
   d: "done",
-  e: "archive",
 };
 
 /**

@@ -22,7 +22,7 @@ export const tool = Tool.make("search_links", {
       }),
     ),
     type: Schema.optionalKey(Link.LinkType),
-    status: Schema.optionalKey(Link.LinkStatus),
+    status: Schema.optionalKey(Link.LinkStatusInput.annotate({ description: "new, seen or done" })),
     tag: Schema.optionalKey(Tag.TagName),
     limit: Schema.optionalKey(
       Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 50 }))).annotate({

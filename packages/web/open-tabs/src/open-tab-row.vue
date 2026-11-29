@@ -44,7 +44,7 @@ const emit = defineEmits<{
   pick: [];
   save: [];
   copy: [];
-  archive: [];
+  done: [];
   close: [];
 }>();
 
@@ -180,8 +180,8 @@ const onTitleClick = (event: MouseEvent) => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem data-action="archive" @select="emit('archive')">
-            <span class="flex-1">Archive: save and close</span><Kbd>E</Kbd>
+          <DropdownMenuItem data-action="done" @select="emit('done')">
+            <span class="flex-1">Done: save and close</span><Kbd>E</Kbd>
           </DropdownMenuItem>
           <DropdownMenuItem data-action="close" @select="emit('close')">
             <span class="flex-1">Close on {{ tab.deviceName }}</span

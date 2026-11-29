@@ -5,7 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./auto-archive-tabs": "./src/auto-archive-tabs.ts",
+    "./auto-done-tabs": "./src/auto-done-tabs.ts",
     "./build-weekly-digest": "./src/build-weekly-digest.ts",
     "./digests-repo": "./src/digests-repo.ts",
     "./get-latest-digest": "./src/get-latest-digest.ts",

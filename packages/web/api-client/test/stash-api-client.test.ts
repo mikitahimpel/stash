@@ -135,20 +135,20 @@ describe("ApiAtoms.mutation", () => {
             return Testing.json(Fixtures.link(id ?? "", patch.status));
           }),
       });
-      const archive = ApiAtoms.mutation(["links"], (client, id: string) =>
-        client.links.update({ params: { id: id as never }, payload: { status: "archived" } }),
+      const markDone = ApiAtoms.mutation(["links"], (client, id: string) =>
+        client.links.update({ params: { id: id as never }, payload: { status: "done" } }),
       );
       const unmount = reg.mount(recent);
 
       const before = yield* AtomRegistry.getResult(reg, recent);
       expect(before.items.map((link) => link.status)).toEqual(["new"]);
 
-      reg.set(archive, "a");
-      const updated = yield* AtomRegistry.getResult(reg, archive, { suspendOnWaiting: true });
-      expect(updated.status).toBe("archived");
+      reg.set(markDone, "a");
+      const updated = yield* AtomRegistry.getResult(reg, markDone, { suspendOnWaiting: true });
+      expect(updated.status).toBe("done");
 
       const after = yield* AtomRegistry.getResult(reg, recent, { suspendOnWaiting: true });
-      expect(after.items.map((link) => link.status)).toEqual(["archived"]);
+      expect(after.items.map((link) => link.status)).toEqual(["done"]);
       expect(lists).toBe(2);
       unmount();
     }),

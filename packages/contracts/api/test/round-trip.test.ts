@@ -94,7 +94,8 @@ const LinksStub = HttpApiBuilder.group(Api.StashApi, "links", (handlers) =>
         items: [...links.values()].filter(
           (link) =>
             (query.status === undefined || link.status === query.status) &&
-            (query.seen === undefined || (link.status !== "new") === query.seen),
+            (query.seen === undefined || (link.status !== "new") === query.seen) &&
+            (query.done === undefined || (link.status === "done") === query.done),
         ),
         nextCursor: null,
       }),
@@ -225,6 +226,15 @@ layer(ServerStub)("HttpApiClient round-trip", (it) => {
         const seen = yield* client.links.list({ query: { seen: true, limit: 10 } });
         assert.isTrue(seen.items.some((link) => link.id === saved.id));
         assert.isNull(seen.nextCursor);
+
+        // A done link leaves the Inbox (`done: false`).
+        const done = yield* client.links.update({
+          params: { id: saved.id },
+          payload: { status: "done" },
+        });
+        assert.strictEqual(done.status, "done");
+        const inbox = yield* client.links.list({ query: { done: false } });
+        assert.isFalse(inbox.items.some((link) => link.id === saved.id));
 
         yield* client.links.remove({ params: { id: saved.id } });
         const missing = yield* client.links.get({ params: { id: saved.id } }).pipe(Effect.flip);

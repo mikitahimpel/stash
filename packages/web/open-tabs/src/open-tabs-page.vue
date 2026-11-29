@@ -18,7 +18,7 @@ import { useDelayedLoading } from "@stash/web-ui/use-delayed-loading";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { RouterLink } from "vue-router";
-import ArchiveAllDialog from "./archive-all-dialog.vue";
+import DoneAllDialog from "./done-all-dialog.vue";
 import * as LiveRows from "./live-rows.ts";
 import OpenTabRow from "./open-tab-row.vue";
 import * as OpenTabsAtoms from "./open-tabs-atoms.ts";
@@ -32,7 +32,7 @@ const [query, setQuery] = AtomVue.useAtom(() => OpenTabsAtoms.query);
 const [folded, setFolded] = AtomVue.useAtom(() => OpenTabsAtoms.folded);
 const toasts = AtomVue.useAtomValue(() => OpenTabsAtoms.toasts);
 const hiddenTabs = AtomVue.useAtomValue(() => OpenTabsAtoms.hidden);
-const archive = AtomVue.useAtomSet(() => OpenTabsAtoms.archive);
+const markDone = AtomVue.useAtomSet(() => OpenTabsAtoms.markDone);
 const closeOnDevice = AtomVue.useAtomSet(() => OpenTabsAtoms.closeOnDevice);
 const save = AtomVue.useAtomSet(() => OpenTabsAtoms.save);
 const copy = AtomVue.useAtomSet(() => OpenTabsAtoms.copy);
@@ -72,7 +72,7 @@ watch(sections, (now, before) => {
     filtering = false;
     return;
   }
-  // A tab this page archived or closed goes at once: the user saw why.
+  // A tab this page marked done or closed goes at once: the user saw why.
   const mine = (tab: OpenTabsView.TabRow) =>
     hiddenTabs.value.some((entry) => entry.deviceId === tab.deviceId && entry.url === tab.url);
   const gone = LiveRows.left(before, now).filter(
@@ -196,7 +196,7 @@ const savePicked = () => {
   save(pickedTabs.value);
   stopPicking();
 };
-// A picked tab that is gone (archived on another page, filtered out) is no longer picked.
+// A picked tab that is gone (marked done on another page, filtered out) is no longer picked.
 watch(rows, (now) => {
   if (picked.value.size === 0) return;
   const keys = new Set(now.map((tab) => tab.key));
@@ -205,10 +205,10 @@ watch(rows, (now) => {
 });
 
 const confirming = ref(false);
-const archiveStale = () => {
+const doneStale = () => {
   const tabs = stale.value;
   if (tabs.some((tab) => tab.key === selected.value)) selected.value = null;
-  for (const tab of tabs) archive(tab);
+  for (const tab of tabs) markDone(tab);
   confirming.value = false;
 };
 
@@ -220,7 +220,7 @@ const run = (command: OpenTabsKeys.Command) => {
   if (command === "pick") return pick(tab.key);
   if (command === "save") return save([tab]);
   if (command === "copy") return copy(tab.url);
-  act(tab, command === "archive" ? archive : closeOnDevice);
+  act(tab, command === "done" ? markDone : closeOnDevice);
 };
 
 // Runs until the page unmounts, which disposes the atom and stops listening.
@@ -335,8 +335,8 @@ onMounted(() => listen({ enabled: () => !confirming.value, run }));
                 </button>
               </Button>
               <Button as-child variant="ghost" size="sm">
-                <button type="button" data-action="archive-all" @click="confirming = true">
-                  Archive all {{ section.tabs.length }}
+                <button type="button" data-action="done-all" @click="confirming = true">
+                  Done all {{ section.tabs.length }}
                 </button>
               </Button>
             </template>
@@ -370,7 +370,7 @@ onMounted(() => listen({ enabled: () => !confirming.value, run }));
                 @pick="pick(tab.key)"
                 @save="save([tab])"
                 @copy="copy(tab.url)"
-                @archive="act(tab, archive)"
+                @done="act(tab, markDone)"
                 @close="act(tab, closeOnDevice)"
               />
             </template>
@@ -387,15 +387,15 @@ onMounted(() => listen({ enabled: () => !confirming.value, run }));
         <span class="flex items-center gap-1"><Kbd>S</Kbd> save</span>
         <span class="flex items-center gap-1"><Kbd>C</Kbd> copy link</span>
         <span class="flex items-center gap-1"><Kbd>X</Kbd> pick</span>
-        <span class="flex items-center gap-1"><Kbd>E</Kbd> archive</span>
+        <span class="flex items-center gap-1"><Kbd>E</Kbd> done</span>
         <span class="flex items-center gap-1"><Kbd>W</Kbd> close on device</span>
       </footer>
     </template>
 
-    <ArchiveAllDialog
+    <DoneAllDialog
       :open="confirming"
       :count="stale.length"
-      @confirm="archiveStale"
+      @confirm="doneStale"
       @cancel="confirming = false"
     />
     <Toaster :toasts="toasts" @dismiss="dismiss" @action="undo" />

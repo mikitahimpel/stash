@@ -1,25 +1,30 @@
-import { Archive, Check, Eye } from "@lucide/vue";
+import { Check, Undo2 } from "@lucide/vue";
 import type * as Link from "@stash/contracts-domain/link";
 import type { Component } from "vue";
 
-/** One way to move a link on: its button's label and icon, and its key (S, D, E). */
-export interface StatusAction {
-  readonly status: Exclude<Link.LinkStatus, "new">;
+// A link is `new` until it is opened (its page, its Open, its address from a row), which makes it
+// `seen` by itself: there is no button for that. The one action is Done (#193), which takes the
+// link out of the Inbox; on a done link the same action brings it back as `seen`.
+
+/** The status Done moves `link` to: `done`, or back to `seen` when it is done already. */
+export const toggled = (link: Link.Link): Link.LinkStatus =>
+  link.status === "done" ? "seen" : "done";
+
+/** The status opening `link` moves it to: a `new` link becomes `seen`, any other stays. */
+export const opened = (link: Link.Link): Link.LinkStatus | undefined =>
+  link.status === "new" ? "seen" : undefined;
+
+/** Done's keys: E, and D as an alias. */
+export const doneKeys = ["E", "D"] as const;
+
+/** The Done button of `link`: its label, icon and keys. */
+export interface DoneAction {
   readonly label: string;
-  readonly key: string;
   readonly icon: Component;
 }
 
-export const all: ReadonlyArray<StatusAction> = [
-  { status: "seen", label: "Mark seen", key: "S", icon: Eye },
-  { status: "done", label: "Mark done", key: "D", icon: Check },
-  { status: "archived", label: "Archive", key: "E", icon: Archive },
-];
+export const done = (link: Link.Link): DoneAction =>
+  link.status === "done" ? { label: "Not done", icon: Undo2 } : { label: "Done", icon: Check };
 
-/** Whether moving `link` to `status` changes anything: only a new link can be marked seen. */
-export const applies = (link: Link.Link, status: Link.LinkStatus): boolean =>
-  status === "seen" ? link.status === "new" : link.status !== status;
-
-/** The actions `link` offers in its current status. */
-export const available = (link: Link.Link): ReadonlyArray<StatusAction> =>
-  all.filter((action) => applies(link, action.status));
+/** Done's keys for `aria-keyshortcuts`. */
+export const keyshortcuts = doneKeys.join(" ");

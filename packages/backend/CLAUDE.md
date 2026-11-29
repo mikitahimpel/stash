@@ -16,7 +16,7 @@ packages implement it.
 | `tabs/` | `@stash/backend-tabs` | Open-tab snapshots (with window, last active time and icon per tab; a per-device report limit kept on the device row; `tabs.updated` on the live stream after each write), which tabs are saved (by canonical url), devices, remote commands |
 | `auth/` | `@stash/backend-auth` | Sign-in (#178): passkeys (`passkeys/`: `@simplewebauthn/server`, challenges in D1, taken once with `DELETE … RETURNING`), Sign in with Google (`google/`: OIDC code flow with PKCE, ID token checked against the JWKS), linking and unlinking (`methods/`), the `signIn` handlers with their rate limit (`sign-in/`); GitHub Device Flow login and sessions (each with its `method`), API tokens (per device, or a user token such as the MCP connector's `Claude (MCP)`; only hashes stored), the internal mint endpoint, auth middleware |
 | `users/` | `@stash/backend-users` | The users of a Stash (#177): `UsersRepo` (owner, members, sign-in identities), invites (create, accept once, revoke; only hashes stored), the members and invites handlers (owner only: `require-owner`), removing a member with everything they stored (`remove-member`), the daily AI quota (`ai-quota`), and `for-each-user` for cron jobs |
-| `digest/` | `@stash/backend-digest` | Cron jobs: auto-archive old Zen tabs, weekly digest |
+| `digest/` | `@stash/backend-digest` | Cron jobs: auto-done of old Zen tabs (marked done and closed), weekly digest |
 | `platform/` | `@stash/backend-platform` | Cloudflare bindings as Effect services |
 
 ## May depend on

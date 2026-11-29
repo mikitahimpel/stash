@@ -10,8 +10,8 @@ server. The MCP server owns no data. It is just another client of `apps/api`.
 
 | Package | Name | Contents |
 |---|---|---|
-| `tools-links/` | `@stash/mcp-tools-links` | Save, search, list, get, update link status |
-| `tools-tabs/` | `@stash/mcp-tools-tabs` | List open tabs across devices, close a tab on a device |
+| `tools-links/` | `@stash/mcp-tools-links` | Save, search, list, get (never marks a link seen), update link status (`new`, `seen`, `done`) |
+| `tools-tabs/` | `@stash/mcp-tools-tabs` | List open tabs across devices, mark a tab done (save and close), close a tab on a device |
 | `tools-digest/` | `@stash/mcp-tools-digest` | Latest digest |
 | `platform/` | `@stash/mcp-platform` | Typed api client over the Service Binding |
 

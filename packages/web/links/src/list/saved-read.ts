@@ -34,7 +34,7 @@ export const summary = (history: History): string =>
 export const headline = (history: History): string =>
   `${history.unread} unread · ${history.saved} saved in ${days} days`;
 
-/** Counts the links saved in the last `days` days, per day and in total. Archived links count as saved only. */
+/** Counts the links saved in the last `days` days, per day and in total. */
 export const history = (
   links: ReadonlyArray<Link.Link>,
   now: DateTime.Utc,
@@ -85,7 +85,7 @@ export const savedSince = (client: ApiAtoms.Client, since: DateTime.Utc, pageSiz
 
 /**
  * The links of the chart and the time they were loaded at. It loads again whenever a links
- * mutation succeeds, so marking a link seen moves it to `read`.
+ * mutation succeeds, so opening a link (it becomes seen) moves it to `read`.
  */
 export const recent = ApiAtoms.query(["links"], (client) =>
   Effect.gen(function* () {

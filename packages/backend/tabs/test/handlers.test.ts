@@ -185,7 +185,7 @@ describe("tabs and devices handlers", () => {
     }).pipe(Effect.provide(server)),
   );
 
-  it.effect("archives a tab: saves the link and queues close-tab for its device", () =>
+  it.effect("marks a tab done: saves the link as done and queues close-tab for its device", () =>
     Effect.gen(function* () {
       const { tabs } = yield* clientAs("token-zen-a");
       const archived = yield* tabs.archive({
@@ -198,6 +198,7 @@ describe("tabs and devices handlers", () => {
       expect(archived.link).toMatchObject({
         canonicalUrl: "https://example.com/read-later",
         title: "Read later",
+        status: "done",
         sourceDeviceId: TabsTestLayer.zenA,
       });
       expect(archived.command).toMatchObject({

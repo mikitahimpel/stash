@@ -3,29 +3,42 @@ import type * as LinksGroup from "@stash/contracts-api/links";
 import * as Link from "@stash/contracts-domain/link";
 import * as Tag from "@stash/contracts-domain/tag";
 import * as ApiAtoms from "@stash/web-api-client/api-atoms";
+import { StashApiClient } from "@stash/web-api-client/stash-api-client";
 import * as WebPlatform from "@stash/web-platform/live";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
+import * as Reactivity from "effect/reactivity/Reactivity";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Schema from "effect/Schema";
+import type { ToastMessage } from "@stash/web-ui/toast-message";
+import * as LinkDisplay from "./link-display.ts";
+import * as LinkStatusActions from "./link-status-actions.ts";
 
 /**
- * `unseen` lists the links still in status `new`, `recent` every link but the archived ones, and
- * `all` every link. Each is newest first.
+ * `inbox` lists the links that are not done (`new` and `seen`), `new`, `seen` and `done` the
+ * links in that status. Each is newest first. A done link leaves the Inbox and stays in search
+ * and in `done` (#193).
  */
-export const Feed = Schema.Literals(["unseen", "recent", "all"]);
+export const Feed = Schema.Literals(["inbox", "new", "seen", "done"]);
 export type Feed = typeof Feed.Type;
 
-/** What the list page shows. It lives in the URL query (`?feed=unseen&tag=go&type=video`). */
+/** The feeds of the Inbox before #193, for addresses saved then: `unseen` is `new` now. */
+const legacyFeeds: Readonly<Record<string, Feed>> = {
+  unseen: "new",
+  recent: "inbox",
+  all: "inbox",
+};
+
+/** What the list page shows. It lives in the URL query (`?feed=new&tag=go&type=video`). */
 export interface Filters {
   readonly feed: Feed;
   readonly tag: Tag.TagName | undefined;
   readonly type: Link.LinkType | undefined;
 }
 
-export const defaultFilters: Filters = { feed: "recent", tag: undefined, type: undefined };
+export const defaultFilters: Filters = { feed: "inbox", tag: undefined, type: undefined };
 
 /** The shape of vue-router's `route.query`. */
 export type Query = Readonly<Record<string, string | null | ReadonlyArray<string | null>>>;
@@ -44,7 +57,8 @@ const decode =
 
 /** Reads the filters from a route query. Missing or invalid values fall back to the defaults. */
 export const fromQuery = (query: Query): Filters => ({
-  feed: decode(Feed)(first(query.feed)) ?? defaultFilters.feed,
+  feed:
+    decode(Feed)(first(query.feed)) ?? legacyFeeds[first(query.feed) ?? ""] ?? defaultFilters.feed,
   tag: decode(Tag.TagName)(first(query.tag)),
   type: decode(Link.LinkType)(first(query.type)),
 });
@@ -59,25 +73,24 @@ export const toQuery = (filters: Filters): Record<string, string> => ({
 /** The `GET /links` query for one page of `filters`. */
 export const listQuery = (filters: Filters, cursor?: string): LinksGroup.ListLinksQuery => ({
   sort: "recent",
-  ...(filters.feed === "unseen" ? { seen: false } : {}),
+  ...(filters.feed === "inbox" ? { done: false } : { status: filters.feed }),
   ...(filters.tag === undefined ? {} : { tag: filters.tag }),
   ...(filters.type === undefined ? {} : { type: filters.type }),
   ...(cursor === undefined ? {} : { cursor }),
 });
 
 /**
- * Whether `link` belongs on the page of `filters`. `GET /links` can't leave out one status, so the
- * `recent` feed drops the archived links from each page it loads.
+ * Whether `link` is in the feed of `filters` by its status. A link that changes status while the
+ * page is open (marked done here or elsewhere, seen on another device) leaves it at once.
  */
 export const shows = (filters: Filters, link: Link.Link): boolean =>
-  filters.feed !== "recent" || link.status !== "archived";
+  filters.feed === "inbox" ? link.status !== "done" : link.status === filters.feed;
 
 /**
- * Whether the feed of `filters` lists `link`: what `GET /links` answers for `listQuery`, less the
- * archived links on `recent`. A link the live stream brings is put into the feeds that list it.
+ * Whether the feed of `filters` lists `link`: what `GET /links` answers for `listQuery`. A link
+ * the live stream brings is put into the feeds that list it.
  */
 export const lists = (filters: Filters, link: Link.Link): boolean =>
-  (filters.feed !== "unseen" || link.status === "new") &&
   shows(filters, link) &&
   (filters.tag === undefined || link.tags.includes(filters.tag)) &&
   (filters.type === undefined || link.type === filters.type);
@@ -106,11 +119,72 @@ export const details = Atom.family((id: Link.LinkId) =>
   ApiAtoms.query(["links"], (client) => client.links.get({ params: { id } })),
 );
 
-/** Moves a link to another status (mark seen, done, archive). */
+/** Moves a link to another status. */
 export const setStatus = ApiAtoms.mutation(
   ["links"],
   (client, { id, status }: { readonly id: Link.LinkId; readonly status: Link.LinkStatus }) =>
     client.links.update({ params: { id }, payload: { status } }),
+);
+
+/**
+ * Marks a `new` link `seen`, because the user opened it: its page, its Open, its address from a
+ * row. Any other link is left as it is: nothing is sent and no query reloads. Opening a link from
+ * the extension popup or MCP's `get_link` does not come through here, so it does not count.
+ */
+export const markOpened = StashApiClient.runtime.fn<Link.Link>()((link) => {
+  const status = LinkStatusActions.opened(link);
+  if (status === undefined) return Effect.succeed(link);
+  return StashApiClient.use((client) =>
+    client.links.update({ params: { id: link.id }, payload: { status } }),
+  ).pipe(Reactivity.mutation(["links"]));
+});
+
+/** The toasts of the links pages: Done's, with its Undo. Kept while the app is open. */
+export const toasts: Atom.Writable<ReadonlyArray<ToastMessage>> = Atom.make<
+  ReadonlyArray<ToastMessage>
+>([]).pipe(Atom.keepAlive);
+
+// The link each Done toast takes back with Undo, by the toast's id, while the toast is shown.
+const undoable = new Map<string, Link.LinkId>();
+let toastCount = 0;
+
+/** Closes a toast. Its Undo goes with it. */
+export const dismissToast = (registry: AtomRegistry.AtomRegistry, id: string): void => {
+  undoable.delete(id);
+  registry.update(toasts, (all) => all.filter((toast) => toast.id !== id));
+};
+
+/**
+ * The link whose Done the toast with this id takes back, if it is still shown. Read it when Undo
+ * is pressed: the toaster closes the toast right after.
+ */
+export const undoTarget = (toastId: string): Link.LinkId | undefined => undoable.get(toastId);
+
+/**
+ * Done on a link (the button, E or D): a link that is not done becomes `done`, and a toast says so
+ * with Undo; a done link comes back as `seen`. Answers the status it moved the link to.
+ */
+export const toggleDone = StashApiClient.runtime.fn<Link.Link>()((link, get) =>
+  Effect.gen(function* () {
+    const status = LinkStatusActions.toggled(link);
+    yield* StashApiClient.use((client) =>
+      client.links.update({ params: { id: link.id }, payload: { status } }),
+    ).pipe(Reactivity.mutation(["links"]));
+    if (status === "done") {
+      const id = `links-${++toastCount}`;
+      undoable.set(id, link.id);
+      get.registry.update(toasts, (all) => [
+        ...all,
+        { id, title: "Marked done", description: LinkDisplay.title(link), action: "Undo" },
+      ]);
+    }
+    return status;
+  }),
+);
+
+/** Undo on a Done toast (see `undoTarget`): the link comes back as `seen`. */
+export const undoDone = ApiAtoms.mutation(["links"], (client, id: Link.LinkId) =>
+  Effect.asVoid(client.links.update({ params: { id }, payload: { status: "seen" } })),
 );
 
 /**

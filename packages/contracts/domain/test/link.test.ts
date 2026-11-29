@@ -82,14 +82,34 @@ describe("Url", () => {
 
 describe("LinkStatus and LinkType", () => {
   it("accept the documented literals only", () => {
-    for (const status of ["new", "seen", "done", "archived"]) {
+    for (const status of ["new", "seen", "done"]) {
       expect(Schema.is(Link.LinkStatus)(status)).toBe(true);
     }
+    expect(Schema.is(Link.LinkStatus)("archived")).toBe(false);
     for (const type of ["article", "video", "tool", "repo", "other"]) {
       expect(Schema.is(Link.LinkType)(type)).toBe(true);
     }
     expect(Schema.is(Link.LinkStatus)("deleted")).toBe(false);
     expect(Schema.is(Link.LinkType)("podcast")).toBe(false);
+  });
+});
+
+describe("LinkStatusInput", () => {
+  it("decodes the old `archived` to `done` and the rest as they are", () => {
+    const decode = Schema.decodeUnknownSync(Link.LinkStatusInput);
+    expect(decode("archived")).toBe("done");
+    for (const status of ["new", "seen", "done"]) expect(decode(status)).toBe(status);
+    expect(() => decode("deleted")).toThrow();
+  });
+
+  it("never encodes `archived`", () => {
+    expect(Schema.encodeSync(Link.LinkStatusInput)("done")).toBe("done");
+  });
+
+  it("maps `archived` in a patch", () => {
+    expect(Schema.decodeUnknownSync(Link.LinkPatch)({ status: "archived" })).toEqual({
+      status: "done",
+    });
   });
 });
 

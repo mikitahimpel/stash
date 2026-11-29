@@ -9,7 +9,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
-import * as AutoArchiveTabs from "../src/auto-archive-tabs.ts";
+import * as AutoDoneTabs from "../src/auto-done-tabs.ts";
 import * as BuildWeeklyDigest from "../src/build-weekly-digest.ts";
 import * as DigestsRepo from "../src/digests-repo.ts";
 import * as DigestTestLayer from "./digest-test-layer.ts";
@@ -38,13 +38,13 @@ const linkUrls = LinksRepo.LinksRepo.use((repo) => repo.list({ limit: 100 })).pi
 );
 
 describe("cron jobs of two users", () => {
-  it.effect("auto-archive closes and saves the tabs of the user it runs for, nobody else's", () =>
+  it.effect("auto-done closes and saves the tabs of the user it runs for, nobody else's", () =>
     Effect.gen(function* () {
       yield* report(DigestTestLayer.zen, "https://example.com/owner-old");
       yield* report(DigestTestLayer.memberZen, "https://example.com/member-old").pipe(asMember);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
 
-      expect(yield* AutoArchiveTabs.autoArchiveTabs().pipe(asMember)).toBe(1);
+      expect(yield* AutoDoneTabs.autoDoneTabs().pipe(asMember)).toBe(1);
       expect(yield* pendingUrls(DigestTestLayer.memberZen).pipe(asMember)).toEqual([
         "https://example.com/member-old",
       ]);
@@ -53,7 +53,7 @@ describe("cron jobs of two users", () => {
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([]);
       expect(yield* linkUrls).toEqual([]);
 
-      expect(yield* AutoArchiveTabs.autoArchiveTabs()).toBe(1);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
       expect(yield* linkUrls).toEqual(["https://example.com/owner-old"]);
       expect(yield* linkUrls.pipe(asMember)).toEqual(["https://example.com/member-old"]);
     }).pipe(Effect.provide(DigestTestLayer.layer())),

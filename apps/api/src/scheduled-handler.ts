@@ -1,5 +1,5 @@
 import * as ServiceContext from "@stash/backend-platform/service-context";
-import * as AutoArchiveTabs from "@stash/backend-digest/auto-archive-tabs";
+import * as AutoDoneTabs from "@stash/backend-digest/auto-done-tabs";
 import * as BuildWeeklyDigest from "@stash/backend-digest/build-weekly-digest";
 import type * as DigestsRepo from "@stash/backend-digest/digests-repo";
 import * as BackfillVectors from "@stash/backend-enrichment/backfill-vectors";
@@ -21,15 +21,15 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-// Every job runs once per user, as that user (`ForEachUser`): each user's tabs are archived into
-// their own links, each gets their own digest, and each one's pending links are requeued within
-// their own daily AI quota. A user whose run fails does not stop the others.
+// Every job runs once per user, as that user (`ForEachUser`): each user's stale tabs are marked
+// done in their own links, each gets their own digest, and each one's pending links are requeued
+// within their own daily AI quota. A user whose run fails does not stop the others.
 //
 // The Cron Triggers of the `Api` Worker. Keep them in sync with `crons` in the root
 // `alchemy.run.ts`. Cron expressions are in UTC.
 
-/** Every day at 03:00: archive and close stale Zen tabs. */
-export const autoArchiveCron = "0 3 * * *";
+/** Every day at 03:00: mark stale Zen tabs done and close them. */
+export const autoDoneCron = "0 3 * * *";
 /** Every Monday at 06:00: the digest of the week that ended at midnight. */
 export const weeklyDigestCron = "0 6 * * 1";
 
@@ -73,7 +73,7 @@ const step = <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.catchCause((cause) => Effect.logError(`scheduled: ${name} failed`, cause)));
 
 const jobs: Record<string, Effect.Effect<unknown, unknown, Requirements>> = {
-  [autoArchiveCron]: ForEachUser.forEachUser("auto-archive", AutoArchiveTabs.autoArchiveTabs()),
+  [autoDoneCron]: ForEachUser.forEachUser("auto-done", AutoDoneTabs.autoDoneTabs()),
   [weeklyDigestCron]: ForEachUser.forEachUser(
     "weekly digest",
     BuildWeeklyDigest.buildWeeklyDigest(),

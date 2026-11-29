@@ -85,9 +85,9 @@ describe("keywordSearch", () => {
       expect(ids(yield* KeywordSearch.keywordSearch("economics", { status: "new" }, 10))).toEqual([
         "link-econ-article",
       ]);
-      expect(
-        ids(yield* KeywordSearch.keywordSearch("economics", { status: "archived" }, 10)),
-      ).toEqual(["link-cooking"]);
+      expect(ids(yield* KeywordSearch.keywordSearch("economics", { status: "done" }, 10))).toEqual([
+        "link-cooking",
+      ]);
       expect(
         ids(
           yield* KeywordSearch.keywordSearch("economics", { tag: Tag.TagName.make("cooking") }, 10),

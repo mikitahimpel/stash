@@ -16,15 +16,15 @@ export const layer: Atom.Writable<Layer.Layer<Keyboard.Keyboard>> = Atom.make(
 const runtime = Atom.runtime((get) => get(layer));
 
 /**
- * `up` / `down` move the selection. `save` (S), `copy` (C), `archive` (E) and `close` (W) act on
+ * `up` / `down` move the selection. `save` (S), `copy` (C), `done` (E: save as done and close) and `close` (W) act on
  * the selected tab, and `pick` (X) ticks it for the bulk actions.
  */
-export type Command = "up" | "down" | "save" | "copy" | "archive" | "close" | "pick";
+export type Command = "up" | "down" | "save" | "copy" | "done" | "close" | "pick";
 
 const letters: Readonly<Record<string, Command>> = {
   s: "save",
   c: "copy",
-  e: "archive",
+  e: "done",
   w: "close",
   x: "pick",
 };

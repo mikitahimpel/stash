@@ -9,22 +9,22 @@ import LinkDeleteButton from "./link-delete-button.vue";
 import * as LinkStatusActions from "./link-status-actions.ts";
 import * as LinksAtoms from "./links-atoms.ts";
 
-// A row's action bar: the status actions the link offers, then Delete.
+// A row's action bar: Done (Not done on a done link), then Delete.
 // `afterRemove` is a prop, not an event (see `link-delete-button.vue`).
-// `shortcuts` shows the key of each status action, where the Inbox keys apply.
+// `shortcuts` shows Done's key, where the Inbox keys apply.
 const props = defineProps<{ link: Link.Link; afterRemove?: () => void; shortcuts?: boolean }>();
 
-const setStatus = AtomVue.useAtomSet(() => LinksAtoms.setStatus, { mode: "promiseExit" });
+const toggleDone = AtomVue.useAtomSet(() => LinksAtoms.toggleDone, { mode: "promiseExit" });
 
 const busy = ref(false);
 const failed = ref(false);
 
-const statusActions = computed(() => LinkStatusActions.available(props.link));
+const done = computed(() => LinkStatusActions.done(props.link));
 
-const changeStatus = async (status: Link.LinkStatus) => {
+const toggle = async () => {
   busy.value = true;
   failed.value = false;
-  const exit = await setStatus({ id: props.link.id, status });
+  const exit = await toggleDone(props.link);
   busy.value = false;
   failed.value = Exit.isFailure(exit);
 };
@@ -32,17 +32,19 @@ const changeStatus = async (status: Link.LinkStatus) => {
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <Button v-for="action in statusActions" :key="action.status" as-child variant="ghost" size="sm">
+    <Button as-child variant="ghost" size="sm">
       <button
         type="button"
         :disabled="busy"
-        :data-action="action.status"
-        :aria-keyshortcuts="shortcuts ? action.key : undefined"
-        @click="changeStatus(action.status)"
+        data-action="done"
+        :aria-keyshortcuts="shortcuts ? LinkStatusActions.keyshortcuts : undefined"
+        @click="toggle"
       >
-        <component :is="action.icon" aria-hidden="true" />
-        {{ action.label }}
-        <Kbd v-if="shortcuts" class="hidden sm:inline-flex">{{ action.key }}</Kbd>
+        <component :is="done.icon" aria-hidden="true" />
+        {{ done.label }}
+        <Kbd v-if="shortcuts" class="hidden sm:inline-flex">{{
+          LinkStatusActions.doneKeys[0]
+        }}</Kbd>
       </button>
     </Button>
     <LinkDeleteButton

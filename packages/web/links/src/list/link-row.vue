@@ -9,11 +9,13 @@ import MediaThumb from "@stash/web-ui/media-thumb";
 import TagChip from "@stash/web-ui/tag-chip";
 import TagLine from "@stash/web-ui/tag-line";
 import type * as DateTime from "effect/DateTime";
+import * as AtomVue from "@effect/atom-vue";
 import { computed } from "vue";
 import { type RouteLocationRaw, RouterLink } from "vue-router";
 import PostByline from "@stash/web-ui/post-byline";
 import LinkActions from "../link-actions.vue";
 import * as LinkDisplay from "../link-display.ts";
+import * as LinksAtoms from "../links-atoms.ts";
 import * as PostDisplay from "../post-display.ts";
 
 // One link as a media row, the same height for every link: preview · title (without the site's
@@ -38,6 +40,9 @@ const props = defineProps<{
   highlight?: string;
 }>();
 const emit = defineEmits<{ select: []; open: [] }>();
+
+// Opening the link's address from the row marks a new link seen, as its page does.
+const markOpened = AtomVue.useAtomSet(() => LinksAtoms.markOpened);
 
 const post = computed(() => PostDisplay.available(props.link));
 const image = computed(() => LinkDisplay.image(props.link));
@@ -114,7 +119,8 @@ const summary = computed(() =>
         rel="noopener noreferrer"
         data-slot="link-host"
         class="relative hover:text-foreground"
-        @click.stop
+        @click.stop="markOpened(link)"
+        @auxclick="markOpened(link)"
         >{{ LinkDisplay.domain(link) }}</a
       >
       <span

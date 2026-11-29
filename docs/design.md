@@ -27,8 +27,8 @@ One control language for every interactive element, so a page can't read as two 
 - **Titles are not underlined.** A row's title is its target (`ListRowTitle`, `data-row`), and the
   row's background shows hover and focus. `TextLink` is for links inside prose.
 - **Row actions** are `ghost` (or `secondary`) at `sm`. A section header's action too. One
-  `primary` per screen. The buttons of one group use the same verb style (`Mark seen`, `Mark done`,
-  `Archive`, `Delete`; `Set up` on every row of a card).
+  `primary` per screen. The buttons of one group use the same verb style (`Done`, `Delete`;
+  `Set up` on every row of a card).
 - **Sizes by place:** a page's primary field and button are `md`; filter bars (segmented control,
   `Type` menu, chips), row and section actions are `sm`; Search's main field and the login
   actions are `lg`.
@@ -206,7 +206,7 @@ table of text. Open tabs are not reading material and have a denser row of their
   `MediaThumb` builds it from `url`; a
   URL that is not a web page keeps the neutral tile with an initial.
 - **Title** 15/600 (`text-row-title`), one line with an ellipsis (two lines at most on phones),
-  with an accent dot before it while the link is not yet seen. The whole title is in its `title`
+  with an accent dot before it while the link is new (not opened yet). The whole title is in its `title`
   attribute. A row shows it without the site's own name before or after it (`GitHub - … · GitHub`,
   `… | Example`: `@stash/web-ui/site-title`, when the name equals the host's); the stored title and
   the link's page keep it whole. It is the row's target: its hit area covers the whole row, and
@@ -262,15 +262,15 @@ Open tabs are scanned, not read, so the page is a compact list:
   rows start under the header where the skeleton's rows were. The headers are `GroupHeader`s that
   stick under the app header while their group scrolls by (`sticky`, at `--app-bar-height`) and
   fold their group (`collapsible`: the title is a 32px button with a chevron). Stale has the bulk
-  actions `Save all` and `Archive all n` (the latter after a confirm).
+  actions `Save all` and `Done all n` (save as done links and close; after a confirm).
 - **Live (#182).** Devices report on every tab change and the stream brings it (`tabs.updated`):
   a new tab appears, a closed one fades out at its place (`CompactRow leaving`, 300 ms), titles
   and counts change, with no request. When rows come or go, the rows, labels and headers under
   them slide from where they were to their place (a transform), so nothing jumps (CLS ≤ 0.01,
-  `check:live-updates`). A tab closed or archived from this page goes at once.
+  `check:live-updates`). A tab closed or marked done from this page goes at once.
 - **No chart.** The line under the title sums the page up: `23 tabs open · 6 older than a week`.
 - **Actions per row**, `ghost` `sm` at the row's end: Save (to Stash; the tab stays open), Copy
-  link, Open here, and a menu with Archive (save and close) and Close on the device. They show
+  link, Open here, and a menu with Done (save as a done link and close) and Close on the device. They show
   under the pointer, with keyboard focus in the row and on the selected row (a click on the row,
   or ↑/↓); the text gives way to them, the row keeps its height. On a phone a swipe to the left
   brings them out (icons only, in the place of the Saved mark) and a swipe back hides them.
@@ -279,7 +279,7 @@ Open tabs are scanned, not read, so the page is a compact list:
   filter's end; a bar above the nav on phones).
 - **Filter**: a compact field (`sm`, 288px; the row's width on phones) over the list filters by
   title, address and device. The header's search stays the Inbox's.
-- Keys: ↑/↓ select, ↵ open, S save, C copy link, X pick, E archive, W close on device.
+- Keys: ↑/↓ select, ↵ open, S save, C copy link, X pick, E done, W close on device.
   While a row's menu (or a dialog) is open the page takes no keys: the platform reports an open
   `[role=menu]` as `modal`, and opening a row's menu selects that row, so the key hints in the
   menu and the selection always mean the same tab.
@@ -315,13 +315,17 @@ stop at the device and the row's time is the time since it was opened.
   opens the URL in a new tab.
 - **Summary** as reading text: 16/1.6 (`text-prose`), at most 65ch wide. **Tags** as chips; a tag
   opens the Inbox filtered by it.
-- **Actions**: `Mark seen` `Mark done` `Archive` as `secondary` `sm` buttons with their keys
-  (`S`, `D`, `E`, as in the Inbox), only those that apply to the link's status. **Delete** stands
-  apart at the end of the page, `destructive`, and asks first.
+- **Seen is automatic** (#193): opening the page, pressing Open, or opening the address from an
+  Inbox row marks a new link seen. There is no button for it. (The extension popup and MCP's
+  `get_link` do not.)
+- **Actions**: one `Done` as a `secondary` `sm` button with its key (`E`, and `D` as an alias, as
+  in the Inbox). It takes the link out of the Inbox (it stays in search and in the Done filter)
+  and shows a toast with Undo; on a done link the button is `Not done` and brings it back as seen.
+  **Delete** stands apart at the end of the page, `destructive`, and asks first.
 - **Details**, a closed `Disclosure` near the end: saved date, language, the URL and, when it
   differs, the canonical URL, each truncated to one line with a copy button.
 - **Phone**: the hero runs from one screen edge to the other without the radius, Open takes the
-  full width, and the actions are a bar fixed to the bottom of the screen above the nav
+  full width, and Done is a bar fixed to the bottom of the screen above the nav
   (`ActionBar`, 56px; `AppMain` pads the page's end for it).
 
 ### Post page (#170)

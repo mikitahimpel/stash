@@ -65,7 +65,7 @@ describe("inbox page", () => {
     expect(row.text()).toContain("A summary of article a.");
     expect(row.text()).toContain("#economics");
     expect(row.find("[data-slot=link-device]").text()).toBe("Laptop");
-    expect(api.queries).toEqual([{ sort: "recent" }]);
+    expect(api.queries).toEqual([{ sort: "recent", done: "false" }]);
   });
 
   it("shows a link as a media row: preview, unread dot, host, author, age and device", async () => {
@@ -337,35 +337,37 @@ describe("inbox page", () => {
 
   it("doesn't take a returning user for a new one when a feed is empty", async () => {
     const old = Fixtures.link("a", { createdAt: "2026-01-01T00:00:00.000Z", status: "seen" });
-    // Nothing is unseen, and nothing is from the last 30 days.
+    // Nothing is new, and nothing is from the last 30 days.
     const routes: ApiTesting.Routes = {
       "GET /devices": () => ApiTesting.json(devices),
-      "GET /links": (request) => Fixtures.page(Fixtures.query(request).seen ? [] : [old]),
+      "GET /links": (request) =>
+        Fixtures.page(Fixtures.query(request).status === "new" ? [] : [old]),
     };
     const { wrapper } = await mountAt("/links", routes);
     expect(titles(wrapper)).toEqual(["Example article a"]);
 
-    await radio(wrapper, "Not yet seen")?.trigger("click");
+    await radio(wrapper, "New")?.trigger("click");
     await settle();
 
     expect(wrapper.find("[data-slot=start-saving]").exists()).toBe(false);
     expect(wrapper.find("[data-slot=empty-state]").text()).toContain("All caught up");
     // The feed switch stays, so there is a way back.
-    expect(wrapper.findAll("[role=radio]")).toHaveLength(3);
+    expect(wrapper.findAll("[role=radio]")).toHaveLength(4);
   });
 
-  it("doesn't take archiving everything for a first run", async () => {
-    const archived = Fixtures.link("a", {
-      createdAt: "2026-01-01T00:00:00.000Z",
-      status: "archived",
-    });
-    const { wrapper } = await mountAt(
-      "/links",
-      listing({ first: Fixtures.page([archived]) }).routes,
-    );
+  it("doesn't take everything done for a first run", async () => {
+    const done = Fixtures.link("a", { createdAt: "2026-01-01T00:00:00.000Z", status: "done" });
+    // The Inbox (`done=false`) is empty, but a link is saved.
+    const routes: ApiTesting.Routes = {
+      "GET /devices": () => ApiTesting.json(devices),
+      "GET /links": (request) =>
+        Fixtures.page(Fixtures.query(request).done === "false" ? [] : [done]),
+    };
+    const { wrapper } = await mountAt("/links", routes);
 
     expect(wrapper.find("[data-slot=start-saving]").exists()).toBe(false);
-    expect(wrapper.findAll("[role=radio]")).toHaveLength(3);
+    expect(wrapper.find("[data-slot=empty-state]").text()).toContain("All done");
+    expect(wrapper.findAll("[role=radio]")).toHaveLength(4);
   });
 
   it("has one primary action, and filters at one control height", async () => {
@@ -380,10 +382,10 @@ describe("inbox page", () => {
 
   it("loads the filters from the URL query", async () => {
     const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
-    await mountAt("/links?feed=unseen&tag=economics&type=video", api.routes);
+    await mountAt("/links?feed=new&tag=economics&type=video", api.routes);
 
     expect(api.queries).toEqual([
-      { sort: "recent", seen: "false", tag: "economics", type: "video" },
+      { sort: "recent", status: "new", tag: "economics", type: "video" },
     ]);
   });
 
@@ -391,25 +393,42 @@ describe("inbox page", () => {
     const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
     const { wrapper, router } = await mountAt("/links", api.routes);
 
-    await radio(wrapper, "Not yet seen")?.trigger("click");
+    expect(wrapper.findAll("[role=radio]").map((segment) => segment.text())).toEqual([
+      "Inbox",
+      "New",
+      "Seen",
+      "Done",
+    ]);
+    await radio(wrapper, "New")?.trigger("click");
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ feed: "unseen" });
-    expect(api.queries.at(-1)).toEqual({ sort: "recent", seen: "false" });
+    expect(router.currentRoute.value.query).toEqual({ feed: "new" });
+    expect(api.queries.at(-1)).toEqual({ sort: "recent", status: "new" });
 
-    await radio(wrapper, "All")?.trigger("click");
+    await radio(wrapper, "Done")?.trigger("click");
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ feed: "all" });
+    expect(router.currentRoute.value.query).toEqual({ feed: "done" });
+    expect(api.queries.at(-1)).toEqual({ sort: "recent", status: "done" });
+
+    await radio(wrapper, "Inbox")?.trigger("click");
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({});
   });
 
-  it("hides archived links on Recent and shows them on All", async () => {
-    const api = listing({
-      first: Fixtures.page([Fixtures.link("a"), Fixtures.link("b", { status: "archived" })]),
-    });
-    const recent = await mountAt("/links", api.routes);
-    expect(titles(recent.wrapper)).toEqual(["Example article a"]);
+  it("opens an address saved before #193 on the feed that replaced it", async () => {
+    const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
+    await mountAt("/links?feed=unseen", api.routes);
+    expect(api.queries).toEqual([{ sort: "recent", status: "new" }]);
+  });
 
-    const all = await mountAt("/links?feed=all", api.routes);
-    expect(titles(all.wrapper)).toEqual(["Example article a", "Example article b"]);
+  it("keeps done links out of the Inbox and shows them under Done", async () => {
+    const api = listing({
+      first: Fixtures.page([Fixtures.link("a"), Fixtures.link("b", { status: "done" })]),
+    });
+    const inbox = await mountAt("/links", api.routes);
+    expect(titles(inbox.wrapper)).toEqual(["Example article a"]);
+
+    const done = await mountAt("/links?feed=done", api.routes);
+    expect(titles(done.wrapper)).toEqual(["Example article b"]);
   });
 
   it("sets and clears the type filter from its menu", async () => {
@@ -428,7 +447,7 @@ describe("inbox page", () => {
 
     await pick("Video");
     expect(router.currentRoute.value.query).toEqual({ type: "video" });
-    expect(api.queries.at(-1)).toEqual({ sort: "recent", type: "video" });
+    expect(api.queries.at(-1)).toEqual({ sort: "recent", done: "false", type: "video" });
     expect(menu().text()).toBe("Type: Video");
 
     await pick("Any");
@@ -437,16 +456,16 @@ describe("inbox page", () => {
 
   it("filters by a tag clicked on a row, and clears it from the chip", async () => {
     const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
-    const { wrapper, router } = await mountAt("/links?feed=unseen", api.routes);
+    const { wrapper, router } = await mountAt("/links?feed=new", api.routes);
 
     await wrapper.find("[data-filter=tag]").trigger("click");
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ feed: "unseen", tag: "economics" });
-    expect(api.queries.at(-1)).toEqual({ sort: "recent", seen: "false", tag: "economics" });
+    expect(router.currentRoute.value.query).toEqual({ feed: "new", tag: "economics" });
+    expect(api.queries.at(-1)).toEqual({ sort: "recent", status: "new", tag: "economics" });
 
     await wrapper.find("[data-clear=tag]").trigger("click");
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ feed: "unseen" });
+    expect(router.currentRoute.value.query).toEqual({ feed: "new" });
   });
 
   it("loads the next page with the cursor until the last one", async () => {
@@ -459,7 +478,7 @@ describe("inbox page", () => {
     await wrapper.find("[data-action=load-more]").trigger("click");
     await settle();
     expect(titles(wrapper)).toEqual(["Example article a", "Example article b"]);
-    expect(api.queries.at(-1)).toEqual({ sort: "recent", cursor: "page-2" });
+    expect(api.queries.at(-1)).toEqual({ sort: "recent", done: "false", cursor: "page-2" });
 
     // The last page had no cursor: one more pull ends the feed without a request.
     await wrapper.find("[data-action=load-more]").trigger("click");
@@ -648,28 +667,46 @@ describe("link actions", () => {
     expect(wrapper.findAll("[data-slot=media-row-actions]")).toHaveLength(1);
   });
 
-  it.each([
-    ["s", "seen"],
-    ["d", "done"],
-    ["e", "archived"],
-  ])("%s on the selected row sends PATCH /links/:id with status %s", async (key, status) => {
+  it.each(["e", "d"])("%s marks the selected row done, with Undo in a toast", async (key) => {
     const api = withMutations();
-    const { press } = await mountAt("/links", api.routes);
+    const { press, wrapper } = await mountAt("/links", api.routes);
 
     await press("ArrowDown");
     await press("ArrowDown");
     expect(await press(key)).toBe(true);
+    await settle();
 
-    expect(api.patches).toEqual([{ id: "b", payload: { status } }]);
+    expect(api.patches).toEqual([{ id: "b", payload: { status: "done" } }]);
     expect(api.queries).toHaveLength(2);
+    const toast = body(wrapper).find("[data-slot=toast]");
+    expect(toast.text()).toContain("Marked done");
+    await toast
+      .findAll("button")
+      .find((button) => button.text() === "Undo")
+      ?.trigger("click");
+    await settle();
+    expect(api.patches.at(-1)).toEqual({ id: "b", payload: { status: "seen" } });
   });
 
-  it("does nothing on S without a selected row", async () => {
+  it("has no key for seen, and does nothing on E without a selected row", async () => {
     const api = withMutations();
     const { press } = await mountAt("/links", api.routes);
 
+    await press("e");
+    await press("ArrowDown");
     await press("s");
     expect(api.patches).toEqual([]);
+  });
+
+  it("marks a new link seen when its address is opened from the row, and only then", async () => {
+    const api = withMutations([Fixtures.link("a"), Fixtures.link("b", { status: "seen" })]);
+    const { wrapper } = await mountAt("/links", api.routes);
+
+    const hosts = wrapper.findAll("[data-slot=link-host]");
+    await hosts[1]!.trigger("click");
+    await hosts[0]!.trigger("click");
+    await settle();
+    expect(api.patches).toEqual([{ id: "a", payload: { status: "seen" } }]);
   });
 
   it("opens the selected row with ↵", async () => {
@@ -681,31 +718,30 @@ describe("link actions", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/links/a"));
   });
 
-  it.each([
-    ["seen", "seen"],
-    ["done", "done"],
-    ["archived", "archived"],
-  ])("the %s button of a clicked row sends PATCH and reloads the feed", async (action, status) => {
+  it("the Done button of a clicked row sends PATCH and reloads the feed", async () => {
     const api = withMutations([Fixtures.link("a")]);
     const { wrapper } = await mountAt("/links", api.routes);
 
     await wrapper.find("[data-slot=link-row]").trigger("click");
-    await wrapper.find(`[data-action=${action}]`).trigger("click");
+    await wrapper.find("[data-action=done]").trigger("click");
     await settle();
 
-    expect(api.patches).toEqual([{ id: "a", payload: { status } }]);
+    expect(api.patches).toEqual([{ id: "a", payload: { status: "done" } }]);
     expect(api.queries).toHaveLength(2);
   });
 
-  it("offers only the status changes that apply", async () => {
+  it("offers Done and Delete, and Not done on a done link that brings it back as seen", async () => {
     const api = withMutations([Fixtures.link("a", { status: "done" })]);
-    const { wrapper } = await mountAt("/links", api.routes);
+    const { wrapper } = await mountAt("/links?feed=done", api.routes);
 
     await wrapper.find("[data-slot=link-row]").trigger("click");
-    const actions = wrapper
-      .findAll("[data-slot=media-row-actions] [data-action]")
-      .map((el) => el.attributes("data-action"));
-    expect(actions).toEqual(["archived", "delete"]);
+    const actions = wrapper.findAll("[data-slot=media-row-actions] [data-action]");
+    expect(actions.map((el) => el.attributes("data-action"))).toEqual(["done", "delete"]);
+    expect(actions[0]!.text()).toContain("Not done");
+
+    await actions[0]!.trigger("click");
+    await settle();
+    expect(api.patches).toEqual([{ id: "a", payload: { status: "seen" } }]);
   });
 
   it("deletes only after confirming", async () => {
@@ -732,7 +768,7 @@ describe("link actions", () => {
     });
 
     await wrapper.find("[data-slot=link-row]").trigger("click");
-    await wrapper.find("[data-action=seen]").trigger("click");
+    await wrapper.find("[data-action=done]").trigger("click");
     await settle();
     expect(wrapper.find("[role=alert]").text()).toContain("didn't work");
   });

@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import * as LinksRepo from "./links-repo.ts";
 
 // The events of the live stream (`GET /events`). Every write that changes a stored link sends
-// one: an edit or a delete from any client, the cron's auto-archive, enrichment and the metadata
+// one: an edit or a delete from any client, the cron's auto-done, enrichment and the metadata
 // backfill, and a save: a link saved on the phone shows up in an Inbox that is open elsewhere.
 //
 // Each goes to the current user (`CurrentUser`) and to nobody else: the user whose link it is,

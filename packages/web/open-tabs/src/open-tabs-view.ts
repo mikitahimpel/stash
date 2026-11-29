@@ -5,7 +5,7 @@ import type * as Tab from "@stash/contracts-domain/tab";
 import * as DateTime from "effect/DateTime";
 
 /**
- * A tab the user just archived or closed. It stays hidden until its device reports a snapshot
+ * A tab the user just marked done or closed. It stays hidden until its device reports a snapshot
  * taken after `since`, so the device's own report decides whether it is really gone.
  */
 export interface Hidden {
@@ -20,7 +20,7 @@ export interface Age {
   readonly label: string | null;
   /** How long in milliseconds, `null` when unknown. */
   readonly ms: number | null;
-  /** Open longer than `staleAfterDays`: the cron auto-archives it soon. */
+  /** Open longer than `staleAfterDays`: the cron marks it done and closes it soon. */
   readonly stale: boolean;
 }
 
@@ -71,7 +71,7 @@ const minute = 60_000;
 const hour = 60 * minute;
 export const day = 24 * hour;
 
-/** Tabs open longer than this are stale: the cron auto-archives them soon. */
+/** Tabs open longer than this are stale: the cron marks them done and closes them soon. */
 export const staleAfterDays = 7;
 
 /** `45 s` is nothing to tell; then whole minutes, hours and days: `12 min`, `5 h`, `3 d`. */

@@ -96,7 +96,7 @@ const enrichment = QueueHandler.layer.pipe(
   Layer.provide(platform),
 );
 
-// The cron jobs, each run per user: auto-archive of stale Zen tabs, the weekly digest, and the
+// The cron jobs, each run per user: auto-done of stale Zen tabs, the weekly digest, and the
 // requeue of links still waiting for enrichment.
 const scheduledJobs = ScheduledHandler.layer.pipe(
   Layer.provide(

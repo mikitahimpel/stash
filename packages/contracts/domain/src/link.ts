@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, SchemaTransformation } from "effect";
 import * as Device from "./device.ts";
 import * as Tag from "./tag.ts";
 
@@ -16,8 +16,29 @@ export const Url = Schema.String.pipe(
 );
 export type Url = typeof Url.Type;
 
-export const LinkStatus = Schema.Literals(["new", "seen", "done", "archived"]);
+/**
+ * Where a link stands: `new` until it is opened, then `seen`, then `done` (it leaves the Inbox,
+ * and stays in search and in the Done filter). There is no `archived` any more (#193): it is
+ * `done` now.
+ */
+export const LinkStatus = Schema.Literals(["new", "seen", "done"]);
 export type LinkStatus = typeof LinkStatus.Type;
+
+/**
+ * A status as a client sends it (a `LinkPatch`, the `status` filter of `GET /links`). Clients
+ * built before #193 (the extension, mac-agent, MCP, the Shortcut) may still send `archived`: it is
+ * accepted for a while and decodes to `done`. Encoding never produces it.
+ */
+export const LinkStatusInput = Schema.Literals(["new", "seen", "done", "archived"]).pipe(
+  Schema.decodeTo(
+    LinkStatus,
+    SchemaTransformation.transform<LinkStatus, "new" | "seen" | "done" | "archived">({
+      decode: (status) => (status === "archived" ? "done" : status),
+      encode: (status) => status,
+    }),
+  ),
+);
+export type LinkStatusInput = typeof LinkStatusInput.Encoded;
 
 export const LinkType = Schema.Literals(["article", "video", "tool", "repo", "other"]);
 export type LinkType = typeof LinkType.Type;
@@ -176,7 +197,7 @@ export type SaveLinkInput = typeof SaveLinkInput.Type;
 /** A partial update of a link. Omitted fields stay unchanged. */
 export const LinkPatch = Schema.Struct({
   title: Schema.optionalKey(LinkTitle),
-  status: Schema.optionalKey(LinkStatus),
+  status: Schema.optionalKey(LinkStatusInput),
   type: Schema.optionalKey(LinkType),
   tags: Schema.optionalKey(Schema.Array(Tag.TagName)),
 });

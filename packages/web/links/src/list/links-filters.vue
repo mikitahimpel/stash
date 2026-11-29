@@ -14,9 +14,10 @@ const update = (patch: Partial<LinksAtoms.Filters>) =>
   emit("change", { ...props.filters, ...patch });
 
 const feeds: ReadonlyArray<SegmentedControlOption<LinksAtoms.Feed>> = [
-  { value: "unseen", label: "Not yet seen" },
-  { value: "recent", label: "Recent" },
-  { value: "all", label: "All" },
+  { value: "inbox", label: "Inbox" },
+  { value: "new", label: "New" },
+  { value: "seen", label: "Seen" },
+  { value: "done", label: "Done" },
 ];
 
 const types = Link.LinkType.literals.map((value) => ({
@@ -34,7 +35,9 @@ const types = Link.LinkType.literals.map((value) => ({
       :model-value="filters.feed"
       @update:model-value="(feed) => update({ feed })"
     />
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
+    <!-- On phones the filters take their own line: beside the four feeds they fit or wrap by a
+         few pixels of text width, so they would jump when the font loads. -->
+    <div class="flex flex-wrap items-center gap-2 max-sm:w-full" role="group" aria-label="Filters">
       <FilterMenu
         label="Type"
         :options="types"

@@ -10,38 +10,33 @@ import * as LinkStatusActions from "../link-status-actions.ts";
 import * as LinksAtoms from "../links-atoms.ts";
 import * as InboxShortcuts from "../list/inbox-shortcuts.ts";
 
-// The status actions of a link on its own page: Mark seen, Mark done, Archive as secondary
-// buttons, with the Inbox's keys (S, D, E). On phones they are the bar at the bottom of the screen.
+// The one status action of a link on its own page: Done (Not done on a done link) as a secondary
+// button, with the Inbox's keys (E, and D as an alias). Seen needs no button: opening the page
+// marks the link seen. On phones it is the bar at the bottom of the screen.
 const props = defineProps<{ link: Link.Link }>();
 
-const setStatus = AtomVue.useAtomSet(() => LinksAtoms.setStatus, { mode: "promiseExit" });
+const toggleDone = AtomVue.useAtomSet(() => LinksAtoms.toggleDone, { mode: "promiseExit" });
 
 const busy = ref(false);
 const failed = ref(false);
 
-const actions = computed(() => LinkStatusActions.available(props.link));
+const done = computed(() => LinkStatusActions.done(props.link));
 
-const changeStatus = async (status: Link.LinkStatus) => {
-  if (busy.value || !LinkStatusActions.applies(props.link, status)) return;
+const toggle = async () => {
+  if (busy.value) return;
   busy.value = true;
   failed.value = false;
-  const exit = await setStatus({ id: props.link.id, status });
+  const exit = await toggleDone(props.link);
   busy.value = false;
   failed.value = Exit.isFailure(exit);
 };
 
-const commands: Partial<Record<InboxShortcuts.Command, Link.LinkStatus>> = {
-  seen: "seen",
-  done: "done",
-  archive: "archived",
-};
 const listen = AtomVue.useAtomSet(() => InboxShortcuts.listen);
 // Runs until the component unmounts, which disposes the atom and stops listening.
 onMounted(() =>
   listen({
     run: (command) => {
-      const status = commands[command];
-      if (status !== undefined) void changeStatus(status);
+      if (command === "done") void toggle();
     },
   }),
 );
@@ -51,17 +46,17 @@ onMounted(() =>
   <!-- On phones the bar is fixed, so the wrapper steps aside and leaves no gap of its own. -->
   <div class="flex flex-col gap-2 max-sm:contents">
     <ActionBar label="Link actions">
-      <Button v-for="action in actions" :key="action.status" as-child variant="secondary" size="sm">
+      <Button as-child variant="secondary" size="sm">
         <button
           type="button"
           :disabled="busy"
-          :data-action="action.status"
-          :aria-keyshortcuts="action.key"
-          @click="changeStatus(action.status)"
+          data-action="done"
+          :aria-keyshortcuts="LinkStatusActions.keyshortcuts"
+          @click="toggle"
         >
-          <component :is="action.icon" aria-hidden="true" class="max-sm:hidden" />
-          {{ action.label }}
-          <Kbd class="hidden sm:inline-flex">{{ action.key }}</Kbd>
+          <component :is="done.icon" aria-hidden="true" class="max-sm:hidden" />
+          {{ done.label }}
+          <Kbd class="hidden sm:inline-flex">{{ LinkStatusActions.doneKeys[0] }}</Kbd>
         </button>
       </Button>
     </ActionBar>

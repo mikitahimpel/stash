@@ -11,24 +11,25 @@ import * as Effect from "effect/Effect";
 // Links are saved through `@stash/backend-links` and commands queued through
 // `@stash/backend-tabs`, which own those tables. Saving is not rate limited: the cron is not a
 // client. A tab stays in `open_tabs` until its device reports a new snapshot, so a tab that already
-// has a pending `close-tab` command is skipped instead of being archived again.
+// has a pending `close-tab` command is skipped instead of being marked done again.
 
 /** When the tab was opened, or first seen if its device does not report that. */
 const openedAt = (tab: Tab.OpenTab): DateTime.Utc => tab.openedAt ?? tab.lastSeenAt;
 
 /**
- * Archives the current user's tabs open on `zen` devices for longer than `archiveAfterDays`: each becomes an
- * `archived` link (a link that was already saved and is still `new` becomes `archived` too; one
- * the user has already read or finished keeps its status) and gets a `close-tab` command for its
- * device. Returns how many tabs were archived.
+ * Marks done the current user's tabs open on `zen` devices for longer than `archiveAfterDays`
+ * (the name of the setting is older than #193, when this was "auto-archive"): each becomes a
+ * `done` link (a link that was already saved and is still `new` becomes `done` too; one the user
+ * has already seen keeps its status) and gets a `close-tab` command for its device. Returns how
+ * many tabs it closed.
  */
-export const autoArchiveTabs = Effect.fn("autoArchiveTabs")(function* () {
+export const autoDoneTabs = Effect.fn("autoDoneTabs")(function* () {
   const config = yield* StashConfig.StashConfig;
   const openTabs = yield* OpenTabsRepo.OpenTabsRepo;
   const commands = yield* CommandsRepo.CommandsRepo;
   const cutoff = DateTime.subtract(yield* DateTime.now, { days: config.archiveAfterDays });
 
-  let archived = 0;
+  let closed = 0;
   for (const { device, snapshot } of yield* openTabs.listAll) {
     if (device.kind !== "zen" || snapshot === null) continue;
     const closing = new Set(
@@ -53,9 +54,9 @@ export const autoArchiveTabs = Effect.fn("autoArchiveTabs")(function* () {
     );
     for (const link of saved) {
       // Through the links feature, so an open page sees the link leave its feed (`GET /events`).
-      // A link deleted since the save a moment ago has nothing left to archive.
+      // A link deleted since the save a moment ago has nothing left to mark.
       if (link.status === "new") {
-        yield* UpdateLink.updateLink(link.id, { status: "archived" }).pipe(
+        yield* UpdateLink.updateLink(link.id, { status: "done" }).pipe(
           Effect.catchTag("NotFound", () => Effect.void),
         );
       }
@@ -63,10 +64,8 @@ export const autoArchiveTabs = Effect.fn("autoArchiveTabs")(function* () {
     for (const tab of tabs) {
       yield* EnqueueCommand.enqueueCommand(device.id, { kind: "close-tab", url: tab.url });
     }
-    archived += tabs.length;
+    closed += tabs.length;
   }
-  yield* Effect.log(
-    `auto-archive: archived ${archived} tabs older than ${config.archiveAfterDays} days`,
-  );
-  return archived;
+  yield* Effect.log(`auto-done: closed ${closed} tabs older than ${config.archiveAfterDays} days`);
+  return closed;
 });

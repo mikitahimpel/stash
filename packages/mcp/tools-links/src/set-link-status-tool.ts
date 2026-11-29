@@ -5,10 +5,13 @@ import { Effect, Schema } from "effect";
 import { Tool } from "effect/ai";
 
 export const tool = Tool.make("set_link_status", {
-  description: "Mark a saved link as new, seen, done or archived.",
+  description:
+    "Mark a saved link as new, seen or done. Done takes it out of the inbox (it stays in search); " +
+    "seen brings a done link back. Reading a link with get_link does not mark it seen.",
   parameters: Schema.Struct({
     id: Link.LinkId.annotate({ description: "Link id from search_links or list_links" }),
-    status: Link.LinkStatus,
+    // A client that still holds the tool list from before #193 may send `archived`: it is `done`.
+    status: Link.LinkStatusInput.annotate({ description: "new, seen or done" }),
   }),
   success: Link.Link,
   failure: Errors.NotFound,

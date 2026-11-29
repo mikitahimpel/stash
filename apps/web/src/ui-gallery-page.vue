@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAtomSet, useAtomValue } from "@effect/atom-vue";
-import { Archive, ExternalLink, MoreHorizontal, Plus } from "@lucide/vue";
+import { Check, ExternalLink, MoreHorizontal, Plus } from "@lucide/vue";
 import type { ControlSize } from "@stash/web-ui/control-variants";
 import type * as Theme from "@stash/web-platform/theme";
 import AppFrame from "@stash/web-ui/app-frame";
@@ -218,8 +218,8 @@ const toast = (variant: ToastMessage["variant"]) => {
   toasts.value = [
     ...toasts.value,
     variant === "destructive"
-      ? { id: `t${toastCount}`, title: "Couldn't archive the tab", variant }
-      : { id: `t${toastCount}`, title: "Archived", description: "example.com" },
+      ? { id: `t${toastCount}`, title: "Couldn't mark the tab done", variant }
+      : { id: `t${toastCount}`, title: "Marked done", description: "example.com", action: "Undo" },
   ];
 };
 const dismiss = (id: string) => {
@@ -375,7 +375,7 @@ const swatches = [
                 </template>
                 <template #actions>
                   <Button variant="ghost" size="sm"><ExternalLink />Open</Button>
-                  <Button variant="ghost" size="sm"><Archive />Archive</Button>
+                  <Button variant="ghost" size="sm"><Check />Done</Button>
                 </template>
               </ListRow>
             </template>
@@ -477,7 +477,7 @@ const swatches = [
               <template #tags><TagLine :tags="row.tags" /></template>
               <template #actions>
                 <Button variant="ghost" size="sm"><ExternalLink />Open</Button>
-                <Button variant="ghost" size="sm"><Archive />Archive</Button>
+                <Button variant="ghost" size="sm"><Check />Done</Button>
               </template>
             </MediaRow>
           </ul>
@@ -611,7 +611,7 @@ const swatches = [
               <DropdownMenuContent align="start">
                 <DropdownMenuLabel>example.com</DropdownMenuLabel>
                 <DropdownMenuItem>Open</DropdownMenuItem>
-                <DropdownMenuItem>Archive</DropdownMenuItem>
+                <DropdownMenuItem>Done</DropdownMenuItem>
                 <DropdownMenuItem disabled>Close on device</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>

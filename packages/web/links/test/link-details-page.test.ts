@@ -83,7 +83,24 @@ describe("link details page", () => {
     "GET /links": () => Fixtures.page([]),
     "GET /devices": () => ApiTesting.json(devices),
     "DELETE /links/:id": () => new Response(null, { status: 204 }),
+    // Opening a new link marks it seen.
+    "PATCH /links/:id": (_, { id = "" }) => ApiTesting.json(Fixtures.link(id, { status: "seen" })),
   };
+
+  /** Routes that record each PATCH body and answer the link in the status it asked for. */
+  const recording = (
+    bodies: Array<unknown>,
+    answer: Record<string, unknown> = {},
+  ): ApiTesting.Routes => ({
+    ...routes,
+    "PATCH /links/:id": (request, { id = "" }) =>
+      Fixtures.body(request).pipe(
+        Effect.map((body) => {
+          bodies.push(body);
+          return ApiTesting.json(Fixtures.link(id, { ...answer, ...(body as object) }));
+        }),
+      ),
+  });
 
   it("shows the link: title, summary, tags as filters, type and status apart", async () => {
     const { wrapper } = await mountAt("/links/a", routes);
@@ -187,35 +204,73 @@ describe("link details page", () => {
     expect(copy.attributes("data-state")).toBe("copied");
   });
 
-  it.each([
-    ["s", "seen"],
-    ["d", "done"],
-    ["e", "archived"],
-  ])("%s sends PATCH /links/:id with status %s", async (key, status) => {
+  it("marks a new link seen when its page opens, once, with no button for it", async () => {
     const bodies: Array<unknown> = [];
-    const { wrapper, press } = await mountAt("/links/a", {
-      ...routes,
+    // The answer still says `new`, as a refresh may before the change lands.
+    const { wrapper } = await mountAt("/links/a", recording(bodies, { status: "new" }));
+    await settle();
+
+    expect(bodies).toEqual([{ status: "seen" }]);
+    expect(wrapper.find("[data-action=seen]").exists()).toBe(false);
+  });
+
+  it("leaves a link that is not new as it is", async () => {
+    const bodies: Array<unknown> = [];
+    await mountAt("/links/v", recording(bodies));
+    await settle();
+
+    expect(bodies).toEqual([]);
+  });
+
+  it.each(["e", "d"])("%s marks the link done, with Undo in a toast", async (key) => {
+    const bodies: Array<unknown> = [];
+    const { wrapper, press } = await mountAt("/links/v", recording(bodies));
+
+    const done = wrapper.find("[data-slot=action-bar] [data-action=done]");
+    expect(done.text()).toContain("Done");
+    expect(done.attributes("aria-keyshortcuts")).toBe("E D");
+    expect(await press(key)).toBe(true);
+    await settle();
+    expect(bodies).toEqual([{ status: "done" }]);
+
+    // Toasts teleport to <body>, outside the wrapper.
+    const toast = new DOMWrapper(wrapper.element.ownerDocument.body).find("[data-slot=toast]");
+    expect(toast.text()).toContain("Marked done");
+    await toast
+      .findAll("button")
+      .find((button) => button.text() === "Undo")
+      ?.trigger("click");
+    await settle();
+    expect(bodies).toEqual([{ status: "done" }, { status: "seen" }]);
+  });
+
+  it("offers Done as the one status action, and Not done on a done link", async () => {
+    const bodies: Array<unknown> = [];
+    let status = "seen";
+    const { wrapper, press } = await mountAt("/links/v", {
+      ...recording(bodies),
+      "GET /links/:id": () => ApiTesting.json({ ...video, status }),
       "PATCH /links/:id": (request) =>
         Fixtures.body(request).pipe(
           Effect.map((body) => {
             bodies.push(body);
-            return ApiTesting.json(Fixtures.link("a", { status }));
+            status = (body as { status: string }).status;
+            return ApiTesting.json({ ...video, status });
           }),
         ),
     });
-
-    expect(wrapper.find(`[data-action=${status}]`).attributes("aria-keyshortcuts")).toBe(
-      key.toUpperCase(),
-    );
-    expect(await press(key)).toBe(true);
-    expect(bodies).toEqual([{ status }]);
-  });
-
-  it("offers only the status changes that apply", async () => {
-    const { wrapper } = await mountAt("/links/v", routes);
-
     const actions = wrapper.findAll("[data-slot=action-bar] [data-action]");
-    expect(actions.map((action) => action.attributes("data-action"))).toEqual(["done", "archived"]);
+    expect(actions.map((action) => action.attributes("data-action"))).toEqual(["done"]);
+
+    await press("e");
+    await settle();
+    const done = wrapper.find("[data-slot=action-bar] [data-action=done]");
+    expect(done.text()).toContain("Not done");
+    // Done again brings it back as seen, with no toast for it.
+    await press("e");
+    await settle();
+    expect(bodies).toEqual([{ status: "done" }, { status: "seen" }]);
+    expect(wrapper.find("[data-slot=action-bar] [data-action=done]").text()).toContain("Done");
   });
 
   it("links back to the Inbox when opened directly", async () => {

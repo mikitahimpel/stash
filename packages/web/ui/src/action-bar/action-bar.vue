@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue";
 import { cn } from "../cn";
 
-// The actions of one item on its own page (a link: Mark seen, Mark done, Archive). From `sm` up it
+// The actions of one item on its own page (a link: Done). From `sm` up it
 // is a row of buttons where it stands. On phones it is a bar fixed to the bottom of the screen,
 // right above the nav bar (48px and its hairline), 56px tall, with its buttons sharing the width.
 // `<AppMain>` pads its bottom by the bar's height while it holds one (`styles.css`), so the end of

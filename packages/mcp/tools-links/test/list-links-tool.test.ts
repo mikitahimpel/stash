@@ -34,6 +34,15 @@ describe("list_links", () => {
     }).pipe(Effect.provide(McpClient.layer(Fixtures.seed))),
   );
 
+  it.effect("lists the inbox: every link that is not done", () =>
+    Effect.gen(function* () {
+      const client = yield* McpClient.McpClient;
+      yield* client.callTool("set_link_status", { id: Fixtures.article.id, status: "done" });
+      const result = yield* client.callTool("list_links", { view: "inbox" });
+      assert.deepStrictEqual(ids(result), [Fixtures.video.id, Fixtures.bare.id]);
+    }).pipe(Effect.provide(McpClient.layer(Fixtures.seed))),
+  );
+
   it.effect("lists links by tag", () =>
     Effect.gen(function* () {
       const client = yield* McpClient.McpClient;
