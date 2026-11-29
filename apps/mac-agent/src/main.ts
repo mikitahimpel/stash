@@ -1,7 +1,6 @@
 /**
- * The mac-agent process: whenever Safari writes its iCloud Tabs database (watched, debounced), read
- * the iCloud tabs and post the changed snapshots. A slow poll is the fallback for a missed or
- * failed watch.
+ * The mac-agent process: wires the Node layers and runs the sync loop of
+ * `@stash/mac-agent-tab-sync/sync-loop` (watch Safari's iCloud Tabs database, post what changed).
  *
  * Env:
  * - `STASH_API_URL`: base URL of the Stash API.
@@ -10,62 +9,15 @@
  * - `STASH_POLL_INTERVAL`: time between runs without a database write, for example `15 minutes`
  *   (the default).
  * - `STASH_CLOUD_TABS_DB`, `STASH_STATE_FILE`: optional path overrides, see `cloud-tabs-reader.ts`
- *   and `device-map.ts`.
- *
- * A failed run is logged and the loop keeps going; the next run retries.
+ *   (`@stash/mac-agent-cloud-tabs`) and `device-map.ts` (`@stash/mac-agent-tab-sync`).
  */
 import { NodeFileSystem, NodeHttpClient, NodeRuntime } from "@effect/platform-node";
-import { Config, Duration, Effect, Layer, Stream } from "effect";
-import * as CloudTabsReader from "./cloud-tabs-reader.ts";
-import * as CloudTabsWatcher from "./cloud-tabs-watcher.ts";
-import * as DeviceMap from "./device-map.ts";
-import * as PostSnapshots from "./post-snapshots.ts";
-
-/** One run: read every iCloud device and post what changed. Never fails; errors are logged. */
-export const tick = Effect.gen(function* () {
-  const devices = yield* CloudTabsReader.CloudTabsReader.use((reader) => reader.read);
-  const result = yield* PostSnapshots.SnapshotPoster.use((poster) => poster.post(devices));
-  yield* Effect.logInfo("Posted iCloud tabs").pipe(
-    Effect.annotateLogs({
-      devices: devices.length,
-      registered: result.registered.length,
-      posted: result.posted.length,
-      skipped: result.skipped.length,
-    }),
-  );
-  return result;
-}).pipe(
-  Effect.tapCause((cause) => Effect.logError("Posting iCloud tabs failed", cause)),
-  Effect.option,
-);
-
-/** How long the database must be quiet after a write before the agent reads it. */
-export const defaultDebounce: Duration.Input = "2 seconds";
-
-/**
- * Runs {@link tick} now, then after every burst of `changes` (once they pause for `debounce`) and
- * once per `interval`, forever, one run at a time.
- */
-export const loop = (
-  interval: Duration.Input,
-  changes: Stream.Stream<void> = Stream.empty,
-  debounce: Duration.Input = defaultDebounce,
-) =>
-  Stream.mergeAll(
-    [
-      Stream.make(undefined),
-      Stream.tick(interval).pipe(Stream.drop(1)),
-      changes.pipe(Stream.debounce(debounce)),
-    ],
-    { concurrency: "unbounded" },
-  ).pipe(
-    Stream.runForEach(() => tick),
-    Effect.andThen(Effect.never),
-  );
-
-/** {@link loop} on the database's own changes. */
-export const watchLoop = (interval: Duration.Input) =>
-  CloudTabsWatcher.CloudTabsWatcher.use((watcher) => loop(interval, watcher.changes));
+import { Config, Duration, Effect, Layer } from "effect";
+import * as CloudTabsReader from "@stash/mac-agent-cloud-tabs/cloud-tabs-reader";
+import * as CloudTabsWatcher from "@stash/mac-agent-cloud-tabs/cloud-tabs-watcher";
+import * as DeviceMap from "@stash/mac-agent-tab-sync/device-map";
+import * as PostSnapshots from "@stash/mac-agent-tab-sync/post-snapshots";
+import * as SyncLoop from "@stash/mac-agent-tab-sync/sync-loop";
 
 const ApiConfig = Config.all({
   baseUrl: Config.String("STASH_API_URL"),
@@ -90,7 +42,7 @@ const program = Effect.gen(function* () {
   yield* Effect.logInfo("mac-agent started").pipe(
     Effect.annotateLogs({ interval: Duration.format(interval) }),
   );
-  return yield* watchLoop(interval);
+  return yield* SyncLoop.watchLoop(interval);
 });
 
 if (import.meta.main) {

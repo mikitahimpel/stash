@@ -240,7 +240,7 @@
       }
     },
     {
-      "files": ["apps/mac-agent/**"],
+      "files": ["packages/mac-agent/**", "apps/mac-agent/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -252,10 +252,12 @@
                   "@stash/*/**",
                   "!@stash/contracts-*",
                   "!@stash/contracts-*/**",
+                  "!@stash/mac-agent-*",
+                  "!@stash/mac-agent-*/**",
                   "!@stash/config-*",
                   "!@stash/config-*/**"
                 ],
-                "message": "mac-agent may only import @stash/contracts-* and @stash/config-* (see Context isolation rules in docs/architecture.md)."
+                "message": "mac-agent may only import @stash/{contracts,mac-agent}-* and @stash/config-* (see Context isolation rules in docs/architecture.md)."
               }
             ]
           }

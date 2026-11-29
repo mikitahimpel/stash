@@ -88,6 +88,8 @@ describe("context boundaries", () => {
     ["packages/mcp/tools-links/src/a.ts", "@stash/backend-links", "@stash/mcp-platform"],
     ["packages/extension/capture/src/a.ts", "@stash/web-ui", "@stash/ext-platform"],
     ["apps/mac-agent/src/a.ts", "@stash/backend-links", "@stash/contracts-api"],
+    ["apps/mac-agent/src/a.ts", "@stash/ext-tab-sync", "@stash/mac-agent-tab-sync"],
+    ["packages/mac-agent/tab-sync/src/a.ts", "@stash/migrate-x", "@stash/mac-agent-cloud-tabs"],
     ["apps/migrate/src/a.ts", "@stash/ext-capture", "@stash/contracts-domain"],
     ["apps/migrate/src/a.ts", "@stash/backend-links", "@stash/migrate-zen"],
     ["packages/migrate/zen/src/a.ts", "@stash/web-ui", "@stash/migrate-craft"],

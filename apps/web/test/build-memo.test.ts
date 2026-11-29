@@ -63,6 +63,7 @@ describe("build memo for deploy", () => {
     }
     expect(files.some((file) => file.startsWith("../../packages/extension/"))).toBe(true);
     expect(files.some((file) => file.startsWith("../../packages/contracts/"))).toBe(true);
+    expect(files.some((file) => file.startsWith("../../packages/mac-agent/"))).toBe(true);
   });
 });
 

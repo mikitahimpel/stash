@@ -22,6 +22,7 @@ packages/
   web/                web features and UI kit                                           → packages/web/CLAUDE.md
   extension/          extension features                                                → packages/extension/CLAUDE.md
   migrate/            import parsers (Zen, Craft) and the batch importer                → packages/migrate/CLAUDE.md
+  mac-agent/          mac-agent features: cloud-tabs (Safari's database), tab-sync      → packages/mac-agent/CLAUDE.md
   config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base)
 docs/                 architecture.md, contributing.md (how to add a package), deploy.md, native.md (plan)
 ```
@@ -74,12 +75,12 @@ two `pnpm turbo run …` at once. Prefer `--filter=...[origin/main]` to a full r
 | `packages/web/*`, `apps/web` | `contracts/*`, `web/*` |
 | `packages/extension/*`, `apps/extension` | `contracts/*`, `extension/*` |
 | `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
-| `apps/mac-agent` | `contracts/*` |
+| `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
 | `packages/config/*` | — (consumed by all, as dev tooling) |
 
 - Package names carry the context prefix: `@stash/contracts-*`, `@stash/backend-*`, `@stash/mcp-*`,
-  `@stash/web-*`, `@stash/ext-*` (extension), `@stash/migrate-*`, `@stash/config-*`. oxlint's
-  `no-restricted-imports` rejects other contexts' prefixes per directory.
+  `@stash/web-*`, `@stash/ext-*` (extension), `@stash/migrate-*`, `@stash/mac-agent-*`,
+  `@stash/config-*`. oxlint's `no-restricted-imports` rejects other contexts' prefixes per directory.
 - A package imports only what its `package.json` declares. Never reach into another package with a
   relative path (`../../other-package/src/...`). Import it by name through its `exports`.
 - **Contracts first.** A feature that crosses contexts starts with a change in `packages/contracts`
@@ -125,8 +126,8 @@ Only a context's `platform` package (`packages/<context>/platform`) may touch ru
 `window`, `document`, `localStorage`, `sessionStorage`, `indexedDB`, `navigator`, `fetch`,
 `chrome`, `browser`. oxlint's `no-restricted-globals` bans them everywhere else (`.vue` templates
 are exempt). Feature code depends on Effect services from `platform`. Apps provide the live layers,
-and tests provide in-memory layers (each platform package exports them as `./testing`). Code in
-`apps/mac-agent` and `apps/migrate` has no platform package, so it keeps Node APIs at its edges
+and tests provide in-memory layers (each platform package exports them as `./testing`). The
+mac-agent and migrate contexts have no platform package, so they keep Node APIs at their edges
 behind services.
 
 ## Effect v4

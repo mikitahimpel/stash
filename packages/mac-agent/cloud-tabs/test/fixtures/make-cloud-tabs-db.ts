@@ -3,7 +3,7 @@
  * (including columns the reader ignores). Never copy a real CloudTabs.db into the repo.
  *
  * Tests call `makeCloudTabsDb`. To inspect the fixture by hand:
- * `pnpm --filter @stash/mac-agent fixture:cloud-tabs <out.db>`
+ * `pnpm --filter @stash/mac-agent-cloud-tabs fixture:cloud-tabs <out.db>`
  */
 import { DatabaseSync } from "node:sqlite";
 
