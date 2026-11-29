@@ -61,7 +61,7 @@ const walks: ReadonlyArray<{
     run: async (page, api) => {
       // The old address, which docs and the extension still link to, lands on the section.
       await page.goto(`${baseUrl}/connect?guide=iphone`);
-      await page.waitForURL(`${baseUrl}/settings?guide=iphone#connections`);
+      await page.waitForURL(`${baseUrl}/settings/devices?guide=iphone`);
       await page.locator("[data-guide=iphone] [data-action=create]").click();
       await page.locator("[data-test=waiting]").waitFor();
       const device = lastDevice(api);
@@ -76,7 +76,7 @@ const walks: ReadonlyArray<{
     name: "Zen guide, unsigned build",
     signed: false,
     run: async (page) => {
-      await page.goto(`${baseUrl}/settings?guide=extension`);
+      await page.goto(`${baseUrl}/settings/devices?guide=extension`);
       await page.locator("[data-guide=extension][data-signed=false]").waitFor();
       const href = await page.locator("[data-action=download]").getAttribute("href");
       check(href === `${baseUrl}/downloads/stash-extension.xpi`, `download is ${href}`);
@@ -88,7 +88,7 @@ const walks: ReadonlyArray<{
     name: "Zen guide, signed build",
     signed: true,
     run: async (page) => {
-      await page.goto(`${baseUrl}/settings?guide=extension`);
+      await page.goto(`${baseUrl}/settings/devices?guide=extension`);
       await page.locator("[data-guide=extension][data-signed=true]").waitFor();
       const install = (await page.locator("[data-test=install]").textContent()) ?? "";
       check(install.includes("choose Add"), "no install steps for a signed file");
@@ -112,7 +112,7 @@ const walks: ReadonlyArray<{
   {
     name: "Mac guide",
     run: async (page, api) => {
-      await page.goto(`${baseUrl}/settings?guide=mac`);
+      await page.goto(`${baseUrl}/settings/devices?guide=mac`);
       await page.locator("[data-guide=mac] [data-action=create]").click();
       await page.locator("[data-test=waiting]").waitFor();
       const device = lastDevice(api);
@@ -127,7 +127,7 @@ const walks: ReadonlyArray<{
   {
     name: "Claude guide",
     run: async (page, api) => {
-      await page.goto(`${baseUrl}/settings?guide=claude`);
+      await page.goto(`${baseUrl}/settings/devices?guide=claude`);
       await page.locator("[data-guide=claude] [data-test=waiting]").waitFor();
       const url = await value(page, "Connector URL");
       check(url === "https://mcp.example.com/mcp", `connector URL is ${url}`);

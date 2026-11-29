@@ -71,7 +71,7 @@ const files = roots.flatMap(vueFiles);
 
 describe("feature classes", () => {
   it("finds the feature templates", () => {
-    expect(files.some((file) => file.endsWith("settings-page.vue"))).toBe(true);
+    expect(files.some((file) => file.endsWith("settings-layout.vue"))).toBe(true);
     expect(files.some((file) => file.endsWith("app-header.vue"))).toBe(true);
   });
 

@@ -108,7 +108,10 @@
     "./color-swatch": "./src/color-swatch/color-swatch.vue",
     "./step-list": "./src/step-list/step-list.vue",
     "./step": "./src/step-list/step.vue",
-    "./disclosure": "./src/disclosure/disclosure.vue"
+    "./disclosure": "./src/disclosure/disclosure.vue",
+    "./section-nav": "./src/section-nav/section-nav.vue",
+    "./section-nav-item": "./src/section-nav/section-nav-item.vue",
+    "./section-layout": "./src/section-nav/section-layout.vue"
   },
   "scripts": {
     "lint": "oxlint .",

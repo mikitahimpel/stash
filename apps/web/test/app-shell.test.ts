@@ -77,6 +77,10 @@ describe("app router", () => {
     ["/links/link-1", "link-details"],
     ["/open-now", "open-tabs"],
     ["/settings", "settings"],
+    ["/settings/account", "settings-account"],
+    ["/settings/devices", "settings-devices"],
+    ["/settings/members", "settings-members"],
+    ["/settings/developer", "settings-developer"],
     ["/connect/extension", "connect-extension"],
   ])("resolves %s to the %s feature route", (path, name) => {
     const router = AppRouter.make(
@@ -100,8 +104,11 @@ describe("app router", () => {
   it.each([
     ["/search", "/links"],
     ["/search?q=rust", "/links?q=rust"],
-    ["/connect", "/settings#connections"],
-    ["/connect?guide=mac", "/settings?guide=mac#connections"],
+    ["/connect", "/settings/devices"],
+    ["/connect?guide=mac", "/settings/devices?guide=mac"],
+    ["/settings?guide=mac", "/settings/devices?guide=mac"],
+    ["/settings#connections", "/settings/devices"],
+    ["/settings#security", "/settings/account"],
   ])("takes the old address %s to %s", async (from, to) => {
     const { router } = await mountApp(from);
     expect(router.currentRoute.value.fullPath).toBe(to);
@@ -291,8 +298,8 @@ describe("cached pages", () => {
     const rows = () => wrapper.findAll("[data-slot=open-tab-title]").map((row) => row.text());
     await vi.waitFor(() => expect(rows()).toEqual(["Example a"]), { timeout: 10_000 });
 
-    // A → B: Settings (loaded once, so its chunk is in place before the clock is faked).
-    await router.push("/settings");
+    // A → B: Settings → Devices (loaded once, so its chunk is in place before the clock is faked).
+    await router.push("/settings/devices");
     await vi.waitFor(() => expect(wrapper.find("main h1").text()).toBe("Settings"), {
       timeout: 10_000,
     });
@@ -421,7 +428,7 @@ describe("app shell", () => {
   it("mounts with the nav and the current page", async () => {
     const { wrapper } = await mountApp();
     const labels = wrapper.findAll("nav").map((nav) => nav.findAll("a").map(accessibleName));
-    expect(labels).toEqual([["Inbox", "Open now", "Settings"]]);
+    expect(labels).toEqual([["Inbox", "Open now"]]);
     expect(wrapper.find("main h1").text()).toBe("Inbox");
   });
 
@@ -430,14 +437,19 @@ describe("app shell", () => {
     ["/links/link-1", "Inbox"],
     ["/open-now", "Open now"],
     ["/links?q=rust", "Inbox"],
-    ["/settings", "Settings"],
-    ["/connect?guide=iphone", "Settings"],
-    [`/connect/extension?code=${"c".repeat(43)}`, "Settings"],
   ])("marks the section of %s as the current page", async (path, label) => {
     const { wrapper } = await mountApp(path);
     const current = wrapper.findAll("nav[aria-label=Main] a[aria-current=page]");
     expect(current.map(accessibleName)).toEqual([label]);
   });
+
+  it.each(["/settings/devices", `/connect/extension?code=${"c".repeat(43)}`])(
+    "marks no tab on %s, which opens from the account menu",
+    async (path) => {
+      const { wrapper } = await mountApp(path);
+      expect(wrapper.findAll("nav[aria-label=Main] a[aria-current=page]")).toHaveLength(0);
+    },
+  );
 
   it("keeps the sync status in the account menu, and marks the button when offline", async () => {
     const { wrapper, network } = await mountApp();
@@ -456,26 +468,43 @@ describe("app shell", () => {
   });
 
   it("navigates when a nav link is clicked", async () => {
-    const { wrapper, router } = await mountApp();
-    const settings = wrapper.findAll("nav a").find((a) => accessibleName(a) === "Settings");
-    await settings?.trigger("click");
+    const { wrapper, router } = await mountApp("/settings");
+    const openNow = wrapper.findAll("nav a").find((a) => accessibleName(a) === "Open now");
+    await openNow?.trigger("click");
     // The page is lazy-loaded, and its first import can take longer than a flush.
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/settings"), {
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/open-now"), {
       timeout: 10_000,
     });
     await flushPromises();
-    expect(wrapper.find("main h1").text()).toBe("Settings");
+    expect(wrapper.find("main h1").text()).toBe("Open now");
   });
 
-  it("opens the guide of /connect?guide=… in the first section of Settings", async () => {
+  it("opens Settings from the account menu", async () => {
+    const { wrapper, router } = await mountApp("/links");
+    await openAccountMenu(wrapper);
+    await body(wrapper).find("[data-test=open-settings]").trigger("click");
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/settings"), {
+      timeout: 10_000,
+    });
+    await vi.waitFor(() => expect(wrapper.find("main h1").text()).toBe("Settings"), {
+      timeout: 10_000,
+    });
+    const sections = wrapper.findAll("nav[aria-label='Settings sections'] a").map(accessibleName);
+    expect(sections.slice(0, 2)).toEqual(["Account", "Devices & connections"]);
+  });
+
+  it("opens the guide of /connect?guide=… in Settings → Devices & connections", async () => {
     const { wrapper, router } = await mountApp("/connect?guide=claude");
     await vi.waitFor(() => expect(wrapper.find("main h1").text()).toBe("Settings"), {
       timeout: 10_000,
     });
-    const sections = wrapper.findAll("main section").map((el) => el.attributes("aria-label"));
-    expect(sections).toEqual(["Devices & connections", "API tokens", "Appearance"]);
-    expect(wrapper.find("section#connections").exists()).toBe(true);
+    await vi.waitFor(() => expect(wrapper.find("section#connections").exists()).toBe(true), {
+      timeout: 10_000,
+    });
+    expect(router.currentRoute.value.name).toBe("settings-devices");
     expect(router.currentRoute.value.query).toEqual({ guide: "claude" });
+    // The theme is in the account menu, not in Settings.
+    expect(wrapper.find("main [aria-label=Theme]").exists()).toBe(false);
   });
 });
 
@@ -631,11 +660,11 @@ describe("header controls", () => {
     }
   });
 
-  it("has the wordmark, three tabs, the search field and one account menu", async () => {
+  it("has the wordmark, two tabs, the search field and one account menu", async () => {
     const { wrapper } = await mountApp("/links");
     const header = wrapper.find("header");
     const names = header.findAll("button, a").map(accessibleName);
-    expect(names).toEqual(["stash", "Inbox", "Open now", "Settings", "Account"]);
+    expect(names).toEqual(["stash", "Inbox", "Open now", "Account"]);
     // Search is the field itself, with its shortcuts, not a tab.
     expect(header.findAll("input")).toHaveLength(1);
     expect(header.find("input[type=search]").attributes("aria-keyshortcuts")).toBe(
@@ -648,13 +677,47 @@ describe("header controls", () => {
     expect(order).toEqual(["NAV", "FORM", "BUTTON"]);
   });
 
-  it("holds the theme switch, the sync status and Sign out in the account menu", async () => {
+  it("holds Settings, the theme switch, the sync status and Sign out in the account menu", async () => {
     const { wrapper } = await mountApp("/links");
     await openAccountMenu(wrapper);
     const menu = body(wrapper).find("[role=menu]");
     expect(menu.findAll("[role=menuitemradio]")).toHaveLength(3);
     expect(menu.find("[data-testid=sync-status]").exists()).toBe(true);
-    expect(menu.findAll("[role=menuitem]").map((item) => item.text())).toEqual(["Sign out"]);
+    expect(menu.findAll("[role=menuitem]").map((item) => item.text())).toEqual([
+      "Settings",
+      "Sign out",
+    ]);
+  });
+
+  it("names who is signed in at the top of the account menu", async () => {
+    const registry = AppRegistry.make({
+      transport: ApiTesting.layer({
+        "GET /auth/me": () => ApiTesting.json({ kind: "user" }),
+        "GET /members/me": () =>
+          ApiTesting.json({
+            id: "user-1",
+            displayName: "Synthetic person",
+            role: "owner",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            dailyAiQuota: null,
+            ai: {
+              dailyQuota: null,
+              usedToday: 0,
+              waiting: 0,
+              resetsAt: "2026-01-03T00:00:00.000Z",
+            },
+          }),
+      }),
+      theme: theme(),
+    });
+    const router = AppRouter.make(createMemoryHistory(), registry);
+    await router.push("/links");
+    const wrapper = mount(AppLayout, {
+      global: { plugins: [router], provide: { [AtomVue.registryKey]: registry } },
+    });
+    await vi.waitFor(() => expect(wrapper.find("[data-test=account-initial]").text()).toBe("S"));
+    await openAccountMenu(wrapper);
+    expect(body(wrapper).find("[data-test=account-name]").text()).toBe("Synthetic person");
   });
 
   it("shows the initial of the login on the account button", async () => {

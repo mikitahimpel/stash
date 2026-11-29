@@ -62,6 +62,11 @@ export interface Block {
   readonly rightIsBox: boolean;
   /** Centred blocks (empty and error states) are exempt from the edge rules. */
   readonly centered: boolean;
+  /**
+   * The edges it sits on when they are not the content edges: a column of a `SectionLayout`
+   * (the section list, or the section beside it) has its own.
+   */
+  readonly edges?: { readonly left: number; readonly right: number };
 }
 
 export interface Violation {
@@ -140,15 +145,16 @@ const edges = (snapshot: Snapshot): Array<Violation> =>
     .filter((block) => !block.centered)
     .flatMap((block): Array<Violation> => {
       const found: Array<Violation> = [];
-      if (block.left !== null && !near(block.left, snapshot.content.left)) {
+      const content = block.edges ?? snapshot.content;
+      if (block.left !== null && !near(block.left, content.left)) {
         found.push({
           rule: "left edge",
           element: block.label,
-          detail: `starts at x+${px(block.left - snapshot.content.left)} from the content edge`,
+          detail: `starts at x+${px(block.left - content.left)} from the content edge`,
         });
       }
       if (block.right !== null) {
-        const inset = snapshot.content.right - block.right;
+        const inset = content.right - block.right;
         if (inset < -tolerance || (block.rightIsBox && inset > tolerance && inset <= nearEdge)) {
           found.push({
             rule: "right edge",

@@ -1,7 +1,7 @@
 // `pnpm --filter @stash/web check:loading` (after a build; CI job `layout-audit` runs it): the
 // loading states of the built app (docs/design.md, "Loading states"). It serves the build with
 // `vite preview`, answers the api from the layout fixtures after `apiDelay` ms, and opens the
-// Inbox, Open now, a link's page and Settings in headless Chromium, at desktop and phone width,
+// Inbox, Open now, a link's page and the sections of Settings in headless Chromium, at desktop and phone width,
 // one page at a time.
 //
 // For each page it fails when
@@ -121,8 +121,41 @@ const views: ReadonlyArray<View> = [
     },
   },
   {
+    name: "settings-account",
+    path: "/settings/account",
+    loaded: "[data-test=profile]",
+    parts: {
+      "page header": [header, header],
+      "profile row": [
+        "[data-test=account] [data-state=loading] [data-skeleton]",
+        "[data-test=profile]",
+      ],
+    },
+  },
+  {
+    name: "settings-members",
+    path: "/settings/members",
+    loaded: "[data-test=member]",
+    parts: {
+      "page header": [header, header],
+      "first row": [
+        "[data-test=members] [data-state=loading] [data-skeleton]",
+        "[data-test=member]",
+      ],
+    },
+  },
+  {
+    name: "settings-developer",
+    path: "/settings/developer",
+    loaded: "[data-test=token]",
+    parts: {
+      "page header": [header, header],
+      "first row": ["[data-test=tokens] [data-state=loading] [data-skeleton]", "[data-test=token]"],
+    },
+  },
+  {
     name: "settings",
-    path: "/settings",
+    path: "/settings/devices",
     loaded: "[data-test=device]",
     parts: {
       "page header": [header, header],
@@ -143,7 +176,7 @@ const views: ReadonlyArray<View> = [
 const emptyViews = [
   { name: "inbox-empty", path: "/links", loaded: "[data-slot=start-saving]" },
   { name: "open-now-empty", path: "/open-now", loaded: "[data-slot=start-saving]" },
-  { name: "settings-empty", path: "/settings", loaded: "[data-test=no-devices]" },
+  { name: "settings-empty", path: "/settings/devices", loaded: "[data-test=no-devices]" },
 ] as const;
 
 const sleep = (millis: number) => new Promise((resolve) => setTimeout(resolve, millis));

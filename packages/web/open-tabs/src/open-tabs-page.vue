@@ -236,7 +236,7 @@ onMounted(() => listen({ enabled: () => !confirming.value, run }));
            line of its own). The onboarding card offers the same action per kind of device. -->
       <template #actions>
         <Button as-child variant="primary" class="max-sm:w-full">
-          <RouterLink :to="{ name: 'settings', hash: '#connections' }">Add device</RouterLink>
+          <RouterLink :to="{ name: 'settings-devices' }">Add device</RouterLink>
         </Button>
       </template>
     </PageHeader>

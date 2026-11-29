@@ -14,8 +14,9 @@ import ConfirmDialog from "../members/confirm-dialog.vue";
 import * as SettingsRows from "../settings-rows.ts";
 import * as SecurityAtoms from "./security-atoms.ts";
 
-// Settings → Security (#178): passkeys, and the Google and GitHub accounts that sign this user in.
-// The section appears with its data (it sits last but one, so nothing below it moves much).
+// Settings → Account → Sign-in methods (#178): passkeys, and the Google and GitHub accounts that
+// sign this user in.
+// The section appears with its data, and nothing comes after it on the page.
 const result = useAtomValue(() => SecurityAtoms.methods);
 const methods = computed(() =>
   AsyncResult.isSuccess(result.value) ? result.value.value : undefined,
@@ -112,11 +113,11 @@ const dialog = computed(() => {
   <section
     v-if="methods"
     id="security"
-    aria-label="Security"
+    aria-label="Sign-in methods"
     class="flex flex-col gap-1"
     data-test="security"
   >
-    <SectionHeader title="Security" :count="total" />
+    <SectionHeader title="Sign-in methods" :count="total" />
     <p v-if="linkError ?? addText ?? githubText" role="alert" class="text-body text-destructive">
       {{ linkError ?? addText ?? githubText }}
     </p>

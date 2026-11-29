@@ -73,7 +73,7 @@ export const removeAccount = ApiAtoms.mutation(["signIn"], (client, id: SignIn.A
 /** Leaves for Google's page to link the account; it comes back to Settings. */
 export const linkGoogle = ApiAtoms.mutation([], (client) =>
   client.signIn
-    .googleLink({ payload: { redirect: "/settings" } })
+    .googleLink({ payload: { redirect: "/settings/account" } })
     .pipe(Effect.tap(({ url }) => Effect.sync(() => PageNavigation.navigateTo(url)))),
 );
 

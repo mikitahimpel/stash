@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Monitor, Moon, Sun } from "@lucide/vue";
+import { Monitor, Moon, Settings, Sun } from "@lucide/vue";
 import AccountMenu from "@stash/web-auth/account-menu";
 import * as Theme from "@stash/web-platform/theme";
 import SearchBox from "@stash/web-search/search-box";
 import AppBar from "@stash/web-ui/app-bar";
 import AppBarSearch from "@stash/web-ui/app-bar-search";
+import DropdownMenuItem from "@stash/web-ui/dropdown-menu-item";
 import DropdownMenuLabel from "@stash/web-ui/dropdown-menu-label";
 import DropdownMenuRadioGroup from "@stash/web-ui/dropdown-menu-radio-group";
 import DropdownMenuRadioItem from "@stash/web-ui/dropdown-menu-radio-item";
@@ -21,17 +22,17 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import * as AppNetwork from "./app-network.ts";
 import * as AppPrefetch from "./app-prefetch.ts";
 import * as AppShortcuts from "./app-shortcuts.ts";
+import * as MembersAtoms from "@stash/web-settings/members-atoms";
 import * as ThemeAtoms from "@stash/web-settings/theme-atoms";
 
 const route = useRoute();
 const router = useRouter();
 
-// Search is not a tab: its field sits in the bar on every page. `under` lists the pages that
-// belong to a section without living under its path (the extension's approve page).
+// Search is not a tab: its field sits in the bar on every page. Settings is not one either: it
+// opens from the account menu.
 const nav = [
-  { name: "links", label: "Inbox", under: [] },
-  { name: "open-tabs", label: "Open now", under: [] },
-  { name: "settings", label: "Settings", under: ["/connect"] },
+  { name: "links", label: "Inbox" },
+  { name: "open-tabs", label: "Open now" },
 ] as const;
 
 // Where a navigation that is still running leads. The tab of that page is marked from the click
@@ -55,11 +56,10 @@ onBeforeUnmount(() => {
 // The section of the current page. Pages below a section (`/links/:id`) keep it marked.
 const current = computed(() => {
   const here = heading.value ?? route.path;
-  return nav.find((item) =>
-    [router.resolve({ name: item.name }).path, ...item.under].some(
-      (path) => here === path || here.startsWith(`${path}/`),
-    ),
-  );
+  return nav.find((item) => {
+    const path = router.resolve({ name: item.name }).path;
+    return here === path || here.startsWith(`${path}/`);
+  });
 });
 
 // The pointer, a finger or the keyboard focus on a tab: its code and first data load before the
@@ -83,6 +83,13 @@ const statusHint = computed(() =>
     ? "Offline: showing what was loaded last"
     : "Online: changes sync as they happen",
 );
+
+// The menu names who is signed in, once the account has loaded.
+const account = useAtomValue(() => MembersAtoms.account);
+const accountName = computed(() =>
+  AsyncResult.isSuccess(account.value) ? account.value.value.displayName : undefined,
+);
+const openSettings = () => router.push({ name: "settings" });
 
 const theme = useAtomValue(() => ThemeAtoms.state);
 const setPreference = useAtomSet(() => ThemeAtoms.setPreference);
@@ -133,7 +140,19 @@ const pickTheme = (value: unknown) => {
 
     <div class="flex shrink-0 items-center">
       <!-- The status lives in the menu; the button only speaks up when the device is offline. -->
-      <AccountMenu :alert="status === 'Offline' ? 'offline' : undefined">
+      <AccountMenu :alert="status === 'Offline' ? 'offline' : undefined" :heading="accountName">
+        <DropdownMenuItem
+          v-bind="{
+            'data-test': 'open-settings',
+            onPointerenter: () => prefetch('settings'),
+            onFocus: () => prefetch('settings'),
+          }"
+          @select="openSettings"
+        >
+          <Settings aria-hidden="true" />
+          Settings
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel>Theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup :model-value="preference" @update:model-value="pickTheme">
           <DropdownMenuRadioItem v-for="option in themes" :key="option.value" :value="option.value">

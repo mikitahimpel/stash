@@ -58,8 +58,7 @@ export const make = (history: RouterHistory, registry: AtomRegistry.AtomRegistry
   const router = createRouter({
     history,
     routes: [...routes],
-    // An anchor (`/settings#connections`, where `/connect` leads) scrolls to its section, clear
-    // of the sticky header; back and forward return to where the page was (from a link's page
+    // An anchor scrolls to its element, clear of the sticky header; back and forward return to where the page was (from a link's page
     // to the place in the Inbox it was opened from). A header tab opens where it was left, as
     // long as it opens at the same address (not with another filter or a search). Another page
     // starts at its top, and a change of the query alone (a filter, a search) leaves the scroll

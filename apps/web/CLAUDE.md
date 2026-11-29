@@ -56,15 +56,17 @@ app shell doesn't use them either.
   site's host, with `STASH_OLD_WEB_URL` the redirect of the old `workers.dev` pages),
   see [docs/deploy.md](../../docs/deploy.md#check-a-deploy).
 - Adding a page means adding a route export in a feature package and mounting it here, in
-  `featureRoutes` of `src/app-router.ts`. Keep the route names (`links`, `open-tabs`,
-  `settings`), because the header nav links to them; `search` and `connect` are the redirects
-  below.
+  `featureRoutes` of `src/app-router.ts`. Keep the route names (`links`, `open-tabs`, because
+  the header nav links to them; `settings`, which the account menu opens, and its sections'
+  `settings-<section>`); `search` and `connect` are the redirects below.
 - Shortcuts: ⌘K / Ctrl+K and `/` focus the search field in the header
   (`AppShortcuts.searchField`, `header input[type=search]`), on any page, without navigating.
   The Inbox keys (↑/↓, ↵, S, D, E) live in `@stash/web-links/inbox-shortcuts`; `src/app-registry.ts`
   gives its `keyboard` atom the same live layer.
 - `/search?q=…` and `/connect[?guide=…]` are redirects (to `/links?q=…` and
-  `/settings?guide=…#connections`), kept for the extension, the docs and old links. The router's
+  `/settings/devices[?guide=…]`), kept for the extension, the docs and old links; so are the
+  addresses of the one-page Settings (`/settings?guide=…`, `#connections`, `#security`,
+  `?signin=`), which `@stash/web-settings/routes` leads to their section. The router's
   `scrollBehavior` scrolls to an anchor, clear of the sticky header.
 
 ## Testing
@@ -76,9 +78,10 @@ Feature behavior is tested in `packages/web/*`.
 
 - `src/main.ts`, `src/app-router.ts`, `src/app-layout.vue` (the kit's `AppFrame` and `AppMain`),
   `src/app-header.vue` (the kit's `AppBar`: the logo,
-  nav as text tabs (Inbox, Open now, Settings), the compact search field (`@stash/web-search/search-box`
+  nav as text tabs (Inbox, Open now), the compact search field (`@stash/web-search/search-box`
   in `AppBarSearch`, the only search entry point; 300px, 480px while focused) and the account menu from
-  `@stash/web-auth/account-menu`, which holds the theme switch and the sync status). On phones the
+  `@stash/web-auth/account-menu`, which holds the name of who is signed in
+  (`@stash/web-settings/members-atoms`), Settings, the theme switch and the sync status). On phones the
   nav is a bottom bar and the search field a full-width line under the header row. See "Layout rules" in
   [docs/design.md](../../docs/design.md).
 - `src/styles.css`: imports the kit's styles and lists every `@stash/web-*` feature package with
@@ -112,7 +115,7 @@ Feature behavior is tested in `packages/web/*`.
   (`../extension/**` walks `node_modules`). `test/build-memo.test.ts` checks it. Add a glob here
   when `build:deploy` starts to read a new place.
 - `scripts/tab-switch.ts` (`pnpm --filter @stash/web check:tab-switch`, after a build; the same
-  CI job): clicks through the header tabs on the built app with an api that answers after 300 ms,
+  CI job): clicks through the header tabs (Inbox, Open now) on the built app with an api that answers after 300 ms,
   and fails when a switch to a visited tab takes over 100 ms from the click to the painted rows,
   shows a skeleton, doesn't ask for the tab's own data again (`/auth/me` doesn't count), or loses
   the tab's scroll position; when a link saved "on another device" between two visits of the Inbox
@@ -150,26 +153,27 @@ Feature behavior is tested in `packages/web/*`.
   (stage `sign-in-walk`), Vite and a fake OpenID provider of its own (`GOOGLE_FAKE_IDP`, RS256
   ID tokens from a key made per run), and walks #178 in headless Chromium against the real api:
   passkey sign-up from an invite and sign-in with a CDP virtual authenticator, Settings →
-  Security, Google sign-up from an invite, sign-in by `sub`, and a refused account. Every server
+  Account (sign-in methods), Google sign-up from an invite, sign-in by `sub`, and a refused account. Every server
   stops at the end.
 - `scripts/connect-walk.ts` (`pnpm --filter @stash/web walk:connect`, after a build; the same CI
-  job runs it after the audit): walks each Connect guide (in Settings; the iPhone one through the old `/connect?guide=` address),
+  job runs it after the audit): walks each Connect guide (in Settings → Devices & connections; the iPhone one through the old `/connect?guide=` address),
   the extension approve page, `/search?q=` and `/save`
   in headless Chromium, one page at a time, against `Fixtures.connectable` (the seeded api plus
   the writes the guides make). Each guide creates its device or token, shows the prefilled values
   and turns to "Connected ✓" once the fixture reports the first save, check-in or use.
 - `test/feature-classes.test.ts`: scans the templates of `apps/web` and the feature packages for
   classes that style controls or rows (see `packages/web/CLAUDE.md`, "Rules").
-- The theme atoms live in `@stash/web-settings/theme-atoms`, shared by the account menu's theme switch and
-  the Settings Appearance section so both drive one `Theme` service. `app-registry.ts` provides its
+- The theme atoms live in `@stash/web-settings/theme-atoms`, which the account menu's theme
+  switch drives (the one place to pick the theme): one `Theme` service. `app-registry.ts` provides its
   layer, and `main.ts` mounts its state, which applies the stored theme as the app starts.
 - `src/ui-gallery-page.vue`: the dev-only `/_ui` page (`devRoutes` in `app-router.ts`, public,
   dropped from the production build) showing every `@stash/web-ui` primitive in every size, side
   by side in a grid, with a theme switch
 - `src/app-network.ts` (the sync status over `@stash/web-platform/network`) and
   `src/app-shortcuts.ts` (⌘K and `/` over `@stash/web-platform/keyboard`)
-- `src/app-prefetch.ts`: the header tabs' `preload` and `prefetch` (from each feature's
-  `./routes`) by route name. `main.ts` loads the tabs' code and, for a signed-in user, their first data once
+- `src/app-prefetch.ts`: the header tabs' and Settings' `preload` and `prefetch` (from each
+  feature's `./routes`) by route name; Settings' runs when the account menu's item has the
+  pointer or the focus. `main.ts` loads the tabs' code and, for a signed-in user, their first data once
   the app is idle (`@stash/web-platform/idle`), and the header loads a tab's first data when the pointer, a finger
   or the focus is on it. `app-router.ts` keeps each tab's scroll position
   (`@stash/web-platform/page-scroll`).

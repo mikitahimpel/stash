@@ -229,7 +229,7 @@ const walkPasskeys = async (context: BrowserContext) => {
   await signedIn(page);
 
   step("passkey: Settings → Security lists it, and keeps the last way in");
-  await page.goto(`${webUrl}/settings#security`);
+  await page.goto(`${webUrl}/settings/account`);
   await page.locator("[data-test=security] [data-test=passkey]").first().waitFor();
   const rows = await page.locator("[data-test=security] [data-test=passkey]").count();
   if (rows !== 1) throw new Error(`expected one passkey in Settings, found ${rows}`);
@@ -247,7 +247,7 @@ const walkGoogle = async (context: BrowserContext) => {
   await page.goto(`${webUrl}/invite/${await newInvite()}`);
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await signedIn(page);
-  await page.goto(`${webUrl}/settings#security`);
+  await page.goto(`${webUrl}/settings/account`);
   await page.locator("[data-test=account]", { hasText: "walker@example.com" }).waitFor();
 
   step("Google: the same account signs in by its sub, with no invite");

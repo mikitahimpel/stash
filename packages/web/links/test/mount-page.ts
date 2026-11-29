@@ -18,7 +18,11 @@ import { routes } from "../src/routes.ts";
  */
 export const mountAt = async (path: string, api: ApiTesting.Routes) => {
   // A stand-in for the page the onboarding card links to.
-  const settings = { path: "/settings", name: "settings", component: { render: () => null } };
+  const settings = {
+    path: "/settings/devices",
+    name: "settings-devices",
+    component: { render: () => null },
+  };
   const router = createRouter({ history: createMemoryHistory(), routes: [...routes, settings] });
   await router.push(path);
   // Built once, so the test presses keys on the same instance the page listens on.

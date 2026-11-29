@@ -14,16 +14,17 @@ import { type Component, computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import * as ConnectAtoms from "./connect-atoms.ts";
 import * as ConnectStatus from "./connect-status.ts";
+import { settingsDevices } from "./routes.ts";
 import ClaudeGuide from "./guides/claude-guide.vue";
 import ExtensionGuide from "./guides/extension-guide.vue";
 import IphoneGuide from "./guides/iphone-guide.vue";
 import MacGuide from "./guides/mac-guide.vue";
 
-// The first section of Settings, "Devices & connections": one row per source (iPhone, Zen, Mac,
-// Claude) with its status and a guide that opens in place. The page puts its list of devices in
-// the default slot, under the sources.
+// Settings → Devices & connections: one row per source (iPhone, Zen, Mac, Claude) with its status
+// and a guide that opens in place. The page puts its list of devices in the default slot, under
+// the sources.
 defineProps<{
-  /** The guide open in place (`/settings?guide=iphone`), if any. */
+  /** The guide open in place (`/settings/devices?guide=iphone`), if any. */
   guide?: ConnectStatus.Source | undefined;
 }>();
 
@@ -52,7 +53,7 @@ const sources: ReadonlyArray<{
 const router = useRouter();
 /** The page the section is on, with `guide` open (or none). */
 const to = (guide?: ConnectStatus.Source) => ({
-  name: "settings",
+  name: settingsDevices,
   query: guide === undefined ? {} : { guide },
 });
 const close = () => router.push(to());

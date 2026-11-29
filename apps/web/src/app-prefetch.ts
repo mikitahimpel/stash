@@ -4,7 +4,10 @@ import * as Idle from "@stash/web-platform/idle";
 import * as Settings from "@stash/web-settings/routes";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
-/** The header tabs, by route name: how to load a tab's code, and its code with its first data. */
+/**
+ * The header tabs and Settings (which opens from the account menu), by route name: how to load
+ * a page's code, and its code with its first data.
+ */
 const tabs: Readonly<
   Record<
     string,
