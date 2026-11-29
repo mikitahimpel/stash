@@ -1,4 +1,4 @@
-import { seed } from "./smoke-seed.ts";
+import * as SmokeSeed from "@stash/backend-testing/smoke-seed";
 import type { WorkerEnv } from "./worker-env.ts";
 
 // Dev-only routes that let the local-dev smoke test reach D1 and the queue directly. They answer
@@ -52,9 +52,10 @@ export const handleSmoke = async (
     return Response.json({ deviceId, tokenId }, { status: 201 });
   }
 
-  // Seeds synthetic devices, links and open tabs for the web screenshots (see smoke-seed.ts).
+  // Seeds synthetic devices, links and open tabs for the web screenshots
+  // (`@stash/backend-testing/smoke-seed`).
   if (request.method === "POST" && url.pathname === "/_smoke/seed") {
-    return Response.json(await seed(env), { status: 201 });
+    return Response.json(await SmokeSeed.seed(env.DB), { status: 201 });
   }
 
   // Seeds a web session for the owner from the session token's SHA-256 hash (never the

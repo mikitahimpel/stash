@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleLoginNotConfigured } from "../src/login-not-configured.ts";
+import { handleLoginNotConfigured } from "../src/sign-in/login-not-configured.ts";
 
 const webOrigin = "https://web.example.com";
 const post = (path: string) => new Request(`https://api.example.com${path}`, { method: "POST" });
