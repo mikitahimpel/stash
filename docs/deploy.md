@@ -326,8 +326,8 @@ That one redirect URI also serves Claude (MCP): on the domain, the MCP sign-in g
 app's own login page on the same host and returns to `/authorize/session`, so Google never
 redirects to an MCP path. Another stage or domain registers
 `https://<domain>/api/auth/google/callback`. Store the client's id and secret in Proton Pass as the
-item `Google` (fields `client_id`, `client_secret`), uncomment the two lines in `.env.example`'s
-copy, and deploy. Until then the Google button stays hidden.
+item `Google` (fields `CLIENT_ID`, `CLIENT_SECRET`, as `.env.example` references them), and
+deploy. Until then the Google button stays hidden.
 
 Passkeys need no setup: their RP id is the host of `WEB_ORIGIN` (`stash.mikitahimpel.com` on
 `prod`), so a passkey made there works only there.
