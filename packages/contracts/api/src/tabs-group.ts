@@ -1,6 +1,7 @@
 import * as Command from "@stash/contracts-domain/command";
 import * as Device from "@stash/contracts-domain/device";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tab from "@stash/contracts-domain/tab";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
@@ -45,6 +46,8 @@ export const ArchiveTab = Schema.Struct({
   deviceId: Device.DeviceId,
   url: Link.Url,
   title: Schema.optionalKey(Link.LinkTitle),
+  /** The tab's space, which the saved link moves to (as `SaveLinkInput.space`). */
+  space: Schema.optionalKey(Space.Space),
 });
 export type ArchiveTab = typeof ArchiveTab.Type;
 

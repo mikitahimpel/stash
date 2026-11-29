@@ -213,6 +213,15 @@ describe("Link", () => {
     expect(Schema.decodeUnknownSync(Link.Link)(link).updatedAt).toBeUndefined();
   });
 
+  it("takes `space`, a space or null, and does without", () => {
+    for (const space of [{ name: "Learning", color: "green" }, null]) {
+      const withIt = { ...link, space };
+      const decoded = Schema.decodeUnknownSync(Link.Link)(withIt);
+      expect(Schema.encodeSync(Link.Link)(decoded)).toEqual(withIt);
+    }
+    expect(Schema.decodeUnknownSync(Link.Link)(link).space).toBeUndefined();
+  });
+
   it("rejects a missing field", () => {
     const { title: _, ...rest } = link;
     expect(() => Schema.decodeUnknownSync(Link.Link)(rest)).toThrow();
@@ -225,6 +234,7 @@ describe("SaveLinkInput", () => {
       { url: "https://example.com/video" },
       { url: "https://example.com/video", title: "A video", tags: ["talks"] },
       { url: "https://example.com/video", deviceId: "device-1" },
+      { url: "https://example.com/video", space: { name: "Learning", color: "green" } },
     ]) {
       const decoded = Schema.decodeUnknownSync(Link.SaveLinkInput)(input);
       expect(Schema.encodeSync(Link.SaveLinkInput)(decoded)).toEqual(input);

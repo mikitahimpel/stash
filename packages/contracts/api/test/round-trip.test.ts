@@ -3,6 +3,7 @@ import * as Command from "@stash/contracts-domain/command";
 import * as Device from "@stash/contracts-domain/device";
 import * as Errors from "@stash/contracts-domain/errors";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tab from "@stash/contracts-domain/tab";
 import * as Tag from "@stash/contracts-domain/tag";
 import * as User from "@stash/contracts-domain/user";
@@ -57,6 +58,7 @@ const makeLink = (
   imageUrl: null,
   author: null,
   enrichedAt: null,
+  space: input.space ?? null,
 });
 
 const store = (link: Link.Link) => {
@@ -94,12 +96,24 @@ const LinksStub = HttpApiBuilder.group(Api.StashApi, "links", (handlers) =>
         items: [...links.values()].filter(
           (link) =>
             (query.status === undefined || link.status === query.status) &&
+            (query.space === undefined ||
+              link.space?.name.toLowerCase() === query.space.toLowerCase()) &&
             (query.seen === undefined || (link.status !== "new") === query.seen) &&
             (query.done === undefined || (link.status === "done") === query.done),
         ),
         nextCursor: null,
       }),
     )
+    .handle("spaces", () => {
+      const byKey = new Map<string, Space.SpaceSummary>();
+      for (const link of links.values()) {
+        if (link.space == null) continue;
+        const key = link.space.name.toLowerCase();
+        const count = byKey.get(key)?.linkCount ?? 0;
+        byKey.set(key, { ...link.space, linkCount: count + 1 });
+      }
+      return Effect.succeed({ spaces: [...byKey.values()] });
+    })
     .handle("get", ({ params }) => find(params.id))
     .handle("update", ({ params, payload }) =>
       Effect.map(find(params.id), (link) => store({ ...link, ...payload })),
@@ -237,6 +251,23 @@ layer(ServerStub)("HttpApiClient round-trip", (it) => {
         assert.isFalse(inbox.items.some((link) => link.id === saved.id));
 
         yield* client.links.remove({ params: { id: saved.id } });
+
+        // A space travels on the save, back on the link, and filters the list.
+        const learning = yield* client.links.save({
+          payload: {
+            url: url("https://example.com/problems/two-sum"),
+            space: { name: "Learning", color: "green" },
+          },
+        });
+        assert.deepStrictEqual(learning.space, { name: "Learning", color: "green" });
+        const inSpace = yield* client.links.list({ query: { space: "learning" } });
+        assert.deepStrictEqual(
+          inSpace.items.map((link) => link.id),
+          [learning.id],
+        );
+        const { spaces } = yield* client.links.spaces();
+        assert.deepStrictEqual(spaces, [{ name: "Learning", color: "green", linkCount: 1 }]);
+        yield* client.links.remove({ params: { id: learning.id } });
         const missing = yield* client.links.get({ params: { id: saved.id } }).pipe(Effect.flip);
         assert.strictEqual(missing._tag, "NotFound");
       }).pipe(Effect.provide(withToken(deviceToken))),

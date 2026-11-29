@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import * as Device from "./device.ts";
 import * as Link from "./link.ts";
+import * as Space from "./space.ts";
 
 /**
  * The window a tab is in, as the device names it: a browser window, or a Zen workspace (space).
@@ -26,6 +27,11 @@ export const OpenTab = Schema.Struct({
   lastActiveAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   /** The window or workspace the tab is in, if the device has windows. */
   window: Schema.optionalKey(TabWindow),
+  /**
+   * The space the user put the tab in (a Zen workspace, a tab group), if any. Unlike `window` it
+   * is a name the user chose, and it stays the same across browser runs.
+   */
+  space: Schema.optionalKey(Space.Space),
   /** The page's icon, an http(s) address (never a `data:` URL), if the device has one. */
   faviconUrl: Schema.optionalKey(Link.Url),
 });
