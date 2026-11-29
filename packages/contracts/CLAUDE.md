@@ -72,7 +72,8 @@ round-trips, and invalid input fails with the expected issue. Test the API defin
 
 ## File naming
 
-- `domain/src/link.ts`, `domain/src/device.ts`, `domain/src/link-errors.ts`
+- `domain/src/link.ts`, `domain/src/device.ts`, `domain/src/space.ts` (a browser space: Zen
+  workspace or tab group), `domain/src/link-errors.ts`
 - `api/src/links-group.ts`, `api/src/search-group.ts`, `api/src/stash-api.ts`
 - `domain/test/link.test.ts`
 - Exports: `"./link": "./src/link.ts"`, consumed as `import * as Link from "@stash/contracts-domain/link"`.

@@ -13,7 +13,7 @@ Features of the Zen / Firefox extension. Keep a later Safari Web Extension port 
 | `popup/` | `@stash/ext-popup` | The toolbar popup's logic: the current page and whether it is saved, save and undo, following enrichment, recent links (a post on X carries its author, words and preview in `popup-link`; the pending ones catch up with `GET /links?ids=…` while the popup is open), the connection, opening Stash and its search |
 | `tab-sync/` | `@stash/ext-tab-sync` | Open-tab snapshots to the API on every tab change (debounced 1.5 s, sent only when the hash changed; window, last active and first seen time per tab; private windows left out), on start and every 5 min as a safety net, a retry alarm after a failure, and when they were last in sync |
 | `device-commands/` | `@stash/ext-device-commands` | Poll and execute remote commands (for example close a tab) |
-| `platform/` | `@stash/ext-platform` | `browser.*` services and the api client |
+| `platform/` | `@stash/ext-platform` | `browser.*` services and the api client; `browser-spaces`: `SpaceOf`, the space of a tab (the Zen workspace, else its Firefox tab group, else none), over a feature-detected `TabGroups` |
 
 The prefix is `ext-`, not `extension-`.
 
@@ -45,6 +45,8 @@ future Safari port, live only here.
 
 ## Rules
 
+- A save and a tab report carry the tab's space from `SpaceOf`. Features never read workspaces
+  or tab groups themselves.
 - Features depend on platform services and never call `browser.*` directly.
 - Background work is driven by alarms through the platform's `alarms` service, not by `setInterval`,
   because event pages get suspended.

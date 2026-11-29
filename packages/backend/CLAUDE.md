@@ -10,7 +10,7 @@ packages implement it.
 
 | Package | Name | Contents |
 |---|---|---|
-| `links/` | `@stash/backend-links` | Save, list and filter, get, patch, delete, batch import, rate limit |
+| `links/` | `@stash/backend-links` | Save, list and filter, get, patch, delete, batch import, rate limit, spaces (a link keeps the browser space of its last save that had one; `GET /spaces` with counts) |
 | `enrichment/` | `@stash/backend-enrichment` | Content fetcher (page text, preview image and author, YouTube oEmbed metadata and transcripts, posts on X from the public syndication endpoint with oEmbed as the fallback and never from x.com's HTML, text to R2), classifier (Claude via `@effect/ai`) with a junk filter, embedder, queue consumer, hourly requeue of pending links and metadata backfill (image and author of links enriched earlier, once per `metadataVersion`) |
 | `search/` | `@stash/backend-search` | FTS5 keyword search and Vectorize semantic search behind one `SearchService` (hybrid) |
 | `tabs/` | `@stash/backend-tabs` | Open-tab snapshots (with window, last active time and icon per tab; a per-device report limit kept on the device row; `tabs.updated` on the live stream after each write), which tabs are saved (by canonical url), devices, remote commands |
