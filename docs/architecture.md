@@ -167,8 +167,8 @@ groups; the workspace path is ready for when it does.
   edited by hand.
 - `GET /links?space=`, `GET /search?space=` filter by it; `GET /spaces` lists the user's spaces
   with their link counts (done links included), the most links first, each named as on its
-  most recently changed link. Open now groups a device's tabs by space when they have one, and
-  names every part of a device that has a space.
+  most recently changed link. Open now groups a device's tabs by space when they have one, else by
+  window: the windows first, then the spaces, each space named.
 
 ## Data model (initial)
 

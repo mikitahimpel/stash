@@ -309,9 +309,9 @@ export interface WindowPart {
   /** `Learning` (a space), `Work` (a named window), `Window 2`; `""` for an unlabeled part. */
   readonly title: string;
   /**
-   * Whether the page draws the part's label. A device with a space names every part. Otherwise
-   * the first window has none: its rows start under the group's header, where the skeleton's rows
-   * are, so nothing moves when the tabs arrive.
+   * Whether the page draws the part's label. A space is always named, and so is every part after
+   * the first. A first window has none: its rows start under the group's header, where the
+   * skeleton's rows are, so nothing moves when the tabs arrive.
    */
   readonly labeled: boolean;
   /** `4 tabs`. */
@@ -350,7 +350,8 @@ const one = (id: string, tabs: ReadonlyArray<TabRow>): ReadonlyArray<WindowPart>
 
 /**
  * A device's tabs by space, else by window: a part per space or window that has tabs left, a space
- * by its name, a window by its name or number.
+ * by its name, a window by its name or number. Windows come first and spaces after them, each in
+ * the device's order, so a first part without a label is a window.
  */
 export const windowParts = (
   group: DeviceGroup,
@@ -367,15 +368,18 @@ export const windowParts = (
     ...window,
     number: window.space ? 0 : ++windowCount,
   }));
-  const hasSpace = known.some((window) => window.space && byWindow.has(window.id));
+  const windowsFirst = [
+    ...known.filter((window) => !window.space),
+    ...known.filter((window) => window.space),
+  ];
   const parts: Array<WindowPart> = [];
-  for (const window of known) {
+  for (const window of windowsFirst) {
     const rows = byWindow.get(window.id);
     if (rows === undefined) continue;
     parts.push({
       id: `${group.device.id}#${window.id}`,
       title: window.name ?? `Window ${window.number}`,
-      labeled: hasSpace || parts.length > 0,
+      labeled: window.space || parts.length > 0,
       count: plural(rows.length, "tab", "tabs"),
       tabs: rows,
     });

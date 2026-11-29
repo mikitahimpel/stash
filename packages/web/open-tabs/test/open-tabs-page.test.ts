@@ -298,7 +298,7 @@ describe("open-tabs-page", () => {
     expect(titles(wrapper)).toHaveLength(4);
   });
 
-  it("walks the rows with ↓ in the order of the drawn parts, each part named", async () => {
+  it("walks the rows with ↓ in the order of the drawn parts, windows first, a space named", async () => {
     // A tab strip x, [Learning: g1, g2], y: Window 1 holds x and y, Learning g1 and g2.
     const inWindow = (path: string) => ({
       ...Fixtures.windowTab(path, { id: "1" }),
@@ -319,7 +319,6 @@ describe("open-tabs-page", () => {
     });
     expect(titles(wrapper)).toEqual(["Example x", "Example y", "Example g1", "Example g2"]);
     expect(wrapper.findAll("[data-slot=compact-row-label]").map((label) => label.text())).toEqual([
-      "Window 12 tabs",
       "Learning2 tabs",
     ]);
     const walked: Array<string | undefined> = [];

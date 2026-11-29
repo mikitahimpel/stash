@@ -325,19 +325,20 @@ describe("spaces", () => {
     expect(
       sections[0]?.windows.map((part) => [part.title, part.tabs.map((tab) => tab.title)]),
     ).toEqual([
-      ["Learning", ["Example a", "Example c"]],
       ["Window 1", ["Example b"]],
+      ["Learning", ["Example a", "Example c"]],
       ["Work", ["Example d"]],
     ]);
   });
 
-  it("names every part of a device with a space, and lists its tabs in the drawn order", () => {
-    expect(sections[0]?.windows.map((part) => part.labeled)).toEqual([true, true, true]);
+  it("puts the windows first, names every space, and lists the tabs in the drawn order", () => {
+    // The first window keeps no label, so its rows sit where the skeleton's rows were.
+    expect(sections[0]?.windows.map((part) => part.labeled)).toEqual([false, true, true]);
     // What the arrow keys walk: part after part, not the browser's order a, b, c, d.
     expect(sections[0]?.tabs.map((tab) => tab.title)).toEqual([
+      "Example b",
       "Example a",
       "Example c",
-      "Example b",
       "Example d",
     ]);
   });
