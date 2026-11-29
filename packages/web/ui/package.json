@@ -80,6 +80,7 @@
     "./group-header": "./src/group-header/group-header.vue",
     "./tag-chip": "./src/tag-chip/tag-chip.vue",
     "./tag-line": "./src/tag-chip/tag-line.vue",
+    "./space-chip": "./src/tag-chip/space-chip.vue",
     "./app-bar": "./src/app-shell/app-bar.vue",
     "./app-bar-search": "./src/app-shell/app-bar-search.vue",
     "./field-popup": "./src/field-popup/field-popup.vue",

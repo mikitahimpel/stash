@@ -1,6 +1,7 @@
 import type * as TabsGroup from "@stash/contracts-api/tabs";
 import type * as Device from "@stash/contracts-domain/device";
 import type * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
 import type * as Tab from "@stash/contracts-domain/tab";
 import * as DateTime from "effect/DateTime";
 
@@ -46,17 +47,39 @@ export interface TabRow {
   readonly age: Age;
   /** `active 5 min ago`, `active now`, or `null` when the device doesn't say. */
   readonly active: string | null;
-  /** The window (or Zen space) the tab is in, `null` when the device has no windows. */
+  /**
+   * The part of the device's group the tab is in (see `partOf`): its space when it has one, else
+   * its window; `null` when the device reports neither.
+   */
   readonly windowId: string | null;
+  /** The space the tab is in (a Zen workspace, a tab group), `null` when none. */
+  readonly space: Space.Space | null;
   /** The link this tab is saved as, `null` when it is not in Stash. */
   readonly saved: SavedMark | null;
 }
 
-/** A window of a device, as the device named it (a Zen space) or `null`. */
+/**
+ * A part of a device's tabs: a space (named by the user, the same across browser runs), or a
+ * window, as the device named it or `null`.
+ */
 export interface WindowInfo {
   readonly id: string;
   readonly name: string | null;
+  /** Whether the part is a space rather than a window. */
+  readonly space: boolean;
 }
+
+/**
+ * The part a tab is grouped in: its space when it has one (one part per space, whatever window
+ * it is in, the name ignoring case), else its window. `null` for a tab reported with neither.
+ */
+export const partOf = (tab: Tab.OpenTab): WindowInfo | null => {
+  if (tab.space !== undefined) {
+    return { id: `space:${tab.space.name.toLowerCase()}`, name: tab.space.name, space: true };
+  }
+  if (tab.window === undefined) return null;
+  return { id: `window:${tab.window.id}`, name: tab.window.name ?? null, space: false };
+};
 
 export interface DeviceGroup {
   readonly device: Device.Device;
@@ -201,9 +224,8 @@ export const noOverlay: SavedOverlay = { index: new Map(), deleted: new Set() };
 const windowsOf = (tabs: ReadonlyArray<Tab.OpenTab>): ReadonlyArray<WindowInfo> => {
   const seen = new Map<string, WindowInfo>();
   for (const tab of tabs) {
-    if (tab.window !== undefined && !seen.has(tab.window.id)) {
-      seen.set(tab.window.id, { id: tab.window.id, name: tab.window.name ?? null });
-    }
+    const part = partOf(tab);
+    if (part !== null && !seen.has(part.id)) seen.set(part.id, part);
   }
   return [...seen.values()];
 };
@@ -254,7 +276,8 @@ export const group = (
                 title: tab.title,
                 age: age(tab.openedAt, options.now),
                 active: active(tab.lastActiveAt, options.now),
-                windowId: tab.window?.id ?? null,
+                windowId: partOf(tab)?.id ?? null,
+                space: tab.space ?? null,
                 saved: savedAs(tab.url),
               })),
     };
@@ -283,7 +306,7 @@ export const staleId = "stale";
 /** The tabs of one window inside a device's group. */
 export interface WindowPart {
   readonly id: string;
-  /** `Work` (a Zen space), `Window 2`; `""` when the group has one part only. */
+  /** `Learning` (a space), `Work` (a named window), `Window 2`; `""` when it is the only part. */
   readonly title: string;
   /** `4 tabs`. */
   readonly count: string;
@@ -318,7 +341,10 @@ const one = (id: string, tabs: ReadonlyArray<TabRow>): ReadonlyArray<WindowPart>
   { id, title: "", count: plural(tabs.length, "tab", "tabs"), tabs },
 ];
 
-/** A device's tabs by window: a part per window that has tabs left, named or numbered. */
+/**
+ * A device's tabs by space, else by window: a part per space or window that has tabs left, a space
+ * by its name, a window by its name or number.
+ */
 export const windowParts = (
   group: DeviceGroup,
   tabs: ReadonlyArray<TabRow>,
@@ -326,7 +352,11 @@ export const windowParts = (
   const byWindow = Map.groupBy(tabs, (tab) => tab.windowId ?? "");
   // One part keeps its window's id, so it is the same part when a second window shows up.
   if (byWindow.size <= 1) return one(`${group.device.id}#${tabs[0]?.windowId ?? ""}`, tabs);
-  const known = group.windows.map((window, index) => ({ ...window, number: index + 1 }));
+  let windowCount = 0;
+  const known = group.windows.map((window) => ({
+    ...window,
+    number: window.space ? 0 : ++windowCount,
+  }));
   const parts: Array<WindowPart> = [];
   for (const window of known) {
     const rows = byWindow.get(window.id);

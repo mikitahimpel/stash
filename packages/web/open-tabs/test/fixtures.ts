@@ -29,7 +29,11 @@ export const device = (id: string, name = `Device ${id}`) => ({
 
 export const deviceTabs = (
   id: string,
-  tabs: ReadonlyArray<ReturnType<typeof tab> | ReturnType<typeof windowTab>> | null,
+  tabs: ReadonlyArray<
+    (ReturnType<typeof tab> | ReturnType<typeof windowTab>) & {
+      readonly space?: { readonly name: string; readonly color?: string };
+    }
+  > | null,
   at = takenAt,
   saved: ReadonlyArray<{ url: string; linkId: string; imageUrl: string | null }> = [],
 ) => ({

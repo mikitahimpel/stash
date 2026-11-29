@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
 import type * as Tag from "@stash/contracts-domain/tag";
 import * as TermHighlight from "@stash/web-search/term-highlight";
 import MatchMark from "@stash/web-ui/match-mark";
 import MediaRow from "@stash/web-ui/media-row";
 import MediaRowTitle from "@stash/web-ui/media-row-title";
 import MediaThumb from "@stash/web-ui/media-thumb";
+import SpaceChip from "@stash/web-ui/space-chip";
 import TagChip from "@stash/web-ui/tag-chip";
 import TagLine from "@stash/web-ui/tag-line";
 import type * as DateTime from "effect/DateTime";
@@ -20,7 +22,8 @@ import * as PostDisplay from "../post-display.ts";
 
 // One link as a media row, the same height for every link: preview · title (without the site's
 // name) · host · channel or author · age · device, then one line of summary (or who published it)
-// and one line of tags. A link still being enriched says `summarizing…` on the summary line, and
+// and one line of tags, led by the link's space (a Zen workspace, a tab group) when it has one. A
+// link still being enriched says `summarizing…` on the summary line, and
 // on phones, which have none, at the end of the meta line. The whole row opens the link's page. As a search result it is the same
 // row, with the query's terms marked in the title and the summary.
 //
@@ -36,6 +39,8 @@ const props = defineProps<{
   now: DateTime.Utc;
   /** Where a tag on the row goes: the list, narrowed to that tag. */
   tagTo: (tag: Tag.TagName) => RouteLocationRaw;
+  /** Where the row's space goes: the list, narrowed to that space. */
+  spaceTo: (space: Space.SpaceName) => RouteLocationRaw;
   /** The query whose terms the title and summary mark, or `""` for none. */
   highlight?: string;
 }>();
@@ -43,6 +48,8 @@ const emit = defineEmits<{ select: []; open: [] }>();
 
 // Opening the link's address from the row marks a new link seen, as its page does.
 const markOpened = AtomVue.useAtomSet(() => LinksAtoms.markOpened);
+
+const stop = (event: Event) => event.stopPropagation();
 
 const post = computed(() => PostDisplay.available(props.link));
 const image = computed(() => LinkDisplay.image(props.link));
@@ -148,15 +155,25 @@ const summary = computed(() =>
       </span>
     </template>
     <template #tags>
-      <TagLine :tags="link.tags" :max="LinkDisplay.maxRowTags">
-        <template #tag="{ tag }">
-          <TagChip as-child>
-            <RouterLink :to="tagTo(tag)" replace data-filter="tag" @click.stop>
-              #{{ tag }}
-            </RouterLink>
-          </TagChip>
-        </template>
-      </TagLine>
+      <div class="flex min-w-0 items-center gap-1">
+        <SpaceChip
+          v-if="link.space != null"
+          :as="RouterLink"
+          :name="link.space.name"
+          :color="link.space.color"
+          v-bind="{ to: spaceTo(link.space.name), replace: true, onClick: stop }"
+          data-filter="space"
+        />
+        <TagLine class="flex-1" :tags="link.tags" :max="LinkDisplay.maxRowTags">
+          <template #tag="{ tag }">
+            <TagChip as-child>
+              <RouterLink :to="tagTo(tag)" replace data-filter="tag" @click.stop>
+                #{{ tag }}
+              </RouterLink>
+            </TagChip>
+          </template>
+        </TagLine>
+      </div>
     </template>
     <template #actions>
       <LinkActions :link="link" shortcuts />

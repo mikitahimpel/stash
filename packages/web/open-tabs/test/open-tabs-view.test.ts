@@ -115,6 +115,7 @@ describe("group", () => {
         age: { label: "open 1 h", stale: false, ms: 3_600_000 },
         active: null,
         windowId: null,
+        space: null,
         saved: null,
       },
       {
@@ -127,6 +128,7 @@ describe("group", () => {
         age: { label: "open 1 h", stale: false, ms: 3_600_000 },
         active: null,
         windowId: null,
+        space: null,
         saved: null,
       },
     ]);
@@ -295,5 +297,44 @@ describe("windows", () => {
 
   it("keeps a device with one window or none as one part, without a title", () => {
     expect(sections[1]?.windows.map((part) => [part.title, part.tabs.length])).toEqual([["", 2]]);
+  });
+});
+
+describe("spaces", () => {
+  const spaceTab = (path: string, window: string, space: { name: string; color?: string }) => ({
+    ...Fixtures.windowTab(path, { id: window }),
+    space,
+  });
+  const all = decode(
+    Fixtures.allTabs(
+      Fixtures.deviceTabs("laptop", [
+        spaceTab("a", "1", { name: "Learning", color: "green" }),
+        Fixtures.windowTab("b", { id: "1" }),
+        // Another window, the same space in another case: one part.
+        spaceTab("c", "2", { name: "learning" }),
+        spaceTab("d", "2", { name: "Work" }),
+      ]),
+    ),
+  );
+  const groups = OpenTabsView.group(all, opts());
+  const sections = OpenTabsView.sections(groups, now);
+
+  it("groups a device's tabs by space when they have one, else by window", () => {
+    expect(
+      sections[0]?.windows.map((part) => [part.title, part.tabs.map((tab) => tab.title)]),
+    ).toEqual([
+      ["Learning", ["Example a", "Example c"]],
+      ["Window 1", ["Example b"]],
+      ["Work", ["Example d"]],
+    ]);
+  });
+
+  it("keeps each tab's space on its row, for saving it there", () => {
+    expect(groups[0]?.tabs.map((tab) => tab.space)).toEqual([
+      { name: "Learning", color: "green" },
+      null,
+      { name: "learning" },
+      { name: "Work" },
+    ]);
   });
 });

@@ -14,6 +14,7 @@ import PostCard from "@stash/web-ui/post-card";
 import PostMedia from "@stash/web-ui/post-media";
 import PostText from "@stash/web-ui/post-text";
 import Skeleton from "@stash/web-ui/skeleton";
+import SpaceChip from "@stash/web-ui/space-chip";
 import TagChip from "@stash/web-ui/tag-chip";
 import Toaster from "@stash/web-ui/toaster";
 import { useDelayedLoading } from "@stash/web-ui/use-delayed-loading";
@@ -315,7 +316,26 @@ const leave = () => (back.history ? router.back() : void router.replace({ name: 
         summarizing…
       </p>
 
-      <div v-if="view.link.tags.length > 0" class="flex flex-wrap items-center gap-2">
+      <div
+        v-if="view.link.tags.length > 0 || view.link.space != null"
+        class="flex flex-wrap items-center gap-2"
+      >
+        <SpaceChip
+          v-if="view.link.space != null"
+          :as="RouterLink"
+          :name="view.link.space.name"
+          :color="view.link.space.color"
+          v-bind="{
+            to: {
+              name: 'links',
+              query: LinksAtoms.toQuery({
+                ...LinksAtoms.defaultFilters,
+                space: view.link.space.name,
+              }),
+            },
+          }"
+          data-filter="space"
+        />
         <TagChip v-for="tag in view.link.tags" :key="tag" as-child>
           <RouterLink
             data-filter="tag"

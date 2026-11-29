@@ -108,6 +108,27 @@ const seeds: ReadonlyArray<Seed> = [
 
 const iso = (time: number) => new Date(time).toISOString();
 
+/** The spaces of the seeded links, in turn: most links have none. */
+const linkSpaces: ReadonlyArray<{ readonly name: string; readonly color?: string } | null> = [
+  null,
+  { name: "Learning", color: "green" },
+  null,
+  { name: "Work" },
+  null,
+];
+
+/** What `GET /spaces` answers for `all`: each space with its count, the most links first. */
+const spacesOf = (all: ReadonlyArray<AnyLink>) => {
+  const byName = new Map<string, { name: string; color?: string; linkCount: number }>();
+  for (const link of all) {
+    const space = "space" in link ? link.space : null;
+    if (space == null) continue;
+    const known = byName.get(space.name);
+    byName.set(space.name, { ...space, linkCount: (known?.linkCount ?? 0) + 1 });
+  }
+  return { spaces: [...byName.values()].sort((a, b) => b.linkCount - a.linkCount) };
+};
+
 const links = (now: number) =>
   seeds.map(([title, path, type, tags, status, age, device], i) => ({
     id: `seed-link-${i + 1}`,
@@ -134,6 +155,8 @@ const links = (now: number) =>
           ? "Mara Lindqvist"
           : null,
     enrichedAt: iso(now - age * day + 60_000),
+    // Some links came from a browser space (a Zen workspace, a tab group), one with a color.
+    space: linkSpaces[i % linkSpaces.length]!,
   }));
 
 /**
@@ -522,6 +545,8 @@ export const tabs = (
       ...(windows
         ? { window: { id: t < 5 ? "1" : "2" }, lastActiveAt: iso(now - (t * 7 + 1) * 60_000) }
         : {}),
+      // The first tabs are in a space (a Zen workspace), which Open now groups them by.
+      ...(windows && t < 3 ? { space: { name: "Learning", color: "green" } } : {}),
     }));
     return {
       device: { ...device, createdAt: iso(now - 40 * day) },
@@ -603,6 +628,9 @@ const saved = (now: number) => ({
   created: true,
 });
 
+const inSpace = (link: AnyLink, name: string) =>
+  "space" in link && link.space?.name.toLowerCase() === name.toLowerCase();
+
 const listLinks = (all: ReadonlyArray<AnyLink>, url: URL) => {
   const q = url.searchParams;
   const items = [...all]
@@ -613,6 +641,7 @@ const listLinks = (all: ReadonlyArray<AnyLink>, url: URL) => {
     .filter((link) => (q.has("status") ? link.status === q.get("status") : true))
     .filter((link) => (q.has("type") ? link.type === q.get("type") : true))
     .filter((link) => (q.has("tag") ? link.tags.includes(q.get("tag")!) : true))
+    .filter((link) => (q.has("space") ? inSpace(link, q.get("space")!) : true))
     .slice(0, Number(q.get("limit") ?? 50));
   return { items, nextCursor: null };
 };
@@ -685,6 +714,7 @@ export const seeded = (now: number, options: { readonly tabs?: TabsScene } = {})
       if (path === "/devices/activity") return activity(now, all);
       if (path === "/connect/info") return info;
       if (path === "/links") return listLinks(all, url);
+      if (path === "/spaces") return spacesOf(all);
       if (path === `/links/${youtubeLinkId}`) return youtube(now);
       if (path.startsWith("/links/")) return all.find((link) => `/links/${link.id}` === path);
       if (path === "/devices")
@@ -707,6 +737,7 @@ export const empty = (now: number): Fixtures => ({
     const path = url.pathname.replace(/^\/api/, "");
     if (path === "/auth/me") return me;
     if (path === "/links") return { items: [], nextCursor: null };
+    if (path === "/spaces") return { spaces: [] };
     if (path === "/devices" || path === "/tokens" || path === "/devices/activity") return [];
     if (path === "/connect/info") return info;
     if (path === "/tabs") return { devices: [] };

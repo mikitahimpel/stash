@@ -454,6 +454,62 @@ describe("inbox page", () => {
     expect(router.currentRoute.value.query).toEqual({});
   });
 
+  it("filters by a space from its menu, and shows each row's space as a chip", async () => {
+    const api = listing({
+      first: Fixtures.page([
+        Fixtures.link("a", { space: { name: "Learning", color: "green" } }),
+        Fixtures.link("b", { space: null }),
+      ]),
+    });
+    const routes: ApiTesting.Routes = {
+      ...api.routes,
+      "GET /spaces": () =>
+        ApiTesting.json({
+          spaces: [
+            { name: "Learning", color: "green", linkCount: 1 },
+            { name: "Work", linkCount: 3 },
+          ],
+        }),
+    };
+    const { wrapper, router } = await mountAt("/links", routes);
+
+    const [first, second] = wrapper.findAll("[data-slot=link-row]");
+    expect(first!.find("[data-slot=space-chip]").text()).toBe("Learning");
+    expect(first!.find("[data-slot=space-dot]").attributes("style")).toContain("--space-green");
+    expect(second!.find("[data-slot=space-chip]").exists()).toBe(false);
+
+    const menu = () => wrapper.findAll("[data-slot=filter-menu]")[1]!;
+    expect(menu().text()).toBe("Space: Any");
+    await menu().trigger("keydown", { key: "Enter" });
+    await settle();
+    const items = body(wrapper).findAll("[role=menuitemradio]");
+    expect(items.map((item) => item.text())).toEqual(["Any", "Learning", "Work"]);
+    await items.find((item) => item.text() === "Work")?.trigger("click");
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ space: "Work" });
+    expect(api.queries.at(-1)).toEqual({ sort: "recent", done: "false", space: "Work" });
+
+    // A space clicked on a row narrows the list to it, in the case the menu has it.
+    await router.replace("/links");
+    await settle();
+    await wrapper.find("[data-filter=space]").trigger("click");
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ space: "Learning" });
+    expect(menu().text()).toBe("Space: Learning");
+  });
+
+  it("has no Space menu for a user without spaces", async () => {
+    const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
+    const routes: ApiTesting.Routes = {
+      ...api.routes,
+      "GET /spaces": () => ApiTesting.json({ spaces: [] }),
+    };
+    const { wrapper } = await mountAt("/links", routes);
+    expect(wrapper.findAll("[data-slot=filter-menu]").map((menu) => menu.text())).toEqual([
+      "Type: Any",
+    ]);
+  });
+
   it("filters by a tag clicked on a row, and clears it from the chip", async () => {
     const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
     const { wrapper, router } = await mountAt("/links?feed=new", api.routes);

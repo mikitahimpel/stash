@@ -1,6 +1,7 @@
 import * as Clipboard from "@effect/platform-browser/Clipboard";
 import type * as LinksGroup from "@stash/contracts-api/links";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tag from "@stash/contracts-domain/tag";
 import * as ApiAtoms from "@stash/web-api-client/api-atoms";
 import { StashApiClient } from "@stash/web-api-client/stash-api-client";
@@ -31,14 +32,23 @@ const legacyFeeds: Readonly<Record<string, Feed>> = {
   all: "inbox",
 };
 
-/** What the list page shows. It lives in the URL query (`?feed=new&tag=go&type=video`). */
+/**
+ * What the list page shows. It lives in the URL query (`?feed=new&tag=go&type=video&space=Work`).
+ * `space` is a space's name; the api matches it ignoring case.
+ */
 export interface Filters {
   readonly feed: Feed;
   readonly tag: Tag.TagName | undefined;
   readonly type: Link.LinkType | undefined;
+  readonly space: Space.SpaceName | undefined;
 }
 
-export const defaultFilters: Filters = { feed: "inbox", tag: undefined, type: undefined };
+export const defaultFilters: Filters = {
+  feed: "inbox",
+  tag: undefined,
+  type: undefined,
+  space: undefined,
+};
 
 /** The shape of vue-router's `route.query`. */
 export type Query = Readonly<Record<string, string | null | ReadonlyArray<string | null>>>;
@@ -61,6 +71,7 @@ export const fromQuery = (query: Query): Filters => ({
     decode(Feed)(first(query.feed)) ?? legacyFeeds[first(query.feed) ?? ""] ?? defaultFilters.feed,
   tag: decode(Tag.TagName)(first(query.tag)),
   type: decode(Link.LinkType)(first(query.type)),
+  space: decode(Space.SpaceName)(first(query.space)),
 });
 
 /** The route query for `filters`. Defaults are left out, so the plain feed is just `/links`. */
@@ -68,6 +79,7 @@ export const toQuery = (filters: Filters): Record<string, string> => ({
   ...(filters.feed === defaultFilters.feed ? {} : { feed: filters.feed }),
   ...(filters.tag === undefined ? {} : { tag: filters.tag }),
   ...(filters.type === undefined ? {} : { type: filters.type }),
+  ...(filters.space === undefined ? {} : { space: filters.space }),
 });
 
 /** The `GET /links` query for one page of `filters`. */
@@ -76,6 +88,7 @@ export const listQuery = (filters: Filters, cursor?: string): LinksGroup.ListLin
   ...(filters.feed === "inbox" ? { done: false } : { status: filters.feed }),
   ...(filters.tag === undefined ? {} : { tag: filters.tag }),
   ...(filters.type === undefined ? {} : { type: filters.type }),
+  ...(filters.space === undefined ? {} : { space: filters.space }),
   ...(cursor === undefined ? {} : { cursor }),
 });
 
@@ -93,7 +106,12 @@ export const shows = (filters: Filters, link: Link.Link): boolean =>
 export const lists = (filters: Filters, link: Link.Link): boolean =>
   shows(filters, link) &&
   (filters.tag === undefined || link.tags.includes(filters.tag)) &&
-  (filters.type === undefined || link.type === filters.type);
+  (filters.type === undefined || link.type === filters.type) &&
+  (filters.space === undefined || inSpace(link, filters.space));
+
+/** Whether `link` is in the space named `name`: the same name, ignoring case. */
+export const inSpace = (link: Link.Link, name: string): boolean =>
+  link.space?.name.toLowerCase() === name.trim().toLowerCase();
 
 // Families memoize by argument, and objects compare by reference, so the feed is keyed by the
 // serialized filters.
@@ -112,7 +130,17 @@ const feedByKey = Atom.family((key: string) => {
  * saved elsewhere meanwhile (another device, the extension, MCP) appears at its place by itself.
  */
 export const feed = (filters: Filters) =>
-  feedByKey(JSON.stringify({ feed: filters.feed, tag: filters.tag, type: filters.type }));
+  feedByKey(
+    JSON.stringify({
+      feed: filters.feed,
+      tag: filters.tag,
+      type: filters.type,
+      space: filters.space,
+    }),
+  );
+
+/** The user's spaces with how many links each holds, for the Space filter. */
+export const spaces = ApiAtoms.query(["links"], (client) => client.links.spaces());
 
 /** One link, for the details page. */
 export const details = Atom.family((id: Link.LinkId) =>

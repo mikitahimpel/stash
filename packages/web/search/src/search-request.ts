@@ -1,6 +1,7 @@
 import type * as SearchGroup from "@stash/contracts-api/search";
 import * as Device from "@stash/contracts-domain/device";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tag from "@stash/contracts-domain/tag";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -10,7 +11,9 @@ export type Range = "week" | "month" | "year";
 
 /**
  * What a search is made of: the query and mode (with the device and date, they live in the URL,
- * see `search-route.ts`) and the type and tag the Inbox filters by. An empty `type`, `device`, `range` or `tag` means "any". */
+ * see `search-route.ts`) and the type, tag and space the Inbox filters by. An empty `type`,
+ * `device`, `range`, `tag` or `space` means "any".
+ */
 export interface Form {
   readonly q: string;
   readonly mode: SearchGroup.SearchMode;
@@ -20,9 +23,19 @@ export interface Form {
   readonly range: Range | "";
   /** Set by a tag clicked on a row. */
   readonly tag: string;
+  /** A space's name, from the Inbox's Space filter or a space clicked on a row. */
+  readonly space: string;
 }
 
-export const emptyForm: Form = { q: "", mode: "hybrid", type: "", device: "", range: "", tag: "" };
+export const emptyForm: Form = {
+  q: "",
+  mode: "hybrid",
+  type: "",
+  device: "",
+  range: "",
+  tag: "",
+  space: "",
+};
 
 export const modes: ReadonlyArray<{
   readonly value: SearchGroup.SearchMode;
@@ -67,6 +80,7 @@ export const since = (range: Range, now: DateTime.Utc): DateTime.Utc =>
 
 const maxQueryLength = 500;
 const isTagName = Schema.is(Tag.TagName);
+const isSpaceName = Schema.is(Space.SpaceName);
 const isLinkType = Schema.is(Link.LinkType);
 const isDeviceId = Schema.is(Device.DeviceId);
 const isRange = (value: string): value is Range => value in rangeDays;
@@ -75,11 +89,13 @@ const isRange = (value: string): value is Range => value in rangeDays;
 export const filters = (
   form: Form,
   now: DateTime.Utc,
-): Pick<SearchGroup.SearchQuery, "type" | "tag" | "deviceId" | "since"> => {
+): Pick<SearchGroup.SearchQuery, "type" | "tag" | "space" | "deviceId" | "since"> => {
   const tag = form.tag.trim().toLowerCase();
+  const space = form.space.trim();
   return {
     ...(isLinkType(form.type) ? { type: form.type } : {}),
     ...(isTagName(tag) ? { tag } : {}),
+    ...(isSpaceName(space) ? { space } : {}),
     ...(isDeviceId(form.device) ? { deviceId: form.device } : {}),
     ...(isRange(form.range) ? { since: since(form.range, now) } : {}),
   };
