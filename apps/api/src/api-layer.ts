@@ -106,10 +106,10 @@ export const layer: Layer.Layer<never, never, HttpRouter.HttpRouter | Requiremen
   ).pipe(Layer.provide(HttpServer.layerServices));
 
 /**
- * Everything in `layer`, plus the `InternalApi` (`POST /internal/mcp-tokens/session`). Served only on the
- * Worker's `InternalApi` entrypoint, which only a Service Binding can call (`apps/mcp`'s `API`).
- * The public `fetch` (the `*.workers.dev` route and the web Worker's `/api/*` proxy) serves `layer`
- * alone, so the internal routes do not exist there.
+ * Everything in `layer`, plus the `InternalApi` (`POST /internal/mcp-tokens/session`). Served
+ * only on the Worker's `InternalApi` entrypoint, which only a Service Binding can call
+ * (`apps/mcp`'s `API`). The public `fetch` (the `*.workers.dev` route and the web Worker's `/api/*`
+ * proxy) serves `layer` alone, so the internal routes do not exist there.
  */
 export const internalLayer: Layer.Layer<never, never, HttpRouter.HttpRouter | Requirements> =
   Layer.mergeAll(

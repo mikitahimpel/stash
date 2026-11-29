@@ -31,7 +31,8 @@
 //
 // Env: `STASH_WEB_URL` (the deployed web origin), `STASH_D1_DATABASE` (the api's D1 database name,
 // `PROD_NAMES.Database` in `alchemy.run.ts` for stage `prod`), and `CLOUDFLARE_ACCOUNT_ID` /
-// `CLOUDFLARE_API_TOKEN` through `pp run` (see docs/deploy.md). Nothing secret is printed: neither the account id, the token nor the session.
+// `CLOUDFLARE_API_TOKEN` through `pp run` (see docs/deploy.md). Nothing secret is printed: neither
+// the account id, the token nor the session.
 import * as Crypto from "node:crypto";
 import * as Https from "node:https";
 

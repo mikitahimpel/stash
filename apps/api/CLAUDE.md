@@ -32,8 +32,8 @@ and the `fetch` / `queue` / `scheduled` handler arguments. Nothing else here sho
 
 - Keep the entry small: build layers, compose handlers, export the `fetch`, `queue` and `scheduled`
   handlers.
-- Bindings and personal values (the owner's address `OWNER_EMAIL`, domain) come from env and Alchemy config,
-  never from source. Secrets use `pass://` references in `.env` (see root `CLAUDE.md`).
+- Bindings and personal values (the owner's address `OWNER_EMAIL`, domain) come from env and
+  Alchemy config, never from source. Secrets use `pass://` references in `.env` (see root `CLAUDE.md`).
 - `apps/mcp` reaches this Worker through a Service Binding, so every endpoint it uses must be in
   the contracts `HttpApi`.
 - `worker.ts` exports two ways in. The default `fetch` (the `*.workers.dev` route and the web

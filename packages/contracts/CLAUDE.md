@@ -48,10 +48,11 @@ and no implementations. Servers and clients live in their own contexts.
 
 - Domain errors carry no HTTP status. `api/src/error-statuses.ts` (private) annotates them
   (`ValidationError` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409,
-  `RateLimited` 429, `LoginNotAllowed` 403, `UpgradeRequired` 426), and groups attach those annotated schemas to endpoints.
+  `RateLimited` 429, `LoginNotAllowed` 403, `UpgradeRequired` 426), and groups attach those
+  annotated schemas to endpoints.
 - Every endpoint is guarded by `Authorization` from `./security` (bearer API token, then session
-  cookie), except `pairings.claim` (the extension claims its token with a one-time code its user approved) and
-  `invites.check` (whether an invite link still works, asked before signing in), and the open
+  cookie), except `pairings.claim` (the extension claims its token with a one-time code its user
+  approved) and `invites.check` (whether an invite link still works, asked before signing in), and the open
   half of `signIn` (`./sign-in`, #178: `providers`, the passkey sign-in and sign-up ceremonies,
   Google's start and callback). The rest of `signIn` (Settings → Security) also answers
   `Forbidden` to an API token: only a web session may change how its user signs in. `Authorization`

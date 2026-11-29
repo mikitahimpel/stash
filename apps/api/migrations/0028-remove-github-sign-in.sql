@@ -2,8 +2,9 @@
 --
 -- Before anything is changed, this file stops if a member would be left with no way in: one
 -- whose only sign-in is a GitHub account. The insert into `sign_in_guard` then fails its CHECK,
--- which fails the whole file; Alchemy applies a file as one transaction, so nothing is changed
--- and the deploy stops. Link Google or add a passkey for that member, then deploy again.
+-- the file stops at that first write, before anything is deleted, and the deploy stops. At most
+-- an empty `sign_in_guard` table is left behind, which `IF NOT EXISTS` takes up on the next run.
+-- Link Google or add a passkey for that member, then deploy again.
 --
 -- The owner is never stranded: their GitHub login had no row (the deploy's allowlist named it),
 -- and while the owner has neither a Google account nor a passkey, their first Google sign-in with

@@ -7,8 +7,8 @@ Read the root [CLAUDE.md](../../CLAUDE.md) and [packages/mcp/CLAUDE.md](../../pa
 The Cloudflare Worker that serves the remote MCP server, which users add to Claude as a custom
 connector. It implements OAuth 2.1 for connectors with `@cloudflare/workers-oauth-provider`
 (state in KV; the user signs in through the web app, with a passkey or Google, and the api decides
-whose token it mints), registers the tools from `packages/mcp/*`, and calls `apps/api` through a Service Binding. It
-owns no data.
+whose token it mints), registers the tools from `packages/mcp/*`, and calls `apps/api` through a
+Service Binding. It owns no data.
 
 ## May depend on
 

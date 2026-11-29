@@ -83,11 +83,18 @@ data stay.
 - **Before.** Note a D1 Time Travel bookmark of the prod database (`PROD_NAMES.Database`), so the
   data can be restored to the moment before: in the Cloudflare dashboard (D1 → the database →
   Time Travel), or `wrangler d1 time-travel info <database>`.
+- **The owner.** Make sure the owner has a way in that survives: Google linked or a passkey (prod:
+  Google), or `OWNER_EMAIL` set with Google sign-in on (see below).
 - **The guard.** The file first counts the members whose only way in would go away. If there is
-  one, it fails, Alchemy rolls the file back and the deploy stops with nothing changed: add a
+  one, the file stops at that check, its first write, before anything is deleted, and the deploy
+  stops (at most an empty `sign_in_guard` table is left, which the next run takes up). Add a
   passkey or link Google for that member (Settings → Security, signed in as them), then deploy
-  again. The owner is not counted, because `OWNER_EMAIL` lets the owner in again (see below).
+  again. The owner never had a GitHub account of their own (the old allowlist named them), so
+  the guard finds none for them.
 - **Check.** `check:live` as before, then sign in with a passkey and with Google.
+- **After.** Add a passkey for the owner (Settings → Security) if they have only Google: a
+  broken or unset Google client would otherwise lock the owner out, and `OWNER_EMAIL` cannot
+  help an owner who already has an account.
 
 ## The owner's first sign-in
 

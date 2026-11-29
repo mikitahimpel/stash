@@ -786,6 +786,27 @@ describe("the owner of a new deploy", () => {
     ),
   );
 
+  it.live("is not claimed while the owner has a passkey and no Google account", () =>
+    withServer(
+      (send) =>
+        Effect.gen(function* () {
+          const db = yield* D1Database.Database;
+          yield* db.run(
+            D1Database.sql`INSERT INTO passkeys (id, user_id, public_key, name)
+              VALUES ('synthetic-passkey', ${Testing.owner.id}, 'synthetic-key', 'Security key')`,
+          );
+          const response = yield* googleFlow(
+            send,
+            yield* send(get("/auth/google/start")),
+            googleClaims("google-sub-owner", ownerEmail),
+          );
+          expect(locationOf(response)).toBe("/login?signin=google_not_allowed");
+          expect(yield* db.all(D1Database.sql`SELECT user_id FROM user_identities`)).toEqual([]);
+        }),
+      { ownerEmail },
+    ),
+  );
+
   it.live("is not claimed without OWNER_EMAIL", () =>
     withServer((send) =>
       Effect.gen(function* () {

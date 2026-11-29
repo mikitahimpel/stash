@@ -654,7 +654,7 @@ describe("migrations 0011 to 0022: users, and every row to the owner (#177)", ()
     return before;
   };
 
-  // Alchemy applies a file and its bookkeeping row as one transaction.
+  // Each file runs as one transaction here, a stand-in for Alchemy's single batched call per file.
   const apply = (database: DatabaseSync, file: string) => {
     database.exec("BEGIN");
     try {
@@ -1007,15 +1007,9 @@ describe("migration 0028: no GitHub sign-in (#199)", () => {
     return before;
   };
 
+  // No transaction: D1 over HTTP has none, so the file must be safe when it stops halfway.
   const apply = (database: DatabaseSync) => {
-    database.exec("BEGIN");
-    try {
-      database.exec(Fs.readFileSync(`${migrationsDir}${file}`, "utf8"));
-      database.exec("COMMIT");
-    } catch (error) {
-      database.exec("ROLLBACK");
-      throw error;
-    }
+    database.exec(Fs.readFileSync(`${migrationsDir}${file}`, "utf8"));
   };
 
   const all = (database: DatabaseSync, sql: string) => database.prepare(sql).all();
@@ -1041,7 +1035,8 @@ describe("migration 0028: no GitHub sign-in (#199)", () => {
     expect(count(database, "passkeys")).toBe(1);
     expect(() =>
       database.exec(
-        "INSERT INTO sessions (id, user_id, method, expires_at) VALUES ('s9', 'owner', 'github', 'x')",
+        `INSERT INTO sessions (id, user_id, method, expires_at)
+          VALUES ('s9', 'owner', 'github', 'x')`,
       ),
     ).toThrow(/CHECK/);
     expect(() =>
@@ -1050,12 +1045,18 @@ describe("migration 0028: no GitHub sign-in (#199)", () => {
     expect(all(database, "PRAGMA foreign_key_check")).toEqual([]);
   });
 
-  it("stops, changing nothing, while a member could sign in only with GitHub", () => {
+  it("stops before deleting anything while a member could sign in only with GitHub", () => {
     const database = seeded();
     database.exec("DELETE FROM passkeys WHERE user_id = 'u3'");
     expect(() => apply(database)).toThrow(/CHECK/);
     expect(count(database, "user_identities", "provider = 'github'")).toBe(2);
     expect(count(database, "sessions")).toBe(3);
+    // Once the member has another way in, the next run goes through.
+    database.exec(
+      "INSERT INTO passkeys (id, user_id, public_key, name) VALUES ('p9', 'u3', 'k', 'n')",
+    );
+    apply(database);
+    expect(count(database, "user_identities", "provider = 'github'")).toBe(0);
   });
 
   it("lets through an owner with no way in yet: OWNER_EMAIL claims them", () => {

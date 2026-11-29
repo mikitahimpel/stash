@@ -59,7 +59,8 @@ export const make = Effect.gen(function* () {
     find: (id) =>
       D1Database.queryFirst(SessionWithRole)(
         D1Database.statement(
-          `SELECT s.id, s.user_id AS userId, u.role, s.method, s.created_at AS createdAt, s.expires_at AS expiresAt
+          `SELECT s.id, s.user_id AS userId, u.role, s.method,
+              s.created_at AS createdAt, s.expires_at AS expiresAt
             FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
           id,
         ),
