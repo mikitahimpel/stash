@@ -15,6 +15,7 @@
  */
 import * as Alarms from "@stash/ext-platform/browser-alarms";
 import * as Storage from "@stash/ext-platform/browser-storage";
+import * as Spaces from "@stash/ext-platform/browser-spaces";
 import * as Tabs from "@stash/ext-platform/browser-tabs";
 import * as ExtensionConfig from "@stash/ext-platform/extension-config";
 import * as StashApiClient from "@stash/ext-platform/stash-api-client";
@@ -105,7 +106,8 @@ export const sync = Effect.gen(function* () {
       [...openedAt].map(([id, seen]) => [id, seen.url, seen.at]),
     );
   }
-  const openTabs = TabsSnapshot.fromTabs(open, now, openedAt);
+  const spaces = yield* (yield* Spaces.SpaceOf).spaces(open);
+  const openTabs = TabsSnapshot.fromTabs(open, now, openedAt, spaces);
   const hash = TabsSnapshot.hash(openTabs);
   // Stash has these tabs, whether this run sent them or an earlier one did.
   const inStep = storage.set(lastSyncKey, {
@@ -211,5 +213,5 @@ export const layer = (
 ): Layer.Layer<
   never,
   never,
-  Alarms.Alarms | Tabs.Tabs | Storage.Storage | StashApiClient.StashApiClient
+  Alarms.Alarms | Tabs.Tabs | Spaces.SpaceOf | Storage.Storage | StashApiClient.StashApiClient
 > => Layer.effectDiscard(Effect.forkScoped(run(options)));

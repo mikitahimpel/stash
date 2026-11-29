@@ -48,9 +48,11 @@ export const autoDoneTabs = Effect.fn("autoDoneTabs")(function* () {
     const tabs = [...stale.values()];
     const saved = yield* SaveLinksBatch.saveLinks(
       { kind: "device", deviceId: device.id },
-      tabs.map((tab) =>
-        tab.title === null ? { url: tab.url } : { url: tab.url, title: tab.title },
-      ),
+      tabs.map((tab) => ({
+        url: tab.url,
+        ...(tab.title === null ? {} : { title: tab.title }),
+        ...(tab.space === undefined ? {} : { space: tab.space }),
+      })),
     );
     for (const link of saved) {
       // Through the links feature, so an open page sees the link leave its feed (`GET /events`).

@@ -186,6 +186,10 @@ const tabs: Readonly<Record<(typeof devices)[number]["id"], ReadonlyArray<SeedTa
 };
 
 const channels = ["Plain Economics", "Interface Club", "Synthetic Channel"] as const;
+/** The space of every third link (a Zen workspace or tab group), as stored: name, key, color. */
+const spaceColumns = (index: number): [string | null, string | null, string | null] =>
+  index % 3 === 2 ? ["Learning", "learning", "green"] : [null, null, null];
+
 const authors = ["Mara Lindqvist", "Jonas Reiter"] as const;
 
 // Videos have a thumbnail and a channel, two of three other links an og:image, and some an
@@ -250,8 +254,9 @@ export const seed = async (env: WorkerEnv): Promise<{ links: number; tabs: numbe
       db
         .prepare(
           `INSERT INTO links (user_id, id, url, canonical_url, title, status, type, summary, language,
-            source_device_id, created_at, enriched_at, image_url, author, metadata_version, vector_version)
-            VALUES ('owner', ?, ?, ?, ?, ?, ?, ?, 'en', ?, ?, ?, ?, ?, 1, 1)`,
+            source_device_id, created_at, enriched_at, image_url, author, metadata_version,
+            vector_version, space, space_key, space_color)
+            VALUES ('owner', ?, ?, ?, ?, ?, ?, ?, 'en', ?, ?, ?, ?, ?, 1, 1, ?, ?, ?)`,
         )
         .bind(
           id,
@@ -269,6 +274,7 @@ export const seed = async (env: WorkerEnv): Promise<{ links: number; tabs: numbe
           iso(now, ageDays - 0.01),
           previewOf(type, path, index),
           authorOf(type, index),
+          ...spaceColumns(index),
         ),
     );
     for (const tag of linkTags) {

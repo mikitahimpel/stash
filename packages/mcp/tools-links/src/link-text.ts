@@ -10,6 +10,7 @@ const facts = (link: EncodedLink) =>
     `id ${link.id}`,
     link.status,
     link.type,
+    link.space == null ? null : `space ${link.space.name}`,
     link.tags.length === 0 ? null : link.tags.map((tag) => `#${tag}`).join(" "),
   ]
     .filter((fact) => fact !== null)
@@ -72,6 +73,7 @@ export const details = (link: EncodedLink) =>
     link.type === null ? null : `Type: ${link.type}`,
     link.author === null ? null : `By: ${link.author}`,
     link.tags.length === 0 ? null : `Tags: ${link.tags.join(", ")}`,
+    link.space == null ? null : `Space: ${link.space.name}`,
     link.language === null ? null : `Language: ${link.language}`,
     `Saved: ${link.createdAt}`,
     link.imageUrl === null ? null : `Image: ${link.imageUrl}`,

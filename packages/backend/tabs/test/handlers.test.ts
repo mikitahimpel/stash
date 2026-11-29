@@ -193,11 +193,13 @@ describe("tabs and devices handlers", () => {
           deviceId: TabsTestLayer.zenB,
           url: url("https://www.example.com/read-later?utm_source=x"),
           title: "Read later",
+          space: { name: "Learning" },
         },
       });
       expect(archived.link).toMatchObject({
         canonicalUrl: "https://example.com/read-later",
         title: "Read later",
+        space: { name: "Learning" },
         status: "done",
         sourceDeviceId: TabsTestLayer.zenA,
       });

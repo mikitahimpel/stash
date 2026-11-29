@@ -1,5 +1,6 @@
 import * as Search from "@stash/contracts-api/search";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tag from "@stash/contracts-domain/tag";
 import type * as ApiClient from "@stash/mcp-platform/api-client";
 import { Effect, Schema } from "effect";
@@ -24,6 +25,9 @@ export const tool = Tool.make("search_links", {
     type: Schema.optionalKey(Link.LinkType),
     status: Schema.optionalKey(Link.LinkStatusInput.annotate({ description: "new, seen or done" })),
     tag: Schema.optionalKey(Tag.TagName),
+    space: Schema.optionalKey(
+      Space.SpaceName.annotate({ description: "Only links in this space (see list_spaces)" }),
+    ),
     limit: Schema.optionalKey(
       Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 50 }))).annotate({
         description: `Most hits to return (default ${defaultLimit})`,

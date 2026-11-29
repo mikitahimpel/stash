@@ -10,6 +10,7 @@ import * as Storage from "../src/browser-storage.ts";
 import * as Tabs from "../src/browser-tabs.ts";
 import * as Windows from "../src/browser-windows.ts";
 import * as Workspaces from "../src/browser-workspaces.ts";
+import * as Spaces from "../src/browser-spaces.ts";
 import * as ExtensionConfig from "../src/extension-config.ts";
 import * as ExtensionPages from "../src/extension-pages.ts";
 import * as Live from "../src/live.ts";
@@ -52,11 +53,27 @@ const fakeBrowser = () => {
   const calls: Array<{ readonly api: string; readonly args: ReadonlyArray<unknown> }> = [];
   const record = (api: string, ...args: ReadonlyArray<unknown>) => calls.push({ api, args });
   const tabs = [
-    { id: 1, windowId: 1, url: "https://example.com/a", title: "A", active: true, pinned: false },
-    { id: 2, windowId: 1, active: false, pinned: true, hidden: true, lastAccessed: 5 },
+    {
+      id: 1,
+      windowId: 1,
+      url: "https://example.com/a",
+      title: "A",
+      active: true,
+      pinned: false,
+      groupId: -1,
+    },
+    { id: 2, windowId: 1, active: false, pinned: true, hidden: true, lastAccessed: 5, groupId: 4 },
     { id: -1, windowId: 1, active: false, pinned: false },
   ];
+  const groupEvents = { onUpdated: event<[unknown]>(), onRemoved: event<[unknown, unknown]>() };
   const api = {
+    tabGroups: {
+      get: async (id: number) => {
+        if (id !== 4) throw new Error("No group with id");
+        return { id, title: "Learning", color: "pink", collapsed: false, windowId: 1 };
+      },
+      ...groupEvents,
+    },
     tabs: {
       TAB_ID_NONE: -1,
       query: async (info: unknown) => (record("tabs.query", info), tabs),
@@ -168,6 +185,7 @@ describe("live layer", () => {
           hidden: false,
           incognito: false,
           lastAccessed: null,
+          groupId: null,
         },
         {
           id: 2,
@@ -180,7 +198,15 @@ describe("live layer", () => {
           hidden: true,
           incognito: false,
           lastAccessed: 5,
+          groupId: 4,
         },
+      ]);
+      // The tab group is the space; a group that is gone is none.
+      const grouped = yield* tabs.query({ currentWindow: true });
+      const byTab = yield* (yield* Spaces.SpaceOf).spaces(grouped);
+      expect([...byTab]).toEqual([[2, { name: "Learning", color: "pink" }]]);
+      expect(yield* (yield* Spaces.TabGroups).get([4, 99])).toEqual([
+        { id: 4, title: "Learning", color: "pink" },
       ]);
       expect(Option.map(yield* tabs.current, (tab) => tab.id)).toEqual(Option.some(1));
       yield* tabs.remove([1, 2]);
@@ -189,6 +215,7 @@ describe("live layer", () => {
       yield* tabs.open("https://example.com/connect");
       expect(fake.calls.filter((call) => call.api.startsWith("tabs."))).toEqual([
         { api: "tabs.query", args: [{ currentWindow: true, pinned: true }] },
+        { api: "tabs.query", args: [{ currentWindow: true }] },
         { api: "tabs.query", args: [{ currentWindow: true, active: true }] },
         { api: "tabs.remove", args: [[1, 2]] },
         { api: "tabs.create", args: [{ windowId: 1, active: false }] },

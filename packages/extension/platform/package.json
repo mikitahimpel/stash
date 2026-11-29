@@ -9,6 +9,7 @@
     "./browser-alarms": "./src/browser-alarms.ts",
     "./browser-commands": "./src/browser-commands.ts",
     "./browser-error": "./src/browser-error.ts",
+    "./browser-spaces": "./src/browser-spaces.ts",
     "./browser-storage": "./src/browser-storage.ts",
     "./browser-tabs": "./src/browser-tabs.ts",
     "./browser-windows": "./src/browser-windows.ts",

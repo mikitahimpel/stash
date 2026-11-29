@@ -9,6 +9,7 @@ const routes = [
   ["links", "save", "POST", "/links"],
   ["links", "saveBatch", "POST", "/links/batch"],
   ["links", "list", "GET", "/links"],
+  ["links", "spaces", "GET", "/spaces"],
   ["links", "get", "GET", "/links/:id"],
   ["links", "update", "PATCH", "/links/:id"],
   ["links", "remove", "DELETE", "/links/:id"],

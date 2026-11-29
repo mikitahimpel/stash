@@ -104,7 +104,8 @@ export const layer = (
           .handle("list", () => unsupported)
           .handle("get", () => unsupported)
           .handle("update", () => unsupported)
-          .handle("remove", () => unsupported),
+          .handle("remove", () => unsupported)
+          .handle("spaces", () => unsupported),
       );
 
       const app = HttpApiBuilder.layer(LinksApi).pipe(

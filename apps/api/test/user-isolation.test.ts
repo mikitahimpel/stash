@@ -71,10 +71,11 @@ const seed = (w: World) =>
         VALUES (${sessionId}, ${u}, ${u === "owner" ? "example-user" : `${w.mark}-login`},
           '2999-01-01T00:00:00.000Z')`,
       D1Database.sql`INSERT INTO links (id, user_id, url, canonical_url, title, summary, text, type,
-          source_device_id, enriched_at, vector_version)
+          source_device_id, enriched_at, vector_version, space, space_key, space_color)
         VALUES (${w.link}, ${u}, ${w.sharedUrl}, ${w.sharedUrl}, ${`Economics ${w.mark}`},
           ${`A summary about economics, ${w.mark}.`}, ${`Private text ${w.mark} economics`},
-          'article', ${w.device}, '2026-01-01T00:01:00.000Z', 1)`,
+          'article', ${w.device}, '2026-01-01T00:01:00.000Z', 1, ${`Space ${w.mark}`},
+          ${`space ${w.mark}`}, 'green')`,
       D1Database.sql`INSERT OR IGNORE INTO tags (name) VALUES (${`${w.mark}-tag`})`,
       D1Database.sql`INSERT INTO link_tags (link_id, tag_id, user_id)
         SELECT ${w.link}, id, ${u} FROM tags WHERE name = ${`${w.mark}-tag`}`,
@@ -260,7 +261,9 @@ const cases: Record<string, Case> = {
   // links: the victim's link id, and the URL both saved.
   "links.save": {
     kind: "own",
-    input: (victim) => ({ body: { url: victim.sharedUrl, tags: [`${victim.mark}-tag`] } }),
+    input: (victim) => ({
+      body: { url: victim.sharedUrl, tags: [`${victim.mark}-tag`], space: { name: "Elsewhere" } },
+    }),
     // The attacker has that URL already: their own link is answered, never the victim's.
     status: [200, 201],
   },
@@ -273,7 +276,9 @@ const cases: Record<string, Case> = {
   },
   "links.list": {
     kind: "own",
-    input: (victim) => ({ query: { ids: victim.link, limit: "100" } }),
+    input: (victim) => ({
+      query: { ids: victim.link, limit: "100", space: `Space ${victim.mark}` },
+    }),
     status: [200],
   },
   "links.get": { kind: "resource", input: (v) => ({ params: { id: v.link } }), status: 404 },
@@ -282,6 +287,8 @@ const cases: Record<string, Case> = {
     input: (v) => ({ params: { id: v.link }, body: { status: "done", tags: ["taken"] } }),
     status: 404,
   },
+  // The answer lists only the caller's spaces, never the victim's marked one.
+  "links.spaces": { kind: "own", status: [200] },
   "links.remove": { kind: "resource", input: (v) => ({ params: { id: v.link } }), status: 404 },
   "search.search": {
     kind: "own",

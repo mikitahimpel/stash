@@ -80,7 +80,7 @@ describe("keywordSearch", () => {
     }).pipe(Effect.provide(SearchTestLayer.layerRepo)),
   );
 
-  it.effect("applies type, status and tag filters and the limit", () =>
+  it.effect("applies type, status, tag and space filters and the limit", () =>
     Effect.gen(function* () {
       expect(ids(yield* KeywordSearch.keywordSearch("economics", { status: "new" }, 10))).toEqual([
         "link-econ-article",
@@ -94,6 +94,9 @@ describe("keywordSearch", () => {
         ),
       ).toEqual(["link-cooking"]);
       expect(yield* KeywordSearch.keywordSearch("economics", { type: "video" }, 10)).toEqual([]);
+      expect(
+        ids(yield* KeywordSearch.keywordSearch("economics", { space: "learning" }, 10)),
+      ).toEqual(["link-econ-article"]);
       expect(ids(yield* KeywordSearch.keywordSearch("economics", {}, 1))).toEqual([
         "link-econ-article",
       ]);

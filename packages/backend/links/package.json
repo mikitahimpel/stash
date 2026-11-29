@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./links-repo": "./src/links-repo.ts",
+    "./space-columns": "./src/space-columns.ts",
     "./links-handlers": "./src/links-handlers.ts",
     "./events-handlers": "./src/events-handlers.ts",
     "./canonicalize-url": "./src/save/canonicalize-url.ts",

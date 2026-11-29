@@ -2,6 +2,7 @@ import * as LinksGroup from "@stash/contracts-api/links";
 import type * as Link from "@stash/contracts-domain/link";
 import type { BrowserError } from "@stash/ext-platform/browser-error";
 import * as Commands from "@stash/ext-platform/browser-commands";
+import * as Spaces from "@stash/ext-platform/browser-spaces";
 import * as Storage from "@stash/ext-platform/browser-storage";
 import * as Tabs from "@stash/ext-platform/browser-tabs";
 import * as Windows from "@stash/ext-platform/browser-windows";
@@ -72,7 +73,7 @@ export interface Outcome {
 /** The tabs of `target`, split into the ones to save and the ones to skip. */
 export const plan = (
   target: Target,
-): Effect.Effect<Plan, BrowserError, Tabs.Tabs | Workspaces.Workspaces> =>
+): Effect.Effect<Plan, BrowserError, Tabs.Tabs | Workspaces.Workspaces | Spaces.SpaceOf> =>
   Effect.gen(function* () {
     const tabs = yield* Tabs.Tabs;
     const all = yield* Option.match(Option.fromUndefinedOr(target.workspace), {
@@ -84,10 +85,12 @@ export const plan = (
           return inWindow.filter((tab) => ids.has(tab.id));
         }),
     });
+    const spaces = yield* (yield* Spaces.SpaceOf).spaces(all);
     const entries: Array<Entry> = [];
     const skipped: Array<Tabs.Tab> = [];
     for (const tab of all) {
-      const input = tab.pinned ? Option.none() : SaveCurrentTab.toInput(tab);
+      const space = Option.fromUndefinedOr(spaces.get(tab.id));
+      const input = tab.pinned ? Option.none() : SaveCurrentTab.toInput(tab, space);
       if (Option.isSome(input)) entries.push({ tab, input: input.value });
       else skipped.push(tab);
     }
@@ -174,7 +177,7 @@ const storedTarget = Effect.flatMap(Storage.Storage, (storage) =>
 export const pending: Effect.Effect<
   Option.Option<Plan>,
   BrowserError,
-  Storage.Storage | Tabs.Tabs | Workspaces.Workspaces
+  Storage.Storage | Tabs.Tabs | Workspaces.Workspaces | Spaces.SpaceOf
 > = Effect.flatMap(storedTarget, (target) =>
   Option.match(target, {
     onNone: () => Effect.succeedNone,
@@ -189,7 +192,11 @@ export const pending: Effect.Effect<
 export const confirm: Effect.Effect<
   Option.Option<Outcome>,
   BrowserError,
-  Storage.Storage | Tabs.Tabs | Workspaces.Workspaces | StashApiClient.StashApiClient
+  | Storage.Storage
+  | Tabs.Tabs
+  | Workspaces.Workspaces
+  | Spaces.SpaceOf
+  | StashApiClient.StashApiClient
 > = Effect.gen(function* () {
   const current = yield* pending;
   if (Option.isNone(current)) return Option.none();

@@ -20,10 +20,11 @@ export const archiveTab = Effect.fn("archiveTab")(function* (
   input: TabsApi.ArchiveTab,
 ) {
   yield* FindDevice.findDevice(input.deviceId);
-  const { created: _, ...saved } = yield* SaveLink.saveLink(
-    principal,
-    input.title === undefined ? { url: input.url } : { url: input.url, title: input.title },
-  );
+  const { created: _, ...saved } = yield* SaveLink.saveLink(principal, {
+    url: input.url,
+    ...(input.title === undefined ? {} : { title: input.title }),
+    ...(input.space === undefined ? {} : { space: input.space }),
+  });
   // Through the links feature, so an open Inbox sees the link leave (`GET /events`).
   const link =
     saved.status === "new" ? yield* UpdateLink.updateLink(saved.id, { status: "done" }) : saved;

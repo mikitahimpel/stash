@@ -1,3 +1,4 @@
+import type * as Space from "@stash/contracts-domain/space";
 import type * as Tab from "@stash/contracts-domain/tab";
 import * as Link from "@stash/contracts-domain/link";
 import type * as BrowserTabs from "@stash/ext-platform/browser-tabs";
@@ -50,15 +51,18 @@ export const trackOpened = (
  * The open tabs as the API stores them, in tab-strip order. Tabs without an http(s) URL
  * (`about:`, `moz-extension:` and privileged pages whose URL the browser withholds) and tabs in
  * private windows are left out. Hidden tabs stay in: Zen hides the tabs of the workspaces that
- * are not shown, but they are still open. A `data:` icon is not sent.
+ * are not shown, but they are still open. A `data:` icon is not sent. `spaces` is the space of
+ * each tab by tab id (`SpaceOf.spaces`).
  */
 export const fromTabs = (
   tabs: ReadonlyArray<BrowserTabs.Tab>,
   now: DateTime.Utc,
   openedAt: OpenedAt = new Map(),
+  spaces: ReadonlyMap<number, Space.Space> = new Map(),
 ): ReadonlyArray<Tab.OpenTab> =>
   tabs.filter(isReported).map((tab) => {
     const opened = openedAt.get(tab.id)?.at;
+    const space = spaces.get(tab.id);
     return {
       url: tab.url as Link.Url,
       title: tab.title,
@@ -66,6 +70,7 @@ export const fromTabs = (
       lastSeenAt: now,
       ...(tab.lastAccessed === null ? {} : { lastActiveAt: DateTime.makeUnsafe(tab.lastAccessed) }),
       window: { id: String(tab.windowId) },
+      ...(space === undefined ? {} : { space }),
       ...(tab.favIconUrl !== null && isUrl(tab.favIconUrl)
         ? { faviconUrl: tab.favIconUrl as Link.Url }
         : {}),
@@ -76,9 +81,9 @@ const seconds = (at: DateTime.Utc | null | undefined) =>
   at === null || at === undefined ? null : Math.floor(DateTime.toEpochMillis(at) / 1000);
 
 /**
- * What counts as a change: URLs, titles, windows, icons and when each tab was last active (to the
- * second), in order. `lastSeenAt` and `openedAt` are left out, so a snapshot of the same tabs
- * taken later hashes the same.
+ * What counts as a change: URLs, titles, windows, spaces, icons and when each tab was last
+ * active (to the second), in order. `lastSeenAt` and `openedAt` are left out, so a snapshot of
+ * the same tabs taken later hashes the same.
  */
 export const hash = (tabs: ReadonlyArray<Tab.OpenTab>): number =>
   Hash.string(
@@ -87,6 +92,8 @@ export const hash = (tabs: ReadonlyArray<Tab.OpenTab>): number =>
         tab.url,
         tab.title,
         tab.window?.id ?? null,
+        tab.space?.name ?? null,
+        tab.space?.color ?? null,
         tab.faviconUrl ?? null,
         seconds(tab.lastActiveAt),
       ]),

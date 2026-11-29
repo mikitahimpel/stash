@@ -2,6 +2,7 @@
 import * as AtomVue from "@effect/atom-vue";
 import { Inbox } from "@lucide/vue";
 import type * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
 import type * as Tag from "@stash/contracts-domain/tag";
 import SearchBar from "@stash/web-search/search-bar";
 import * as SearchAtoms from "@stash/web-search/search-atoms";
@@ -52,6 +53,7 @@ const form = computed<SearchRequest.Form>(() => ({
   ...search.value,
   type: filters.value.type ?? "",
   tag: filters.value.tag ?? "",
+  space: filters.value.space ?? "",
 }));
 const found = useSearchResults(() => form.value);
 const searching = found.searching;
@@ -61,8 +63,9 @@ const setSearch = (next: SearchRequest.Form) =>
       LinksAtoms.toQuery({
         ...filters.value,
         type: next.type === "" ? undefined : next.type,
-        // The line can only clear the tag.
+        // The line can only clear the tag and the space.
         tag: next.tag === "" ? undefined : filters.value.tag,
+        space: next.space === "" ? undefined : filters.value.space,
       }),
       next,
     ),
@@ -71,6 +74,11 @@ const setSearch = (next: SearchRequest.Form) =>
 const tagTo = (tag: Tag.TagName) => ({
   name: "links",
   query: SearchRoute.withState(LinksAtoms.toQuery({ ...filters.value, tag }), search.value),
+});
+/** The list narrowed to `space`, as `tagTo`. */
+const spaceTo = (space: Space.SpaceName) => ({
+  name: "links",
+  query: SearchRoute.withState(LinksAtoms.toQuery({ ...filters.value, space }), search.value),
 });
 const remember = AtomVue.useAtomSet(() => SearchAtoms.remember);
 /** Opening a result is acting on the search: it goes to the recent searches. */
@@ -158,7 +166,10 @@ const subtitle = computed(() =>
 );
 
 const filtered = computed(
-  () => filters.value.tag !== undefined || filters.value.type !== undefined,
+  () =>
+    filters.value.tag !== undefined ||
+    filters.value.type !== undefined ||
+    filters.value.space !== undefined,
 );
 
 // A new link has no type or tags yet, so a filtered feed won't show it.
@@ -348,7 +359,7 @@ onMounted(() => listen({ run }));
           <button
             type="button"
             data-action="clear-filters"
-            @click="setFilters({ ...filters, tag: undefined, type: undefined })"
+            @click="setFilters({ ...filters, tag: undefined, type: undefined, space: undefined })"
           >
             Clear filters
           </button>
@@ -379,6 +390,7 @@ onMounted(() => listen({ run }));
           :device="deviceName(link)"
           :now="view.now"
           :tag-to="tagTo"
+          :space-to="spaceTo"
           :highlight="found.highlight.value"
           @select="selectedId = link.id"
           @open="opened"
@@ -401,6 +413,7 @@ onMounted(() => listen({ run }));
               :device="deviceName(link)"
               :now="view.now"
               :tag-to="tagTo"
+              :space-to="spaceTo"
               @select="selectedId = link.id"
             />
           </ul>

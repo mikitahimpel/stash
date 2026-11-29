@@ -2,6 +2,7 @@ import * as D1Database from "@stash/backend-platform/d1-database";
 import * as Security from "@stash/contracts-api/security";
 import type * as Device from "@stash/contracts-domain/device";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tag from "@stash/contracts-domain/tag";
 import type * as User from "@stash/contracts-domain/user";
 import * as Context from "effect/Context";
@@ -11,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as SpaceColumns from "./space-columns.ts";
 
 // The `links`, `tags` and `link_tags` tables. Lists of values travel as one JSON parameter read
 // with `json_each`, so a statement never runs into D1's limit on bound parameters, and a batch of
@@ -25,6 +27,8 @@ export interface NewLink {
   readonly tags: ReadonlyArray<Tag.TagName>;
   readonly sourceDeviceId: Device.DeviceId | null;
   readonly createdAt: DateTime.Utc;
+  /** The space it was saved from: it moves there, also when it was stored already. */
+  readonly space?: Space.Space | null;
 }
 
 /** Where a page of the newest-first list starts: strictly after this link. */
@@ -41,6 +45,8 @@ export interface ListFilter {
   readonly status?: Link.LinkStatus;
   readonly type?: Link.LinkType;
   readonly tag?: Tag.TagName;
+  /** Only links in the space with this name, ignoring case. */
+  readonly space?: string;
   readonly seen?: boolean;
   readonly done?: boolean;
   /** Only the link stored under this canonical URL. */
@@ -98,6 +104,12 @@ export class LinksRepo extends Context.Service<
       id: Link.LinkId,
       changes: LinkChanges,
     ) => Effect.Effect<Option.Option<Link.Link>, D1Database.DatabaseError, Security.CurrentUser>;
+    /** The spaces that hold links, the most links first, each named as its latest link has it. */
+    readonly spaces: Effect.Effect<
+      ReadonlyArray<Space.SpaceSummary>,
+      D1Database.DatabaseError,
+      Security.CurrentUser
+    >;
     /** `false` if there is no such link. */
     readonly remove: (
       id: Link.LinkId,
@@ -121,20 +133,36 @@ const PostColumn = Schema.NullOr(Schema.String).pipe(
   ),
 );
 
-/** A link row as selected below: tags arrive as a JSON array. */
+/** The stored space, or none: a value another version wrote that this one can't read is none. */
+/** A link row as selected below: tags arrive as a JSON array, the space as two columns. */
 const LinkRow = Schema.Struct({
   ...Link.Link.fields,
   tags: Schema.fromJsonString(Schema.Array(Tag.TagName)),
   post: PostColumn,
   // Always selected (`COALESCE(l.updated_at, l.created_at)`), so a row always has it.
   updatedAt: Schema.DateTimeUtcFromString,
+  spaceName: Schema.NullOr(Schema.String),
+  spaceColor: Schema.NullOr(Schema.String),
 });
 
 type LinkRow = typeof LinkRow.Type;
 
-/** The row as a `Link`: a link that is no post has no `post` key. */
-const toLink = <R extends LinkRow>({ post, ...link }: R): Omit<R, "post"> & Link.Link =>
-  post === null ? link : { ...link, post };
+/** The row as a `Link`: a link that is no post has no `post` key, and `space` is always there. */
+const toLink = <R extends LinkRow>({
+  post,
+  spaceName,
+  spaceColor,
+  ...row
+}: R): Omit<R, "post" | "spaceName" | "spaceColor"> & Link.Link => {
+  const link = { ...row, space: SpaceColumns.fromColumns(spaceName, spaceColor) };
+  return post === null ? link : { ...link, post };
+};
+
+const SpaceRow = Schema.Struct({
+  name: Schema.String,
+  color: Schema.NullOr(Schema.String),
+  linkCount: Schema.Int,
+});
 
 const ListedRow = Schema.Struct({
   ...LinkRow.fields,
@@ -149,7 +177,8 @@ const linkColumns = `l.id, l.url, l.canonical_url AS canonicalUrl, l.title, l.st
     WHERE lt.link_id = l.id ORDER BY t.name
   )) AS tags,
   l.source_device_id AS sourceDeviceId, l.created_at AS createdAt, l.enriched_at AS enrichedAt,
-  COALESCE(l.updated_at, l.created_at) AS updatedAt`;
+  COALESCE(l.updated_at, l.created_at) AS updatedAt, l.space AS spaceName,
+  l.space_color AS spaceColor`;
 
 /**
  * `[{ id, tags }]` as JSON: the tag rows and link-tag rows for these links, if they exist and are
@@ -201,6 +230,44 @@ const lastSaveStatements = (
       userId,
     ),
   );
+};
+
+/**
+ * Moves each link saved with a space to it: the last save of a URL wins, in the call and against
+ * the stored link. A link already there is left alone, so its `updated_at` stays.
+ */
+const spaceStatement = (
+  userId: User.UserId,
+  links: ReadonlyArray<NewLink>,
+): ReadonlyArray<D1Database.Statement> => {
+  const lastByUrl = new Map<string, Space.Space>();
+  for (const link of links) {
+    if (link.space != null) lastByUrl.set(link.canonicalUrl, link.space);
+  }
+  if (lastByUrl.size === 0) return [];
+  const moves = JSON.stringify(
+    [...lastByUrl].map(([canonicalUrl, space]) => ({
+      canonicalUrl,
+      name: space.name,
+      key: SpaceColumns.key(space.name),
+      color: space.color ?? null,
+    })),
+  );
+  const move = (field: string) =>
+    `(SELECT json_extract(m.value, '$.${field}') FROM json_each(?2) AS m
+      WHERE json_extract(m.value, '$.canonicalUrl') = links.canonical_url)`;
+  return [
+    D1Database.statement(
+      `UPDATE links SET space = ${move("name")}, space_key = ${move("key")},
+          space_color = ${move("color")}
+        WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM json_each(?2) AS m
+          WHERE json_extract(m.value, '$.canonicalUrl') = links.canonical_url
+            AND (json_extract(m.value, '$.name') IS NOT links.space
+              OR json_extract(m.value, '$.color') IS NOT links.space_color))`,
+      userId,
+      moves,
+    ),
+  ];
 };
 
 export const make = Effect.gen(function* () {
@@ -269,6 +336,7 @@ export const make = Effect.gen(function* () {
           rows,
         ),
         ...tagStatements(user.id, rows),
+        ...spaceStatement(user.id, links),
         ...lastSaveStatements(user.id, links),
       ]);
       const stored = yield* findByCanonicalUrls(links.map((link) => link.canonicalUrl));
@@ -309,6 +377,10 @@ export const make = Effect.gen(function* () {
       if (filter.ids !== undefined) {
         conditions.push("l.id IN (SELECT value FROM json_each(?))");
         params.push(JSON.stringify(filter.ids));
+      }
+      if (filter.space !== undefined) {
+        conditions.push("l.space_key = ?");
+        params.push(SpaceColumns.key(filter.space));
       }
       if (filter.tag !== undefined) {
         conditions.push(`EXISTS (SELECT 1 FROM link_tags lt JOIN tags t ON t.id = lt.tag_id
@@ -372,6 +444,27 @@ export const make = Effect.gen(function* () {
       yield* db.batch(statements);
       return yield* findById(id);
     }),
+    // The bare columns of an aggregate with MAX() come from the row with the maximum: SQLite
+    // names each space as its latest link has it.
+    spaces: Effect.flatMap(currentUser, (user) =>
+      query(
+        SpaceRow,
+        D1Database.statement(
+          `SELECT space AS name, space_color AS color, COUNT(*) AS linkCount,
+              MAX(COALESCE(updated_at, created_at)) AS latest
+            FROM links WHERE user_id = ? AND space_key IS NOT NULL
+            GROUP BY space_key ORDER BY linkCount DESC, space_key`,
+          user.id,
+        ),
+      ).pipe(
+        Effect.map((rows) =>
+          rows.flatMap(({ name, color, linkCount }) => {
+            const space = SpaceColumns.fromColumns(name, color);
+            return space === null ? [] : [{ ...space, linkCount }];
+          }),
+        ),
+      ),
+    ),
     remove: (id) =>
       Effect.flatMap(currentUser, (user) =>
         db

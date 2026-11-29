@@ -30,7 +30,9 @@ export default defineConfig({
     description: "Save links and open tabs to Stash.",
     // `tabs`, `storage` and `alarms` for the `@stash/ext-platform` services. The API origin is
     // built in by the deploy or entered on the options page, so any http(s) origin may be the API.
-    permissions: ["tabs", "storage", "alarms", "https://*/*", "http://*/*"],
+    // `tabGroups` (Firefox 138+) names the space of a grouped tab (#195). An older Firefox ignores
+    // the unknown permission, and the extension then sends no group.
+    permissions: ["tabs", "tabGroups", "storage", "alarms", "https://*/*", "http://*/*"],
     // The toolbar button opens the popup (`entrypoints/popup/`, WXT adds `default_popup`). The
     // background page still shows the result of a hotkey save as a badge on it.
     browser_action: {

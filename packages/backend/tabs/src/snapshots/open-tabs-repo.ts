@@ -2,6 +2,7 @@ import * as D1Database from "@stash/backend-platform/d1-database";
 import * as Security from "@stash/contracts-api/security";
 import * as Device from "@stash/contracts-domain/device";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tab from "@stash/contracts-domain/tab";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -9,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as SpaceColumns from "@stash/backend-links/space-columns";
 
 // The `open_tabs` table and `devices.tabs_taken_at`. The tabs of a snapshot travel as one JSON
 // parameter read with `json_each`, so a snapshot of any size is a fixed number of statements.
@@ -75,8 +77,11 @@ const TabRow = Schema.Struct({
   windowId: Schema.NullOr(Schema.String),
   windowName: Schema.NullOr(Schema.String),
   faviconUrl: Schema.NullOr(Link.Url),
+  spaceName: Schema.NullOr(Schema.String),
+  spaceColor: Schema.NullOr(Schema.String),
 });
 
+/** The stored space of a tab, or none: a row from another version may hold what this one can't. */
 // The optional keys stay away when the device did not report them, as in the contract.
 const toOpenTab = (row: typeof TabRow.Type): Tab.OpenTab => ({
   url: row.url,
@@ -93,7 +98,10 @@ const toOpenTab = (row: typeof TabRow.Type): Tab.OpenTab => ({
         },
       }),
   ...(row.faviconUrl === null ? {} : { faviconUrl: row.faviconUrl }),
+  ...spaceField(SpaceColumns.fromColumns(row.spaceName, row.spaceColor)),
 });
+
+const spaceField = (space: Space.Space | null) => (space === null ? {} : { space });
 
 // RETURNING gives the rows in no set order, so they carry their id to be put in tab-strip order.
 const InsertedTabRow = Schema.Struct({ ...TabRow.fields, id: Schema.Number });
@@ -103,7 +111,8 @@ const CountRow = Schema.Struct({ count: Schema.Number, start: Schema.Number });
 const deviceColumns = `id, name, kind, created_at AS createdAt, tabs_taken_at AS tabsTakenAt`;
 const tabColumns = `device_id AS deviceId, url, title, opened_at AS openedAt,
   last_seen_at AS lastSeenAt, last_active_at AS lastActiveAt, window_id AS windowId,
-  window_name AS windowName, favicon_url AS faviconUrl`;
+  window_name AS windowName, favicon_url AS faviconUrl, space_name AS spaceName,
+  space_color AS spaceColor`;
 
 const withTabs = (
   devices: ReadonlyArray<typeof DeviceRow.Type>,
@@ -143,6 +152,8 @@ export const make = Effect.gen(function* () {
           windowId: tab.window?.id ?? null,
           windowName: tab.window?.name ?? null,
           faviconUrl: tab.faviconUrl ?? null,
+          spaceName: tab.space?.name ?? null,
+          spaceColor: tab.space?.color ?? null,
         })),
       );
       // The new rows are inserted before the old ones are deleted, so `opened_at` can be read
@@ -151,7 +162,7 @@ export const make = Effect.gen(function* () {
       // Every statement names the user, and the insert writes nothing unless the device is theirs.
       const insert = D1Database.statement(
         `INSERT INTO open_tabs (device_id, user_id, url, title, opened_at, last_seen_at,
-              last_active_at, window_id, window_name, favicon_url)
+              last_active_at, window_id, window_name, favicon_url, space_name, space_color)
             SELECT ?1, ?4, json_extract(t.value, '$.url'), json_extract(t.value, '$.title'),
               COALESCE(
                 (SELECT MIN(o.opened_at) FROM open_tabs o
@@ -164,7 +175,9 @@ export const make = Effect.gen(function* () {
               json_extract(t.value, '$.lastActiveAt'),
               json_extract(t.value, '$.windowId'),
               json_extract(t.value, '$.windowName'),
-              json_extract(t.value, '$.faviconUrl')
+              json_extract(t.value, '$.faviconUrl'),
+              json_extract(t.value, '$.spaceName'),
+              json_extract(t.value, '$.spaceColor')
             FROM json_each(?3) AS t
             WHERE EXISTS (SELECT 1 FROM devices d WHERE d.id = ?1 AND d.user_id = ?4)
             ORDER BY t.key

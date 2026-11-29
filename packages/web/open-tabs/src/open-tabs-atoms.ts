@@ -188,6 +188,7 @@ export const markDone = optimistic("Couldn't mark the tab done", ["tabs", "links
       url: tab.url,
       // A link title is 1–1000 characters; without one the api falls back to enrichment.
       ...(tab.title ? { title: tab.title.slice(0, 1000) } : {}),
+      ...(tab.space === null ? {} : { space: tab.space }),
     },
   }),
 );
@@ -277,6 +278,7 @@ export const closeOnDevice = StashApiClient.runtime
 const saveInput = (tab: OpenTabsView.TabRow): Link.SaveLinkInput => ({
   url: tab.url,
   ...(tab.title ? { title: tab.title.slice(0, 1000) } : {}),
+  ...(tab.space === null ? {} : { space: tab.space }),
   deviceId: tab.deviceId,
 });
 

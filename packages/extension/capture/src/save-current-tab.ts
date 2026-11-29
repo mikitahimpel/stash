@@ -1,7 +1,10 @@
 import * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
+import type { BrowserError } from "@stash/ext-platform/browser-error";
 import * as ToolbarAction from "@stash/ext-platform/browser-action";
 import * as Alarms from "@stash/ext-platform/browser-alarms";
 import * as Commands from "@stash/ext-platform/browser-commands";
+import * as Spaces from "@stash/ext-platform/browser-spaces";
 import * as Storage from "@stash/ext-platform/browser-storage";
 import * as Tabs from "@stash/ext-platform/browser-tabs";
 import * as ExtensionConfig from "@stash/ext-platform/extension-config";
@@ -22,14 +25,34 @@ export const commandName = "save-current-tab";
 const decodeUrl = Schema.decodeUnknownOption(Link.Url);
 const decodeTitle = Schema.decodeUnknownOption(Link.LinkTitle);
 
-/** What to save for `tab`: its http(s) URL and, when it has one, its title. */
-export const toInput = (tab: Tabs.Tab): Option.Option<Link.SaveLinkInput> =>
-  Option.map(decodeUrl(tab.url), (url) =>
-    Option.match(decodeTitle(tab.title?.trim().slice(0, 1000)), {
-      onNone: () => ({ url }),
-      onSome: (title) => ({ url, title }),
+/**
+ * What to save for `tab`: its http(s) URL and, when it has them, its title and the space it is
+ * in (a Zen workspace, a tab group).
+ */
+export const toInput = (
+  tab: Tabs.Tab,
+  space: Option.Option<Space.Space> = Option.none(),
+): Option.Option<Link.SaveLinkInput> =>
+  Option.map(decodeUrl(tab.url), (url) => ({
+    url,
+    ...Option.match(decodeTitle(tab.title?.trim().slice(0, 1000)), {
+      onNone: () => ({}),
+      onSome: (title) => ({ title }),
     }),
-  );
+    ...Option.match(space, { onNone: () => ({}), onSome: (it) => ({ space: it }) }),
+  }));
+
+/** What to save for the active tab of the current window, with its space. */
+export const currentInput: Effect.Effect<
+  Option.Option<Link.SaveLinkInput>,
+  BrowserError,
+  Tabs.Tabs | Spaces.SpaceOf
+> = Effect.gen(function* () {
+  const current = yield* (yield* Tabs.Tabs).current;
+  if (Option.isNone(current)) return Option.none();
+  const space = yield* (yield* Spaces.SpaceOf).of(current.value);
+  return toInput(current.value, space);
+});
 
 /**
  * Saves the active tab of the current window with `POST /links`. When the API can't take it now
@@ -37,10 +60,13 @@ export const toInput = (tab: Tabs.Tab): Option.Option<Link.SaveLinkInput> =>
  */
 export const saveCurrentTab = (
   queue: RetryQueue.RetryQueue,
-): Effect.Effect<CaptureBadge.State, never, Tabs.Tabs | StashApiClient.StashApiClient> =>
+): Effect.Effect<
+  CaptureBadge.State,
+  never,
+  Tabs.Tabs | Spaces.SpaceOf | StashApiClient.StashApiClient
+> =>
   Effect.gen(function* () {
-    const tabs = yield* Tabs.Tabs;
-    const input = Option.flatMap(yield* tabs.current, toInput);
+    const input = yield* currentInput;
     if (Option.isNone(input)) return { _tag: "Unsupported" } as const;
     const result = yield* SaveLink.save(input.value);
     switch (result._tag) {
@@ -75,6 +101,7 @@ export const layer: Layer.Layer<
   never,
   never,
   | Tabs.Tabs
+  | Spaces.SpaceOf
   | Storage.Storage
   | Alarms.Alarms
   | Commands.Commands

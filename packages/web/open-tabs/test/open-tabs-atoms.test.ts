@@ -151,6 +151,34 @@ describe("markDone", () => {
     }),
   );
 
+  it.effect("sends the tab's space, so the link is saved in it", () =>
+    Effect.gen(function* () {
+      const posted: Array<unknown> = [];
+      const space = { name: "Learning", color: "green" };
+      const reg = use({
+        "GET /tabs": () =>
+          ApiTesting.json(
+            Fixtures.allTabs(Fixtures.deviceTabs("laptop", [{ ...Fixtures.tab("a"), space }])),
+          ),
+        "POST /tabs/archive": (request) => {
+          posted.push(body(request));
+          return ApiTesting.json(
+            Fixtures.markedDone("laptop", "https://example.com/a", "Example a"),
+            201,
+          );
+        },
+      });
+      const unmount = reg.mount(OpenTabsAtoms.view);
+      yield* loaded(reg);
+      reg.set(OpenTabsAtoms.markDone, rowOf(reg, "a"));
+      yield* AtomRegistry.getResult(reg, OpenTabsAtoms.markDone, { suspendOnWaiting: true });
+      expect(posted).toEqual([
+        { deviceId: "laptop", url: "https://example.com/a", title: "Example a", space },
+      ]);
+      unmount();
+    }),
+  );
+
   it.effect("rolls back and shows a toast when the api rejects it", () =>
     Effect.gen(function* () {
       const response = gate();

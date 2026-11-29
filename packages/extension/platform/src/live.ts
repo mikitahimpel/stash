@@ -7,6 +7,7 @@ import * as StashApiClient from "./stash-api-client.ts";
 import * as ToolbarAction from "./browser-action.ts";
 import * as Alarms from "./browser-alarms.ts";
 import * as Commands from "./browser-commands.ts";
+import * as Spaces from "./browser-spaces.ts";
 import * as Storage from "./browser-storage.ts";
 import * as Tabs from "./browser-tabs.ts";
 import * as Windows from "./browser-windows.ts";
@@ -17,8 +18,9 @@ import * as Workspaces from "./browser-workspaces.ts";
  * layer in each entrypoint. The manifest needs the `tabs`, `storage` and `alarms` permissions,
  * host permission for the API origin and a toolbar button (`browser_action`).
  *
- * - `Tabs`, `Windows`, `Storage`, `Alarms`, `Commands`, `Workspaces`, `ToolbarAction`,
- *   `ExtensionPages`: `browser.*`.
+ * - `Tabs`, `Windows`, `Storage`, `Alarms`, `Commands`, `Workspaces`, `TabGroups`,
+ *   `ToolbarAction`, `ExtensionPages`: `browser.*` (`tabGroups` is feature-detected).
+ * - `SpaceOf`: built on `Workspaces` and `TabGroups`.
  * - `HttpClient` (`effect/http/HttpClient`): backed by `fetch`.
  * - `ExtensionConfig`, `StashApiClient`: built on `Storage` and `HttpClient`.
  */
@@ -29,6 +31,8 @@ export type Services =
   | Alarms.Alarms
   | Commands.Commands
   | Workspaces.Workspaces
+  | Spaces.TabGroups
+  | Spaces.SpaceOf
   | ToolbarAction.ToolbarAction
   | ExtensionPages.ExtensionPages
   | HttpClient.HttpClient
@@ -44,6 +48,7 @@ const browserLayer = Layer.mergeAll(
   Alarms.layer,
   Commands.layer,
   Workspaces.layer,
+  Spaces.layerTabGroups,
   ToolbarAction.layer,
   ExtensionPages.layer,
   layerHttpClient,
@@ -51,5 +56,6 @@ const browserLayer = Layer.mergeAll(
 
 export const layer: Layer.Layer<Services> = StashApiClient.layer.pipe(
   Layer.provideMerge(ExtensionConfig.layer),
+  Layer.provideMerge(Spaces.layer),
   Layer.provideMerge(browserLayer),
 );

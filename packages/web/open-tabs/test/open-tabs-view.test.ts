@@ -115,6 +115,7 @@ describe("group", () => {
         age: { label: "open 1 h", stale: false, ms: 3_600_000 },
         active: null,
         windowId: null,
+        space: null,
         saved: null,
       },
       {
@@ -127,6 +128,7 @@ describe("group", () => {
         age: { label: "open 1 h", stale: false, ms: 3_600_000 },
         active: null,
         windowId: null,
+        space: null,
         saved: null,
       },
     ]);
@@ -295,5 +297,68 @@ describe("windows", () => {
 
   it("keeps a device with one window or none as one part, without a title", () => {
     expect(sections[1]?.windows.map((part) => [part.title, part.tabs.length])).toEqual([["", 2]]);
+    expect(sections[0]?.windows.map((part) => part.labeled)).toEqual([false, true]);
+    expect(sections[1]?.windows.map((part) => part.labeled)).toEqual([false]);
+  });
+});
+
+describe("spaces", () => {
+  const spaceTab = (path: string, window: string, space: { name: string; color?: string }) => ({
+    ...Fixtures.windowTab(path, { id: window }),
+    space,
+  });
+  const all = decode(
+    Fixtures.allTabs(
+      Fixtures.deviceTabs("laptop", [
+        spaceTab("a", "1", { name: "Learning", color: "green" }),
+        Fixtures.windowTab("b", { id: "1" }),
+        // Another window, the same space in another case: one part.
+        spaceTab("c", "2", { name: "learning" }),
+        spaceTab("d", "2", { name: "Work" }),
+      ]),
+    ),
+  );
+  const groups = OpenTabsView.group(all, opts());
+  const sections = OpenTabsView.sections(groups, now);
+
+  it("groups a device's tabs by space when they have one, else by window", () => {
+    expect(
+      sections[0]?.windows.map((part) => [part.title, part.tabs.map((tab) => tab.title)]),
+    ).toEqual([
+      ["Window 1", ["Example b"]],
+      ["Learning", ["Example a", "Example c"]],
+      ["Work", ["Example d"]],
+    ]);
+  });
+
+  it("puts the windows first, names every space, and lists the tabs in the drawn order", () => {
+    // The first window keeps no label, so its rows sit where the skeleton's rows were.
+    expect(sections[0]?.windows.map((part) => part.labeled)).toEqual([false, true, true]);
+    // What the arrow keys walk: part after part, not the browser's order a, b, c, d.
+    expect(sections[0]?.tabs.map((tab) => tab.title)).toEqual([
+      "Example b",
+      "Example a",
+      "Example c",
+      "Example d",
+    ]);
+  });
+
+  it("names the space of a device whose tabs are all in it", () => {
+    const one = decode(
+      Fixtures.allTabs(Fixtures.deviceTabs("laptop", [spaceTab("a", "1", { name: "Learning" })])),
+    );
+    const [section] = OpenTabsView.sections(OpenTabsView.group(one, opts()), now);
+    expect(section?.windows.map((part) => [part.title, part.labeled])).toEqual([
+      ["Learning", true],
+    ]);
+  });
+
+  it("keeps each tab's space on its row, for saving it there", () => {
+    expect(groups[0]?.tabs.map((tab) => tab.space)).toEqual([
+      { name: "Learning", color: "green" },
+      null,
+      { name: "learning" },
+      { name: "Work" },
+    ]);
   });
 });

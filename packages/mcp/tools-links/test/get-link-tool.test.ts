@@ -20,6 +20,7 @@ describe("get_link", () => {
           "Type: video",
           "By: Example Channel",
           "Tags: economics",
+          "Space: Learning",
           "Saved: 2026-01-02T03:04:05.000Z",
           "Image: https://example.com/videos/economics.jpg",
           "Summary: How markets set prices.",

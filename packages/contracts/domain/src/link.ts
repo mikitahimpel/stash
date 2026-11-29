@@ -1,5 +1,6 @@
 import { Schema, SchemaTransformation } from "effect";
 import * as Device from "./device.ts";
+import * as Space from "./space.ts";
 import * as Tag from "./tag.ts";
 
 export const LinkId = Schema.String.pipe(Schema.check(Schema.isNonEmpty()), Schema.brand("LinkId"));
@@ -158,7 +159,9 @@ export type LinkPost = typeof LinkPost.Type;
  * summarize. `post` is set on a link to a post on X (absent on any other link): the
  * post itself, or the fact that it is unavailable. For a short post `summary` is the post's text.
  * `updatedAt` is when the link last changed (the save, enrichment, an edit, a tag): the api always
- * sends it, and of two copies of a link the one with the later `updatedAt` is current.
+ * sends it, and of two copies of a link the one with the later `updatedAt` is current. `space` is
+ * the browser space (Zen workspace, tab group) the link was last saved from, or `null`; the api
+ * always sends it.
  */
 export const Link = Schema.Struct({
   id: LinkId,
@@ -177,6 +180,7 @@ export const Link = Schema.Struct({
   enrichedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
   post: Schema.optionalKey(LinkPost),
   updatedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  space: Schema.optionalKey(Schema.NullOr(Space.Space)),
 });
 export type Link = typeof Link.Type;
 
@@ -184,13 +188,16 @@ export type Link = typeof Link.Type;
  * What a client sends to save a link. The source device comes from the caller's token. A caller
  * without a device token (the web `/save` page, signed in by the session cookie) may name the
  * device the save came from with `deviceId`, such as the iPhone whose Shortcut opened the page. The
- * api ignores it for a device token, and for a device that does not exist.
+ * api ignores it for a device token, and for a device that does not exist. `space` is the browser
+ * space the page was in: the link moves to it, also when it was stored already (the last save
+ * wins). A save without one leaves the stored space as it is.
  */
 export const SaveLinkInput = Schema.Struct({
   url: Url,
   title: Schema.optionalKey(LinkTitle),
   tags: Schema.optionalKey(Schema.Array(Tag.TagName)),
   deviceId: Schema.optionalKey(Device.DeviceId),
+  space: Schema.optionalKey(Space.Space),
 });
 export type SaveLinkInput = typeof SaveLinkInput.Type;
 

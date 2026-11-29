@@ -1,4 +1,5 @@
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tag from "@stash/contracts-domain/tag";
 import { Schema, SchemaTransformation } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
@@ -64,12 +65,14 @@ export const LinkIds = Schema.String.pipe(
  * links that changed at or after that moment (see `Link.updatedAt`): a client that follows the
  * live stream (`GET /events`) catches up with it after a gap. `ids` keeps the links with these
  * ids: a client without the stream asks for the links it is waiting on. Neither tells about
- * deleted links. `cursor` is the opaque `nextCursor` of the previous page.
+ * deleted links. `space` keeps the links in that space (the name, ignoring case). `cursor` is the
+ * opaque `nextCursor` of the previous page.
  */
 export const ListLinksQuery = Schema.Struct({
   status: Schema.optionalKey(Link.LinkStatusInput),
   type: Schema.optionalKey(Link.LinkType),
   tag: Schema.optionalKey(Tag.TagName),
+  space: Schema.optionalKey(Space.SpaceName),
   seen: Schema.optionalKey(Schema.Boolean),
   done: Schema.optionalKey(Schema.Boolean),
   url: Schema.optionalKey(Link.Url),
@@ -90,6 +93,17 @@ export type LinksPage = typeof LinksPage.Type;
 
 const LinkIdParams = { id: Link.LinkId };
 
+/**
+ * The user's spaces that hold links, the most links first (then by name). A count includes done
+ * links, so it is how many links were saved there, not how many the Inbox shows. Each space has
+ * the name and color as stored on its most recently changed link (`updatedAt`: a save, a status
+ * or tag change, enrichment), which is the casing of the latest save in nearly every case.
+ */
+export const Spaces = Schema.Struct({
+  spaces: Schema.Array(Space.SpaceSummary),
+});
+export type Spaces = typeof Spaces.Type;
+
 export class LinksGroup extends HttpApiGroup.make("links")
   .add(
     // Answers as soon as the link is stored. Enrichment runs later. `created` says whether this
@@ -107,6 +121,9 @@ export class LinksGroup extends HttpApiGroup.make("links")
     HttpApiEndpoint.get("list", "/links", {
       query: ListLinksQuery,
       success: LinksPage,
+    }),
+    HttpApiEndpoint.get("spaces", "/spaces", {
+      success: Spaces,
     }),
     HttpApiEndpoint.get("get", "/links/:id", {
       params: LinkIdParams,

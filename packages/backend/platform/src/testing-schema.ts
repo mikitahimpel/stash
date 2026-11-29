@@ -27,7 +27,7 @@ CREATE TABLE links (
   source_device_id TEXT REFERENCES devices (id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   enriched_at TEXT
-, enrichment_error TEXT, image_url TEXT, enrichment_attempts INTEGER NOT NULL DEFAULT 0, author TEXT, metadata_version INTEGER NOT NULL DEFAULT 0, post TEXT, updated_at TEXT, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, vector_version INTEGER NOT NULL DEFAULT 0);
+, enrichment_error TEXT, image_url TEXT, enrichment_attempts INTEGER NOT NULL DEFAULT 0, author TEXT, metadata_version INTEGER NOT NULL DEFAULT 0, post TEXT, updated_at TEXT, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, vector_version INTEGER NOT NULL DEFAULT 0, space TEXT, space_key TEXT, space_color TEXT);
 
 CREATE INDEX links_source_device_id_idx ON links (source_device_id);
 
@@ -51,7 +51,7 @@ CREATE TABLE open_tabs (
   title TEXT,
   opened_at TEXT,
   last_seen_at TEXT NOT NULL
-, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, last_active_at TEXT, window_id TEXT, window_name TEXT, favicon_url TEXT);
+, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, last_active_at TEXT, window_id TEXT, window_name TEXT, favicon_url TEXT, space_name TEXT, space_color TEXT);
 
 CREATE INDEX open_tabs_device_id_idx ON open_tabs (device_id);
 
@@ -341,5 +341,11 @@ END;
 CREATE TRIGGER links_archived_is_done_update AFTER UPDATE OF status ON links
 WHEN new.status = 'archived' BEGIN
   UPDATE links SET status = 'done' WHERE seq = new.seq;
+END;
+
+CREATE INDEX links_user_space_key_idx ON links (user_id, space_key);
+
+CREATE TRIGGER links_touch_after_space_update AFTER UPDATE OF space, space_color ON links BEGIN
+  UPDATE links SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE seq = new.seq;
 END;
 `;

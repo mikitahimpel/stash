@@ -1,6 +1,7 @@
 import type * as TabsGroup from "@stash/contracts-api/tabs";
 import type * as Device from "@stash/contracts-domain/device";
 import type * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
 import type * as Tab from "@stash/contracts-domain/tab";
 import * as DateTime from "effect/DateTime";
 
@@ -46,17 +47,39 @@ export interface TabRow {
   readonly age: Age;
   /** `active 5 min ago`, `active now`, or `null` when the device doesn't say. */
   readonly active: string | null;
-  /** The window (or Zen space) the tab is in, `null` when the device has no windows. */
+  /**
+   * The part of the device's group the tab is in (see `partOf`): its space when it has one, else
+   * its window; `null` when the device reports neither.
+   */
   readonly windowId: string | null;
+  /** The space the tab is in (a Zen workspace, a tab group), `null` when none. */
+  readonly space: Space.Space | null;
   /** The link this tab is saved as, `null` when it is not in Stash. */
   readonly saved: SavedMark | null;
 }
 
-/** A window of a device, as the device named it (a Zen space) or `null`. */
+/**
+ * A part of a device's tabs: a space (named by the user, the same across browser runs), or a
+ * window, as the device named it or `null`.
+ */
 export interface WindowInfo {
   readonly id: string;
   readonly name: string | null;
+  /** Whether the part is a space rather than a window. */
+  readonly space: boolean;
 }
+
+/**
+ * The part a tab is grouped in: its space when it has one (one part per space, whatever window
+ * it is in, the name ignoring case), else its window. `null` for a tab reported with neither.
+ */
+export const partOf = (tab: Tab.OpenTab): WindowInfo | null => {
+  if (tab.space !== undefined) {
+    return { id: `space:${tab.space.name.toLowerCase()}`, name: tab.space.name, space: true };
+  }
+  if (tab.window === undefined) return null;
+  return { id: `window:${tab.window.id}`, name: tab.window.name ?? null, space: false };
+};
 
 export interface DeviceGroup {
   readonly device: Device.Device;
@@ -201,9 +224,8 @@ export const noOverlay: SavedOverlay = { index: new Map(), deleted: new Set() };
 const windowsOf = (tabs: ReadonlyArray<Tab.OpenTab>): ReadonlyArray<WindowInfo> => {
   const seen = new Map<string, WindowInfo>();
   for (const tab of tabs) {
-    if (tab.window !== undefined && !seen.has(tab.window.id)) {
-      seen.set(tab.window.id, { id: tab.window.id, name: tab.window.name ?? null });
-    }
+    const part = partOf(tab);
+    if (part !== null && !seen.has(part.id)) seen.set(part.id, part);
   }
   return [...seen.values()];
 };
@@ -254,7 +276,8 @@ export const group = (
                 title: tab.title,
                 age: age(tab.openedAt, options.now),
                 active: active(tab.lastActiveAt, options.now),
-                windowId: tab.window?.id ?? null,
+                windowId: partOf(tab)?.id ?? null,
+                space: tab.space ?? null,
                 saved: savedAs(tab.url),
               })),
     };
@@ -280,11 +303,17 @@ export const search = (
 /** The id of the group of stale tabs. A device's group has the device's id. */
 export const staleId = "stale";
 
-/** The tabs of one window inside a device's group. */
+/** The tabs of one space or window inside a device's group. */
 export interface WindowPart {
   readonly id: string;
-  /** `Work` (a Zen space), `Window 2`; `""` when the group has one part only. */
+  /** `Learning` (a space), `Work` (a named window), `Window 2`; `""` for an unlabeled part. */
   readonly title: string;
+  /**
+   * Whether the page draws the part's label. A space is always named, and so is every part after
+   * the first. A first window has none: its rows start under the group's header, where the
+   * skeleton's rows are, so nothing moves when the tabs arrive.
+   */
+  readonly labeled: boolean;
   /** `4 tabs`. */
   readonly count: string;
   readonly tabs: ReadonlyArray<TabRow>;
@@ -301,10 +330,11 @@ export interface Section {
   readonly count: string;
   /** Once per group: `synced just now` for a device, what stale means for the stale tabs. */
   readonly note: string;
+  /** The tabs in the order the page draws them: part after part. What the arrow keys walk. */
   readonly tabs: ReadonlyArray<TabRow>;
   /**
-   * The same tabs by window, in the device's order. One part (titled `""`) when the device has
-   * one window or none: the page labels the parts only when there are several.
+   * The same tabs by space or window, in the device's order. One unlabeled part when the device
+   * has one window or none and no space.
    */
   readonly windows: ReadonlyArray<WindowPart>;
 }
@@ -315,25 +345,41 @@ export const plural = (count: number, one: string, many: string): string =>
 const oldestFirst = (a: TabRow, b: TabRow) => (b.age.ms ?? 0) - (a.age.ms ?? 0);
 
 const one = (id: string, tabs: ReadonlyArray<TabRow>): ReadonlyArray<WindowPart> => [
-  { id, title: "", count: plural(tabs.length, "tab", "tabs"), tabs },
+  { id, title: "", labeled: false, count: plural(tabs.length, "tab", "tabs"), tabs },
 ];
 
-/** A device's tabs by window: a part per window that has tabs left, named or numbered. */
+/**
+ * A device's tabs by space, else by window: a part per space or window that has tabs left, a space
+ * by its name, a window by its name or number. Windows come first and spaces after them, each in
+ * the device's order, so a first part without a label is a window.
+ */
 export const windowParts = (
   group: DeviceGroup,
   tabs: ReadonlyArray<TabRow>,
 ): ReadonlyArray<WindowPart> => {
   const byWindow = Map.groupBy(tabs, (tab) => tab.windowId ?? "");
+  const only = group.windows.find((window) => window.id === tabs[0]?.windowId);
   // One part keeps its window's id, so it is the same part when a second window shows up.
-  if (byWindow.size <= 1) return one(`${group.device.id}#${tabs[0]?.windowId ?? ""}`, tabs);
-  const known = group.windows.map((window, index) => ({ ...window, number: index + 1 }));
+  if (byWindow.size <= 1 && only?.space !== true) {
+    return one(`${group.device.id}#${tabs[0]?.windowId ?? ""}`, tabs);
+  }
+  let windowCount = 0;
+  const known = group.windows.map((window) => ({
+    ...window,
+    number: window.space ? 0 : ++windowCount,
+  }));
+  const windowsFirst = [
+    ...known.filter((window) => !window.space),
+    ...known.filter((window) => window.space),
+  ];
   const parts: Array<WindowPart> = [];
-  for (const window of known) {
+  for (const window of windowsFirst) {
     const rows = byWindow.get(window.id);
     if (rows === undefined) continue;
     parts.push({
       id: `${group.device.id}#${window.id}`,
       title: window.name ?? `Window ${window.number}`,
+      labeled: window.space || parts.length > 0,
       count: plural(rows.length, "tab", "tabs"),
       tabs: rows,
     });
@@ -344,6 +390,7 @@ export const windowParts = (
     parts.push({
       id: `${group.device.id}#`,
       title: "Other tabs",
+      labeled: parts.length > 0,
       count: plural(loose.length, "tab", "tabs"),
       tabs: loose,
     });
@@ -352,7 +399,8 @@ export const windowParts = (
 };
 
 /**
- * The page's groups: one per device with its tabs in the browser's own order, then `Stale`, the
+ * The page's groups: one per device with its tabs by part, in the browser's own order inside a
+ * part, then `Stale`, the
  * tabs of every device open longer than `staleAfterDays`, oldest first. A group without tabs is
  * left out.
  */
@@ -365,7 +413,11 @@ export const sections = (
     .toSorted(oldestFirst);
   const all: ReadonlyArray<Section> = [
     ...groups.map((group) => {
-      const tabs = group.tabs.filter((tab) => !tab.age.stale);
+      const parts = windowParts(
+        group,
+        group.tabs.filter((tab) => !tab.age.stale),
+      );
+      const tabs = parts.flatMap((part) => part.tabs);
       return {
         id: group.device.id as string,
         kind: "device" as const,
@@ -373,7 +425,7 @@ export const sections = (
         count: plural(tabs.length, "tab", "tabs"),
         note: synced(group.reportedAt, now),
         tabs,
-        windows: windowParts(group, tabs),
+        windows: parts,
       };
     }),
     {

@@ -83,6 +83,17 @@
   --link-underline: #c4c4c8;
   --overlay: rgba(0, 0, 0, 0.3);
   --popover-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
+
+  /* The tab group colors a space may have (#195), muted to sit beside muted text. */
+  --space-grey: #8a8a90;
+  --space-blue: #4a78c2;
+  --space-red: #c2504a;
+  --space-yellow: #b8901c;
+  --space-green: #4f9a5e;
+  --space-pink: #c2588f;
+  --space-purple: #8462b8;
+  --space-cyan: #2f9aa8;
+  --space-orange: #c97a2e;
 }
 
 .dark {
@@ -141,6 +152,16 @@
   --link-underline: #3a3a3c;
   --overlay: rgba(0, 0, 0, 0.6);
   --popover-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  --space-grey: #9a9aa0;
+  --space-blue: #7aa2e0;
+  --space-red: #e07a74;
+  --space-yellow: #d8b450;
+  --space-green: #7cc28a;
+  --space-pink: #e087b6;
+  --space-purple: #ab90da;
+  --space-cyan: #62c2ce;
+  --space-orange: #e6a05c;
 }
 
 /* shadcn aliases, on both selectors so a nested `.dark` resolves them against its own tokens. */

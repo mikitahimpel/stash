@@ -40,12 +40,18 @@ describe("filters", () => {
   });
 
   it("writes only the non-default filters to the query, and reads them back", () => {
-    const filters: LinksAtoms.Filters = { feed: "done", tag: economics, type: "video" };
+    const filters: LinksAtoms.Filters = {
+      feed: "done",
+      tag: economics,
+      type: "video",
+      space: "Learning",
+    };
     expect(LinksAtoms.toQuery(LinksAtoms.defaultFilters)).toEqual({});
     expect(LinksAtoms.toQuery(filters)).toEqual({
       feed: "done",
       tag: "economics",
       type: "video",
+      space: "Learning",
     });
     expect(LinksAtoms.fromQuery(LinksAtoms.toQuery(filters))).toEqual(filters);
   });
@@ -55,9 +61,19 @@ describe("filters", () => {
       sort: "recent",
       done: false,
     });
-    expect(LinksAtoms.listQuery({ feed: "new", tag: economics, type: "repo" }, "cursor-1")).toEqual(
-      { sort: "recent", status: "new", tag: "economics", type: "repo", cursor: "cursor-1" },
-    );
+    expect(
+      LinksAtoms.listQuery(
+        { feed: "new", tag: economics, type: "repo", space: "Learning" },
+        "cursor-1",
+      ),
+    ).toEqual({
+      sort: "recent",
+      status: "new",
+      tag: "economics",
+      type: "repo",
+      space: "Learning",
+      cursor: "cursor-1",
+    });
     for (const feed of ["seen", "done"] as const) {
       expect(LinksAtoms.listQuery({ ...LinksAtoms.defaultFilters, feed })).toEqual({
         sort: "recent",
@@ -79,6 +95,20 @@ describe("filters", () => {
     expect(at("seen", "seen")).toBe(true);
     expect(at("done", "done")).toBe(true);
   });
+
+  it("lists a link in the feed of its space, by name in any case", () => {
+    const learning = Fixtures.link("a", {
+      space: { name: "Learning", color: "green" },
+    }) as unknown as Link.Link;
+    const plain = Fixtures.link("b") as unknown as Link.Link;
+    const inSpace = (space: string, link: Link.Link) =>
+      LinksAtoms.lists({ ...LinksAtoms.defaultFilters, space: space as never }, link);
+    expect(inSpace("learning", learning)).toBe(true);
+    expect(inSpace("Work", learning)).toBe(false);
+    expect(inSpace("Learning", plain)).toBe(false);
+    expect(LinksAtoms.fromQuery({ space: "  Learning " }).space).toBe("Learning");
+    expect(LinksAtoms.fromQuery({ space: "" }).space).toBeUndefined();
+  });
 });
 
 describe("feed", () => {
@@ -94,7 +124,12 @@ describe("feed", () => {
             : Fixtures.page([Fixtures.link("b")]);
         },
       });
-      const feed = LinksAtoms.feed({ feed: "new", tag: economics, type: undefined });
+      const feed = LinksAtoms.feed({
+        feed: "new",
+        tag: economics,
+        type: undefined,
+        space: undefined,
+      });
       const unmount = reg.mount(feed);
 
       yield* AtomRegistry.getResult(reg, feed);

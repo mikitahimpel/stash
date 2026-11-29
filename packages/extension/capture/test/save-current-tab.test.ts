@@ -160,6 +160,25 @@ describe("save current tab", () => {
     );
   });
 
+  it.effect("sends the space of the tab: its tab group", () => {
+    const { sent, handler } = api();
+    const grouped = [
+      Testing.tab({ id: 3, url: "https://example.com/problems/two-sum", active: true, groupId: 5 }),
+    ];
+    return withCapture(
+      { tabs: grouped, config, handler, tabGroups: [{ id: 5, title: "Learning", color: "green" }] },
+      Effect.gen(function* () {
+        yield* press;
+        yield* sentCount(sent, 1).pipe(eventually);
+        expect(sent[0]?.body).toEqual({
+          url: "https://example.com/problems/two-sum",
+          title: "Tab 3",
+          space: { name: "Learning", color: "green" },
+        });
+      }),
+    );
+  });
+
   it.effect("a click on the toolbar button saves too, other commands don't", () => {
     const { sent, handler } = api();
     return withCapture(

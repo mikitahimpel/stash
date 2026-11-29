@@ -83,6 +83,15 @@ const summary = computed(() => {
         #{{ form.tag }}
         <span class="sr-only">(clear tag filter)</span>
       </ToggleChip>
+      <ToggleChip
+        v-if="form.space !== ''"
+        pressed
+        data-clear="space"
+        @update:pressed="update({ space: '' })"
+      >
+        {{ form.space }}
+        <span class="sr-only">(clear space filter)</span>
+      </ToggleChip>
     </ScrollRow>
   </div>
 </template>

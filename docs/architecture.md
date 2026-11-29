@@ -9,10 +9,10 @@ Stash collects links and open tabs from every device into one searchable, AI-org
 
 | Client | What it does |
 |---|---|
-| Zen / Firefox extension | A toolbar popup saves the current page (or shows it is saved, with Undo), opens Stash and its search, and lists the latest saves (a post on X as the author's line and the post's words). A hotkey saves the current tab without it. "Save all & close" saves a whole window or workspace. Reports its open tabs on every tab change (debounced 1.5 s, only when they changed, private windows left out) and executes remote commands (e.g. close a tab). |
+| Zen / Firefox extension | A toolbar popup saves the current page (or shows it is saved, with Undo), opens Stash and its search, and lists the latest saves (a post on X as the author's line and the post's words). A hotkey saves the current tab without it. "Save all & close" saves a whole window or workspace. Every save and tab report carries the tab's space (see [Spaces](#spaces)). Reports its open tabs on every tab change (debounced 1.5 s, only when they changed, private windows left out) and executes remote commands (e.g. close a tab). |
 | iPhone | An Apple Shortcut in the Safari share sheet POSTs the link to the API. Open iPhone tabs are read on a Mac from Safari's iCloud Tabs database by `mac-agent`, which watches the database (FSEvents) and posts a change within seconds, with a slow poll as the fallback. |
-| Web app | Search from a field in the header that filters the Inbox in place (semantic + keyword, filtered by type, device and date), tag and type filters, the Inbox (links not done) and "New", "Seen" and "Done" filters, one Done action with Undo (a link becomes seen by itself when it is opened), and an "Open now" view of tabs on all devices, grouped by device and window and updated live, with actions (save, copy link, open, done: save and close, close on device) and bulk save. Installable to the iPhone home screen. |
-| Claude (MCP) | Remote MCP server added as a custom connector. It works in claude.ai, desktop, the iOS app and Claude Code. |
+| Web app | Search from a field in the header that filters the Inbox in place (semantic + keyword, filtered by type, device and date), tag, type and space filters, the Inbox (links not done) and "New", "Seen" and "Done" filters, one Done action with Undo (a link becomes seen by itself when it is opened), and an "Open now" view of tabs on all devices, grouped by device and, inside one, by space, else by window, and updated live, with actions (save, copy link, open, done: save and close, close on device) and bulk save. Installable to the iPhone home screen. |
+| Claude (MCP) | Remote MCP server added as a custom connector. Its link tools filter by space, and `list_spaces` lists them. It works in claude.ai, desktop, the iOS app and Claude Code. |
 | Cron | Marks Zen tabs older than N days done (auto-done: saved as done links, closed through the extension). Builds a weekly digest. Hourly, re-queues links still waiting for enrichment and backfills the preview image and author of links enriched before those fields existed. |
 
 ## Runtime topology
@@ -151,12 +151,31 @@ A Stash has one **owner** and any number of **members** the owner invited (#177)
 - **AI quota.** A member may have `daily_ai_quota` links enriched a UTC day (200 by default; the owner has no cap). Over the cap a link is still saved and stays pending; the hourly requeue sends it the next day, within that day's quota. Settings says so in one quiet line.
 - **Test.** `apps/api/test/user-isolation.test.ts` reads the endpoints from `StashApi` and calls each one as one user against another's data; an endpoint without a case there fails the test.
 
+## Spaces
+
+A space is what the user named in the browser to keep tabs apart: the Zen workspace a tab is in,
+else its Firefox tab group (`browser.tabGroups`, feature-detected), else none. The extension's
+`SpaceOf` service resolves it, and saves (hotkey, popup, "Save all & close") and tab reports send
+it. Zen exposes no WebExtension API for its workspaces yet, so today the space comes from tab
+groups; the workspace path is ready for when it does.
+
+- `Space` (`@stash/contracts-domain/space`) is `{ name, color? }`: the name trimmed, at most 200
+  characters; the color one of the tab-group palette. Two names are one space when they match
+  ignoring case (the api compares `space_key`, the name lowercased).
+- A link keeps the space of its last save that had one: a later save from another space moves
+  it (and the live stream gets `link.updated`); a save without a space leaves it. Spaces are not
+  edited by hand.
+- `GET /links?space=`, `GET /search?space=` filter by it; `GET /spaces` lists the user's spaces
+  with their link counts (done links included), the most links first, each named as on its
+  most recently changed link. Open now groups a device's tabs by space when they have one, else by
+  window: the windows first, then the spaces, each space named.
+
 ## Data model (initial)
 
-- `links`: id, url, canonical_url, title, status (`new` → `seen` when opened → `done`; `archived` is gone since #193: migration 0026 made those links `done`, keeping their time, and the api maps an old client's `archived` to `done`), type (`article` / `video` / `tool` / `repo` / `other`), summary, language, image_url (a remote preview image: `og:image` or a YouTube thumbnail, never proxied or stored), author (a YouTube channel or a page's author, when the source names one; a post's `@handle`), post (for a link to a post on X: the JSON of the contract's `Link.LinkPost` — author, text with entities, media URLs on X's hosts, the quoted post, counts — or the fact that the post is unavailable), source_device_id, created_at, updated_at (when the link or its tags last changed, stamped by triggers; what `updatedSince` filters on), enriched_at, enrichment_error, enrichment_attempts (requeues by the hourly cron, capped), metadata_version (the image / author version the link was last read for; the hourly cron backfills enriched links with an older one that miss a field, once)
+- `links`: id, url, canonical_url, title, status (`new` → `seen` when opened → `done`; `archived` is gone since #193: migration 0026 made those links `done`, keeping their time, and the api maps an old client's `archived` to `done`), type (`article` / `video` / `tool` / `repo` / `other`), summary, language, image_url (a remote preview image: `og:image` or a YouTube thumbnail, never proxied or stored), author (a YouTube channel or a page's author, when the source names one; a post's `@handle`), post (for a link to a post on X: the JSON of the contract's `Link.LinkPost` — author, text with entities, media URLs on X's hosts, the quoted post, counts — or the fact that the post is unavailable), source_device_id, created_at, updated_at (when the link or its tags last changed, stamped by triggers; what `updatedSince` filters on), enriched_at, enrichment_error, enrichment_attempts (requeues by the hourly cron, capped), space / space_key / space_color (the link's [space](#spaces): its name as last saved, the name lowercased for matching, a color from the tab-group palette), metadata_version (the image / author version the link was last read for; the hourly cron backfills enriched links with an older one that miss a field, once)
 - `tags`, `link_tags`
 - `devices`: id, name, kind (`zen` / `ios` / `mac-agent`), tabs_taken_at (time of the current open-tabs snapshot), tabs_window_start / tabs_window_count (the per-device limit on tabs reports)
-- `open_tabs`: device_id, url, title, opened_at, last_seen_at, last_active_at, window_id, window_name, favicon_url (replaced per snapshot)
+- `open_tabs`: device_id, url, title, opened_at, last_seen_at, last_active_at, window_id, window_name, space_name, space_color, favicon_url (replaced per snapshot)
 - `commands`: id, device_id, kind (`close-tab`, …), payload, status
 - `api_tokens`: id, user_id, device_id (null for a user token), name (user tokens only), hash, created_at, revoked_at
 - `users`, `user_identities`, `invites` (token hash, expires_at, revoked_at, accepted_at / accepted_by), `ai_usage` (links enriched per user and UTC day); every table above but `tags` has `user_id` (see [Users](#users))

@@ -17,6 +17,7 @@ export const video = Testing.makeLink({
   imageUrl: url("https://example.com/videos/economics.jpg"),
   author: "Example Channel",
   enrichedAt: Testing.now,
+  space: { name: "Learning", color: "green" },
 });
 
 export const article = Testing.makeLink({

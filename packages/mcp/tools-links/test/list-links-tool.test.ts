@@ -77,3 +77,42 @@ describe("list_links", () => {
     }).pipe(Effect.provide(McpClient.layer())),
   );
 });
+
+describe("spaces", () => {
+  it.effect("list_spaces names each space with its count, and list_links filters by one", () =>
+    Effect.gen(function* () {
+      const client = yield* McpClient.McpClient;
+      const spaces = yield* client.callTool("list_spaces", {});
+      assert.isFalse(spaces.isError);
+      assert.deepStrictEqual(spaces.structuredContent.spaces, [
+        { name: "Learning", color: "green", linkCount: 1 },
+      ]);
+      assert.strictEqual(
+        spaces.content[0]!.text,
+        "1 space, most links first:\n- Learning (1 link)",
+      );
+      const result = yield* client.callTool("list_links", { space: "learning" });
+      assert.deepStrictEqual(ids(result), [Fixtures.video.id]);
+      assert.match(
+        result.content[0]!.text,
+        /\(id seed-video, new, video, space Learning, #economics\)/,
+      );
+    }).pipe(Effect.provide(McpClient.layer(Fixtures.seed))),
+  );
+
+  it.effect("search_links filters by space, and get_link shows it", () =>
+    Effect.gen(function* () {
+      const client = yield* McpClient.McpClient;
+      const found = yield* client.callTool("search_links", {
+        query: "economics",
+        space: "Learning",
+      });
+      assert.deepStrictEqual(
+        found.structuredContent.hits.map((hit: any) => hit.link.id),
+        [Fixtures.video.id],
+      );
+      const link = yield* client.callTool("get_link", { id: Fixtures.video.id });
+      assert.include(link.content[0]!.text, "Space: Learning");
+    }).pipe(Effect.provide(McpClient.layer(Fixtures.seed))),
+  );
+});
