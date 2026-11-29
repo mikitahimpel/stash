@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import { McpSchema, McpServer, Toolkit } from "effect/ai";
 import * as GetLinkTool from "./get-link-tool.ts";
 import * as ListLinksTool from "./list-links-tool.ts";
+import * as ListSpacesTool from "./list-spaces-tool.ts";
 import * as SaveLinkTool from "./save-link-tool.ts";
 import * as SearchLinksTool from "./search-links-tool.ts";
 import * as SetLinkStatusTool from "./set-link-status-tool.ts";
@@ -12,6 +13,7 @@ export const toolkit = Toolkit.make(
   SaveLinkTool.tool,
   SearchLinksTool.tool,
   ListLinksTool.tool,
+  ListSpacesTool.tool,
   GetLinkTool.tool,
   SetLinkStatusTool.tool,
 );
@@ -23,6 +25,7 @@ const handlers = toolkit.toLayer(
       save_link: SaveLinkTool.handle(api),
       search_links: SearchLinksTool.handle(api),
       list_links: ListLinksTool.handle(api),
+      list_spaces: ListSpacesTool.handle(api),
       get_link: GetLinkTool.handle(api),
       set_link_status: SetLinkStatusTool.handle(api),
     });
@@ -35,6 +38,7 @@ const texts: Record<string, (structured: any) => string> = {
   [SaveLinkTool.tool.name]: SaveLinkTool.text,
   [SearchLinksTool.tool.name]: SearchLinksTool.text,
   [ListLinksTool.tool.name]: ListLinksTool.text,
+  [ListSpacesTool.tool.name]: ListSpacesTool.text,
   [GetLinkTool.tool.name]: GetLinkTool.text,
   [SetLinkStatusTool.tool.name]: SetLinkStatusTool.text,
 };

@@ -112,6 +112,7 @@ const expectedTools = [
   { name: "save_link", annotations: { readOnlyHint: false, openWorldHint: false } },
   { name: "search_links", annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "list_links", annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: "list_spaces", annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "get_link", annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "set_link_status", annotations: { destructiveHint: false, idempotentHint: true } },
   { name: "list_open_tabs", annotations: { readOnlyHint: true, destructiveHint: false } },

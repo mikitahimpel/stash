@@ -7,6 +7,7 @@ import * as Device from "@stash/contracts-domain/device";
 import * as Digest from "@stash/contracts-domain/digest";
 import * as Errors from "@stash/contracts-domain/errors";
 import * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
 import * as Tab from "@stash/contracts-domain/tab";
 import type * as Tag from "@stash/contracts-domain/tag";
 import * as User from "@stash/contracts-domain/user";
@@ -191,6 +192,7 @@ const groups = (state: State) => {
         url: input.url,
         title: input.title ?? null,
         tags: input.tags ?? [],
+        space: input.space ?? null,
       }),
     );
   const queue = (deviceId: Device.DeviceId, payload: Command.CommandPayload) => {
@@ -207,10 +209,28 @@ const groups = (state: State) => {
   };
   const matches = (
     link: Link.Link,
-    query: { readonly type?: Link.LinkType; readonly tag?: Tag.TagName },
+    query: {
+      readonly type?: Link.LinkType;
+      readonly tag?: Tag.TagName;
+      readonly space?: string;
+    },
   ) =>
     (query.type === undefined || link.type === query.type) &&
-    (query.tag === undefined || link.tags.includes(query.tag));
+    (query.tag === undefined || link.tags.includes(query.tag)) &&
+    (query.space === undefined || link.space?.name.toLowerCase() === query.space.toLowerCase());
+
+  /** The spaces of the links, most links first, as `GET /spaces` answers. */
+  const spaces = () => {
+    const byKey = new Map<string, { space: Space.Space; linkCount: number }>();
+    for (const link of state.links.values()) {
+      if (link.space == null) continue;
+      const key = link.space.name.toLowerCase();
+      byKey.set(key, { space: link.space, linkCount: (byKey.get(key)?.linkCount ?? 0) + 1 });
+    }
+    return [...byKey.values()]
+      .sort((a, b) => b.linkCount - a.linkCount)
+      .map(({ space, linkCount }) => ({ ...space, linkCount }));
+  };
 
   const links = HttpApiBuilder.group(Api.StashApi, "links", (handlers) =>
     handlers
@@ -233,6 +253,7 @@ const groups = (state: State) => {
           };
         }),
       )
+      .handle("spaces", () => Effect.sync(() => ({ spaces: spaces() })))
       .handle("get", ({ params }) => findIn(state.links, "link", params.id))
       .handle("update", ({ params, payload }) =>
         Effect.map(findIn(state.links, "link", params.id), (link) =>

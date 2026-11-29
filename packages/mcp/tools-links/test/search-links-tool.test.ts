@@ -14,7 +14,7 @@ describe("search_links", () => {
         result.content[0]!.text,
         [
           "2 matching links, best first:",
-          "- A video about economics — https://example.com/videos/economics (id seed-video, new, video, #economics)",
+          "- A video about economics — https://example.com/videos/economics (id seed-video, new, video, space Learning, #economics)",
           "  How markets set prices.",
           "- https://example.com/economics/notes (id seed-bare, new)",
         ].join("\n"),

@@ -140,9 +140,10 @@ These are the tools `apps/mcp/src/mcp-server.ts` registers, from `packages/mcp/t
 | Tool | Package | What it does | Annotations |
 |---|---|---|---|
 | `save_link` | `tools-links` | Save a URL (optional title and tags). Tags, type and summary are added in the background | not read-only |
-| `search_links` | `tools-links` | Search by meaning and keywords (`hybrid` or `keyword`), filter by type, status, tag; up to 50 hits | read-only |
-| `list_links` | `tools-links` | List links newest first, all (`recent`) or `unseen`, filter by tag, type, status, with a cursor | read-only |
-| `get_link` | `tools-links` | Get one link by id, with summary, tags and status | read-only |
+| `search_links` | `tools-links` | Search by meaning and keywords (`hybrid` or `keyword`), filter by type, status, tag, space; up to 50 hits | read-only |
+| `list_links` | `tools-links` | List links newest first, all (`recent`) or `unseen`, filter by tag, type, status, space, with a cursor | read-only |
+| `list_spaces` | `tools-links` | The browser spaces (Zen workspaces, tab groups) that hold links, with counts | read-only |
+| `get_link` | `tools-links` | Get one link by id, with summary, tags, status and space | read-only |
 | `set_link_status` | `tools-links` | Mark a link `new`, `seen` or `done` (an old client's `archived` is taken as `done`, here and in the `status` filters) | idempotent, not destructive |
 | `list_open_tabs` | `tools-tabs` | List the tabs each device last reported, optionally for one device | read-only |
 | `archive_tab` | `tools-tabs` | Mark an open tab done: save it as a done link, then close it on its device | not destructive |

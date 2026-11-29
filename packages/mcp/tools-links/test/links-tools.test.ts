@@ -11,6 +11,7 @@ describe("LinksTools.layer", () => {
       assert.deepStrictEqual([...tools.keys()].sort(), [
         "get_link",
         "list_links",
+        "list_spaces",
         "save_link",
         "search_links",
         "set_link_status",
