@@ -63,6 +63,8 @@ packages/
   config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base)
 ```
 
+Native apps (an iOS app in Swift), the Swift client generated from the contracts and the rule that `apps/` holds entry points only are planned in [native.md](native.md).
+
 Workspace globs are `apps/*` and `packages/*/*`. **Packages are never nested inside another package** (Turborepo rejects it, and it would break isolation).
 
 ## Context isolation rules

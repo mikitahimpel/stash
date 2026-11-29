@@ -22,7 +22,7 @@ packages/
   web/                web features and UI kit                                           → packages/web/CLAUDE.md
   extension/          extension features                                                → packages/extension/CLAUDE.md
   config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base)
-docs/                 architecture.md, contributing.md (how to add a package), deploy.md
+docs/                 architecture.md, contributing.md (how to add a package), deploy.md, native.md (plan)
 ```
 
 Workspace globs are `apps/*` and `packages/*/*`. A package is `packages/<context>/<name>`, and
