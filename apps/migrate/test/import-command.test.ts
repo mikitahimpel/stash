@@ -1,17 +1,17 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import * as Links from "@stash/contracts-api/links";
+import * as CraftTesting from "@stash/migrate-craft/testing";
+import * as BatchImporter from "@stash/migrate-importer/batch-importer";
+import type * as StashApiClient from "@stash/migrate-importer/stash-api-client";
+import * as ZenTesting from "@stash/migrate-zen/testing";
 import { Context, Effect, FileSystem, Layer } from "effect";
 import { Command } from "effect/cli";
 import { TestConsole } from "effect/testing";
-import * as BatchImporter from "../src/batch-importer.ts";
 import * as ImportCommand from "../src/import-command.ts";
-import type * as StashApiClient from "../src/stash-api-client.ts";
-import * as Encode from "./mozlz4-encode.ts";
 import * as Stub from "./stash-api-stub.ts";
 
-const zenFixture = `${import.meta.dirname}/fixtures/zen-session.synthetic.json`;
-const craftFixture = `${import.meta.dirname}/fixtures/craft-export.synthetic`;
+const zenFixture = ZenTesting.sessionFixture;
+const craftFixture = CraftTesting.exportFixture;
 
 const zenUrls = [
   "https://example.com/docs/guide",
@@ -50,51 +50,6 @@ const withStub = <A, E>(
 
 const output = Effect.map(TestConsole.logLines, (lines) => lines.join("\n"));
 
-describe("collect", () => {
-  it("dedupes by URL, drops invalid URLs and keeps the first title", () => {
-    const set = BatchImporter.collect([
-      { url: "https://example.com/a", title: null },
-      { url: "https://example.com/b", title: "  B  " },
-      { url: "https://example.com/a", title: "A, found later" },
-      { url: "https://example.com/b", title: "B again" },
-      { url: "about:blank", title: "Not a link" },
-      { url: "file:///tmp/x", title: null },
-      { url: "https://example.com/c", title: "x".repeat(1200) },
-    ]);
-    expect(set.duplicates).toBe(2);
-    expect(set.invalid).toBe(2);
-    expect(set.links).toEqual([
-      { url: "https://example.com/a", title: "A, found later" },
-      { url: "https://example.com/b", title: "B" },
-      { url: "https://example.com/c", title: "x".repeat(1000) },
-    ]);
-  });
-});
-
-describe("toBatches", () => {
-  const links = BatchImporter.collect(
-    Array.from({ length: 5 }, (_, i) => ({ url: `https://example.com/${i}`, title: null })),
-  ).links;
-
-  it("chunks links, the last batch carrying the rest", () => {
-    expect(BatchImporter.toBatches(links, 2).map((batch) => batch.length)).toEqual([2, 2, 1]);
-  });
-
-  it("clamps the batch size to what the api accepts", () => {
-    expect(BatchImporter.toBatches(links, 0)).toHaveLength(5);
-    const many = BatchImporter.collect(
-      Array.from({ length: Links.maxBatchSize + 1 }, (_, i) => ({
-        url: `https://example.com/${i}`,
-        title: null,
-      })),
-    ).links;
-    expect(BatchImporter.toBatches(many, 10_000).map((batch) => batch.length)).toEqual([
-      Links.maxBatchSize,
-      1,
-    ]);
-  });
-});
-
 describe("--dry-run", () => {
   it.effect("prints counts for a Zen session without network", () =>
     Effect.gen(function* () {
@@ -132,7 +87,7 @@ describe("--dry-run", () => {
       const dir = yield* fs.makeTempDirectoryScoped();
       const file = `${dir}/recovery.jsonlz4`;
       const json: unknown = JSON.parse(yield* fs.readFileString(zenFixture));
-      yield* fs.writeFile(file, Encode.encodeJson(json));
+      yield* fs.writeFile(file, ZenTesting.encodeJson(json));
       yield* run(["--zen", file, "--dry-run"], noClient);
       expect(yield* output).toContain("links: 4");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

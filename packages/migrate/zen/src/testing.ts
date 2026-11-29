@@ -1,4 +1,4 @@
-import * as MozLz4 from "../src/mozlz4.ts";
+import * as MozLz4 from "./mozlz4.ts";
 
 /**
  * Test-only LZ4 block encoder: a greedy matcher that emits real back-references, so the fixtures
@@ -74,3 +74,6 @@ export const encode = (bytes: Uint8Array): Uint8Array => {
 
 export const encodeJson = (value: unknown): Uint8Array =>
   encode(new TextEncoder().encode(JSON.stringify(value)));
+
+/** A synthetic Zen session store as plain JSON (invented URLs and titles). */
+export const sessionFixture = `${import.meta.dirname}/../test/fixtures/zen-session.synthetic.json`;

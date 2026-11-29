@@ -89,6 +89,8 @@ describe("context boundaries", () => {
     ["packages/extension/capture/src/a.ts", "@stash/web-ui", "@stash/ext-platform"],
     ["apps/mac-agent/src/a.ts", "@stash/backend-links", "@stash/contracts-api"],
     ["apps/migrate/src/a.ts", "@stash/ext-capture", "@stash/contracts-domain"],
+    ["apps/migrate/src/a.ts", "@stash/backend-links", "@stash/migrate-zen"],
+    ["packages/migrate/zen/src/a.ts", "@stash/web-ui", "@stash/migrate-craft"],
   ])("%s rejects %s and allows %s", (path, banned, allowed) => {
     const bad = lint({ [path]: `import * as X from "${banned}";\nexport const x = X;\n` });
     expect(bad.status).not.toBe(0);

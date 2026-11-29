@@ -2,7 +2,7 @@ import { NodeHttpClient, NodeRuntime, NodeServices } from "@effect/platform-node
 import { Effect, Layer } from "effect";
 import { Command } from "effect/cli";
 import * as ImportCommand from "./import-command.ts";
-import * as StashApiClient from "./stash-api-client.ts";
+import * as StashApiClient from "@stash/migrate-importer/stash-api-client";
 
 // Entry point: `pnpm --filter @stash/migrate import --zen <file> | --craft <dir> [--dry-run]`.
 // Without `--dry-run`, run it through `pp run` so STASH_API_URL and STASH_API_TOKEN are set.

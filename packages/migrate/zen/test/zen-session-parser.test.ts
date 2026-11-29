@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect } from "effect";
 import { readFileSync } from "node:fs";
 import * as ZenSessionParser from "../src/zen-session-parser.ts";
-import * as Encode from "./mozlz4-encode.ts";
+import * as Encode from "../src/testing.ts";
 
 const fixture: unknown = JSON.parse(
   readFileSync(new URL("./fixtures/zen-session.synthetic.json", import.meta.url), "utf-8"),

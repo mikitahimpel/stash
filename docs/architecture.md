@@ -60,6 +60,7 @@ packages/
   mcp/                tools-links/ tools-tabs/ tools-digest/ platform/
   web/                links/ search/ open-tabs/ settings/ auth/ ui/ api-client/ platform/
   extension/          capture/ popup/ tab-sync/ device-commands/ platform/
+  migrate/            zen/ craft/ importer/
   config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base)
 ```
 
@@ -69,7 +70,7 @@ Workspace globs are `apps/*` and `packages/*/*`. **Packages are never nested ins
 
 ## Context isolation rules
 
-Each context (backend, mcp, web, extension, mac-agent) is isolated, so working in one never requires loading another into your head.
+Each context (backend, mcp, web, extension, mac-agent, migrate) is isolated, so working in one never requires loading another into your head.
 
 | Package lives in | May depend on |
 |---|---|
@@ -78,6 +79,7 @@ Each context (backend, mcp, web, extension, mac-agent) is isolated, so working i
 | `packages/mcp/*`, `apps/mcp` | `contracts/*`, `mcp/*` |
 | `packages/web/*`, `apps/web` | `contracts/*`, `web/*` |
 | `packages/extension/*`, `apps/extension` | `contracts/*`, `extension/*` |
+| `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
 | `packages/config/*` | — (consumed by all) |
 
 Enforced by:

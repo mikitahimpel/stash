@@ -4,16 +4,17 @@ Read the root [CLAUDE.md](../../CLAUDE.md) first.
 
 ## Purpose
 
-A one-off CLI that imports existing links into the stash: parsers for Zen session backups
-(`recovery.jsonlz4`) and a Craft export, plus a batch importer that posts them to the API. It is a
-context of its own with no `packages/` counterpart.
+A one-off CLI that imports existing links into the stash from Zen session backups
+(`recovery.jsonlz4`) or a Craft export. It holds only the wiring: CLI parsing and the live layers.
+The parsers and the batch importer live in the migrate context (`packages/migrate`, see
+[packages/migrate/CLAUDE.md](../../packages/migrate/CLAUDE.md)).
 
 ## May depend on
 
-- `@stash/contracts-*`: the batch import endpoint through `HttpApiClient` from
-  `@stash/contracts-api`, and the schemas from `@stash/contracts-domain`.
+- `@stash/contracts-*`: the schemas and limits of the batch import endpoint.
+- `@stash/migrate-*`: the parsers and the importer.
 - `@stash/config-*` (dev tooling).
-- Third-party packages from the catalog (`effect`, `@effect/platform-node`, an lz4 decoder).
+- Third-party packages from the catalog (`effect`, `@effect/platform-node`).
 
 Never import `@stash/backend-*`, `@stash/mcp-*`, `@stash/web-*` or `@stash/ext-*`. oxlint enforces
 this.
@@ -24,8 +25,8 @@ this.
 
 ## Platform
 
-There is no platform package. Use `@effect/platform-node` (`FileSystem`, `HttpClient`) behind small
-services so the parsers are pure functions over bytes or strings.
+There is no platform package. `src/main.ts` provides `@effect/platform-node` (`FileSystem`,
+`Path`, `HttpClient`) to the command.
 
 ## Rules
 
@@ -51,12 +52,12 @@ PROTON_PASS_AGENT_REASON="stash import" pp run --env-file .env -- \
 
 ## Testing
 
-Vitest with `@effect/vitest`. Each parser has a synthetic fixture (invented URLs and titles) that is
-built in the test or committed as a small hand-written file. Test the importer with a fake API layer.
+Vitest with `@effect/vitest`. The app keeps only end-to-end runs of the command
+(`test/import-command.test.ts`) against a stub API (`test/stash-api-stub.ts`), with the synthetic
+fixtures from `@stash/migrate-zen/testing` and `@stash/migrate-craft/testing`. Unit tests of the
+parsers and the importer belong in their packages.
 
 ## File naming
 
-- `src/main.ts` (entry), `src/import-command.ts` (CLI), `src/stash-api-client.ts`,
-  `src/zen-session-parser.ts`, `src/craft-export-parser.ts`, `src/batch-importer.ts`
-- `test/zen-session-parser.test.ts`, `test/fixtures/zen-session.synthetic.json`,
-  `test/stash-api-stub.ts` (fake api for the importer)
+- `src/main.ts` (entry: live layers), `src/import-command.ts` (CLI flags and the run)
+- `test/import-command.test.ts`, `test/stash-api-stub.ts` (fake api for the command)

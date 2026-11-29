@@ -6,7 +6,7 @@ import * as User from "@stash/contracts-domain/user";
 import { Context, DateTime, Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
-import * as StashApiClient from "../src/stash-api-client.ts";
+import * as StashApiClient from "@stash/migrate-importer/stash-api-client";
 
 // A fake `apps/api` that serves the real links group from memory. It dedupes by URL like the real
 // api, so a rerun stores nothing twice. The importer reaches it through its own `StashApiClient`
