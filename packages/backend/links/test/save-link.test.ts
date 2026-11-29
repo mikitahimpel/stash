@@ -44,6 +44,7 @@ describe("saveLink", () => {
         author: null,
         enrichedAt: null,
         updatedAt: saved.updatedAt,
+        space: null,
         created: true,
       });
       expect(saved.updatedAt).toBeDefined();

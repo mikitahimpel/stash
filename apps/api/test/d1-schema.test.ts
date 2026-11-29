@@ -693,11 +693,13 @@ describe("migrations 0011 to 0022: users, and every row to the owner (#177)", ()
       expect(count(database, table), table).toBe(counts[table]);
       expect(count(database, table, "user_id = 'owner'"), table).toBe(counts[table]);
     }
-    // Every column a link had is as it was, `seq` and `updated_at` included.
+    // Every column a link had is as it was, `seq` and `updated_at` included. Later migrations
+    // add columns of their own (the version of its vector, its space).
     const linksAfter = all(database, "SELECT * FROM links ORDER BY seq");
-    expect(linksAfter.map(({ user_id: _user, vector_version: _version, ...rest }) => rest)).toEqual(
-      linksBefore,
-    );
+    const added = ["user_id", "vector_version", "space", "space_key", "space_color"];
+    const withoutAdded = (row: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(row).filter(([column]) => !added.includes(column)));
+    expect(linksAfter.map(withoutAdded)).toEqual(linksBefore);
     // Tokens keep their hashes, so every device and the MCP connector stay signed in.
     expect(all(database, "SELECT id, hash, device_id, name, revoked_at FROM api_tokens")).toEqual(
       tokensBefore,
@@ -944,6 +946,37 @@ describe("migration 0026: archived is done (#193)", () => {
         .all()
         .map((row) => row["status"]),
     ).toEqual(["done", "done"]);
+  });
+});
+
+describe("migration 0027: spaces (#195)", () => {
+  it("keeps existing links and tabs without a space, and touches a link that moves", () => {
+    const before = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+    for (const file of migrationFiles.filter((name) => prefix(name) < 27)) {
+      before.exec(Fs.readFileSync(`${migrationsDir}${file}`, "utf8"));
+    }
+    before.exec(
+      `INSERT INTO links (id, user_id, url) VALUES ('l1', 'owner', 'https://example.com/a')`,
+    );
+    before.exec("UPDATE links SET updated_at = '2026-02-01T00:00:00.000Z'");
+    before.exec(Fs.readFileSync(`${migrationsDir}0027-spaces.sql`, "utf8"));
+    const row = () =>
+      before.prepare("SELECT space, space_key, space_color, updated_at FROM links").get();
+    expect(row()).toEqual({
+      space: null,
+      space_key: null,
+      space_color: null,
+      updated_at: "2026-02-01T00:00:00.000Z",
+    });
+    before.exec(
+      `UPDATE links SET space = 'Learning', space_key = 'learning', space_color = 'green'`,
+    );
+    expect(row()?.["updated_at"]).not.toBe("2026-02-01T00:00:00.000Z");
+    expect(
+      before
+        .prepare("SELECT name FROM pragma_table_info('open_tabs') WHERE name GLOB 'space_*'")
+        .all(),
+    ).toEqual([{ name: "space_name" }, { name: "space_color" }]);
   });
 });
 

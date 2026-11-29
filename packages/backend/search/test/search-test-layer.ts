@@ -18,6 +18,8 @@ export interface Fixture {
   readonly tags?: ReadonlyArray<string>;
   /** The device the link was saved from. */
   readonly deviceId?: string;
+  /** The space the link was saved from. */
+  readonly space?: string;
   /**
    * What the link's vector embeds (with `fakeEmbedding`). Defaults to title, summary and text. Set
    * it to model content that only Vectorize knows, such as a transcript kept in R2.
@@ -35,6 +37,7 @@ export const fixtures: ReadonlyArray<Fixture> = [
     summary: "An introduction to supply and demand.",
     type: "article",
     tags: ["economics", "reading"],
+    space: "Learning",
   },
   {
     id: "link-econ-video",
@@ -100,10 +103,11 @@ const insert = (userId: string, all: ReadonlyArray<Fixture>) =>
       ...all.map(
         (f, index) =>
           D1Database.sql`INSERT INTO links (id, user_id, url, title, summary, text, type, status,
-              source_device_id, created_at)
+              source_device_id, created_at, space, space_key)
             VALUES (${f.id}, ${userId}, ${`https://example.com/${f.id}`}, ${f.title},
               ${f.summary ?? null}, ${f.text ?? null}, ${f.type ?? null}, ${f.status ?? "new"},
-              ${f.deviceId ?? null}, ${`2026-01-0${index + 1}T00:00:00.000Z`})`,
+              ${f.deviceId ?? null}, ${`2026-01-0${index + 1}T00:00:00.000Z`}, ${f.space ?? null},
+              ${f.space?.toLowerCase() ?? null})`,
       ),
       ...all.flatMap((f) =>
         (f.tags ?? []).map(

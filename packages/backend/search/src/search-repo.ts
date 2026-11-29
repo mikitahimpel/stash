@@ -2,6 +2,7 @@ import * as D1Database from "@stash/backend-platform/d1-database";
 import * as Security from "@stash/contracts-api/security";
 import type * as Device from "@stash/contracts-domain/device";
 import * as Link from "@stash/contracts-domain/link";
+import * as Space from "@stash/contracts-domain/space";
 import * as Tag from "@stash/contracts-domain/tag";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -16,6 +17,8 @@ export interface SearchFilters {
   readonly type?: Link.LinkType;
   readonly status?: Link.LinkStatus;
   readonly tag?: Tag.TagName;
+  /** The space the link is in: its name, ignoring case. */
+  readonly space?: string;
   /** The device the link was saved from. */
   readonly deviceId?: Device.DeviceId;
   /** Saved at or after this moment. */
@@ -81,6 +84,11 @@ const filterSql = (filters: SearchFilters): { sql: string; params: Array<D1Datab
     );
     params.push(filters.tag);
   }
+  if (filters.space !== undefined) {
+    // `space_key` is the name lowercased, as the links feature writes it.
+    conditions.push("l.space_key = ?");
+    params.push(filters.space.trim().toLowerCase());
+  }
   if (filters.deviceId !== undefined) {
     conditions.push("l.source_device_id = ?");
     params.push(filters.deviceId);
@@ -114,16 +122,34 @@ const PostColumn = Schema.NullOr(Schema.String).pipe(
   ),
 );
 
-/** A `links` row with its tags as a JSON array, decoded into a `Link`. */
+/** A `links` row with its tags as a JSON array and its space as two columns. */
 const LinkRow = Schema.Struct({
   ...Link.Link.fields,
   tags: Schema.fromJsonString(Schema.Array(Tag.TagName)),
   post: PostColumn,
+  spaceName: Schema.NullOr(Schema.String),
+  spaceColor: Schema.NullOr(Schema.String),
 });
+
+const isSpaceName = Schema.is(Space.SpaceName);
+const isSpaceColor = Schema.is(Space.SpaceColor);
+
+/** The stored space, or none: a value another version wrote that this one can't read is none. */
+const toSpace = (name: string | null, color: string | null): Space.Space | null => {
+  if (name === null || !isSpaceName(name)) return null;
+  return isSpaceColor(color) ? { name, color } : { name };
+};
+
+/** The row as a `Link`: a link that is no post has no `post` key, and `space` is always there. */
+const toLink = ({ post, spaceName, spaceColor, ...row }: typeof LinkRow.Type): Link.Link => {
+  const link = { ...row, space: toSpace(spaceName, spaceColor) };
+  return post === null ? link : { ...link, post };
+};
 
 const linkColumns = `l.id, l.url, l.canonical_url AS canonicalUrl, l.title, l.status, l.type,
   l.summary, l.language, l.image_url AS imageUrl, l.author, l.post, l.source_device_id AS sourceDeviceId, l.created_at AS createdAt,
   l.enriched_at AS enrichedAt, COALESCE(l.updated_at, l.created_at) AS updatedAt,
+  l.space AS spaceName, l.space_color AS spaceColor,
   (SELECT json_group_array(name) FROM (SELECT t.name FROM link_tags AS lt
     JOIN tags AS t ON t.id = lt.tag_id WHERE lt.link_id = l.id ORDER BY t.name)) AS tags`;
 
@@ -182,12 +208,8 @@ export const make = Effect.gen(function* () {
           ...ids,
         ),
       ).pipe(
-        // A link that is no post has no `post` key.
         Effect.map(
-          (rows) =>
-            new Map<Link.LinkId, Link.Link>(
-              rows.map(({ post, ...link }) => [link.id, post === null ? link : { ...link, post }]),
-            ),
+          (rows) => new Map<Link.LinkId, Link.Link>(rows.map((row) => [row.id, toLink(row)])),
         ),
         provide,
       );

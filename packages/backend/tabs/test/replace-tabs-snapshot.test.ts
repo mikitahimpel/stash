@@ -184,13 +184,14 @@ describe("replaceTabsSnapshot", () => {
     }).pipe(Effect.provide(TabsTestLayer.layer)),
   );
 
-  it.effect("keeps the active time, window and icon a device reports", () =>
+  it.effect("keeps the active time, window, space and icon a device reports", () =>
     Effect.gen(function* () {
       yield* report()("2026-02-01T10:00:00.000Z", [
         {
           ...tab("https://example.com/full"),
           lastActiveAt: at("2026-02-01T09:59:00.000Z"),
           window: { id: "3", name: "Research" },
+          space: { name: "Learning", color: "blue" },
           faviconUrl: Link.Url.make("https://example.com/favicon.ico"),
         },
         { ...tab("https://example.com/plain"), window: { id: "4" } },
@@ -199,9 +200,11 @@ describe("replaceTabsSnapshot", () => {
       const [full, plain] = snapshot?.tabs ?? [];
       expect(iso(full?.lastActiveAt ?? null)).toBe("2026-02-01T09:59:00.000Z");
       expect(full?.window).toEqual({ id: "3", name: "Research" });
+      expect(full?.space).toEqual({ name: "Learning", color: "blue" });
       expect(full?.faviconUrl).toBe("https://example.com/favicon.ico");
       expect(plain).not.toHaveProperty("lastActiveAt");
       expect(plain).not.toHaveProperty("faviconUrl");
+      expect(plain).not.toHaveProperty("space");
       expect(plain?.window).toEqual({ id: "4" });
     }).pipe(Effect.provide(TabsTestLayer.layer)),
   );

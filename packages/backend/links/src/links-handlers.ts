@@ -14,6 +14,7 @@ import * as ListLinks from "./list/list-links.ts";
 import * as SaveLink from "./save/save-link.ts";
 import * as SaveLinksBatch from "./save/save-links-batch.ts";
 import * as SaveRateLimiter from "./save/save-rate-limiter.ts";
+import * as ListSpaces from "./spaces/list-spaces.ts";
 
 // Database, queue and KV failures are defects here: the endpoints declare no error for them, so
 // they answer 500. An unknown cursor answers 400 through the respondable `BadRequest`.
@@ -56,6 +57,9 @@ export const layer = HttpApiBuilder.group(Api.StashApi, "links", (handlers) =>
           Effect.catchTag("DatabaseError", Effect.die),
           Effect.catchTag("InvalidCursor", () => Effect.die(new HttpApiError.BadRequest({}))),
         ),
+      )
+      .handle("spaces", () =>
+        ListSpaces.listSpaces().pipe(withServices, Effect.catchTag("DatabaseError", Effect.die)),
       )
       .handle("get", ({ params }) =>
         GetLink.getLink(params.id).pipe(withServices, Effect.catchTag("DatabaseError", Effect.die)),
