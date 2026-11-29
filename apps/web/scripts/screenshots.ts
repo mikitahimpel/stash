@@ -439,7 +439,10 @@ const answerFixtures = (page: Page, tabs: Fixtures.TabsScene | undefined) => {
     const path = url.pathname.replace(/^\/api/, "");
     const answer =
       route.request().method() === "GET" &&
-      (path.startsWith("/links") || path === "/devices" || (path === "/tabs" && tabs !== undefined))
+      (path.startsWith("/links") ||
+        path === "/spaces" ||
+        path === "/devices" ||
+        (path === "/tabs" && tabs !== undefined))
         ? fixtures.answer("GET", url)
         : undefined;
     return answer === undefined ? route.fallback() : route.fulfill({ json: answer });
