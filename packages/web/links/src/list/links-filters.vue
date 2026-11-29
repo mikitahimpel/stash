@@ -35,7 +35,9 @@ const types = Link.LinkType.literals.map((value) => ({
       :model-value="filters.feed"
       @update:model-value="(feed) => update({ feed })"
     />
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
+    <!-- On phones the filters take their own line: beside the four feeds they fit or wrap by a
+         few pixels of text width, so they would jump when the font loads. -->
+    <div class="flex flex-wrap items-center gap-2 max-sm:w-full" role="group" aria-label="Filters">
       <FilterMenu
         label="Type"
         :options="types"
