@@ -9,6 +9,7 @@ import ListRow from "@stash/web-ui/list-row";
 import ListRowSkeleton from "@stash/web-ui/list-row-skeleton";
 import ListRowTitle from "@stash/web-ui/list-row-title";
 import SegmentedControl from "@stash/web-ui/segmented-control";
+import Skeleton from "@stash/web-ui/skeleton";
 import SectionHeader from "@stash/web-ui/section-header";
 import { useDelayedLoading } from "@stash/web-ui/use-delayed-loading";
 import * as DateTime from "effect/DateTime";
@@ -104,7 +105,16 @@ const dismissCreated = () => {
       :data-state="loading ? 'loading' : undefined"
       :class="loading ? undefined : 'invisible'"
     >
-      <ListRowSkeleton v-for="n in 2" :key="n" as="li" trailing />
+      <ListRowSkeleton v-for="n in 2" :key="n" as="li" trailing>
+        <!-- The mode's control and its hint, which wraps to two lines on a phone. -->
+        <div class="flex flex-col items-start gap-2">
+          <Skeleton shape="chip" class="w-56" />
+          <div>
+            <Skeleton class="w-64" />
+            <Skeleton class="w-40 sm:hidden" />
+          </div>
+        </div>
+      </ListRowSkeleton>
     </ul>
     <ErrorState
       v-else-if="AsyncResult.isFailure(rows)"
