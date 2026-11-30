@@ -2,12 +2,10 @@ import * as Invite from "@stash/contracts-domain/invite";
 import * as SignIn from "@stash/contracts-domain/sign-in";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
-import * as Auth from "./auth-group.ts";
 import * as ErrorStatuses from "./error-statuses.ts";
 import * as Security from "./security.ts";
 
-// Passkeys and Sign in with Google (#178), and the linked ways to sign in of a user. The GitHub
-// Device Flow stays in `auth`.
+// Passkeys and Sign in with Google (#178), and the linked ways to sign in of a user.
 
 /** Signed in. The response also sets the session cookie. */
 export const SignedIn = Schema.Struct({ me: Security.UserPrincipal });
@@ -67,18 +65,6 @@ export type GoogleLink = typeof GoogleLink.Type;
 export const GoogleLinkStarted = Schema.Struct({ url: Schema.String });
 export type GoogleLinkStarted = typeof GoogleLinkStarted.Type;
 
-/** A device flow started with `auth.deviceStart`, to link its GitHub account. */
-export const GithubLink = Schema.Struct({ flowId: Auth.DeviceFlowId });
-export type GithubLink = typeof GithubLink.Type;
-
-/** Where linking GitHub stands, like `DeviceFlowStatus`. `complete` carries the linked account. */
-export const GithubLinkStatus = Schema.Union([
-  Auth.DeviceFlowPending,
-  Auth.DeviceFlowSlowDown,
-  Schema.Struct({ status: Schema.Literal("complete"), account: SignIn.LinkedAccount }),
-]);
-export type GithubLinkStatus = typeof GithubLinkStatus.Type;
-
 /** The error codes `googleCallback` puts on the page it returns to (`?signin=<code>`). */
 export const GoogleCallbackError = Schema.Literals([
   /** Google said no, or the user cancelled. */
@@ -107,13 +93,12 @@ export const callbackErrorParam = "signin";
  *   accepted); and Google's authorization code flow with PKCE (`googleStart` redirects to Google,
  *   which returns to `googleCallback`, which sets the session cookie and redirects to the page the
  *   user wanted, or back to the login page with `?signin=<GoogleCallbackError>`). A Google
- *   account signs up only with an invite; the owner links theirs in Settings.
+ *   account signs up only with an invite, except the first owner's (`OWNER_EMAIL`).
  * - **Guarded**, and only for a web session (`Forbidden` for an API token): Settings → Security.
  *   `methods` lists them; passkeys are added (`passkeyAddOptions`, `passkeyAdd`) and removed;
- *   Google and GitHub are linked (`googleLink`, then the same callback; `githubLink` polls a
- *   device flow from `auth.deviceStart`) and unlinked (`accountRemove`). The last way to sign in
- *   is never removed (`Conflict`), and an account that signs another user in is not linked
- *   (`Conflict`).
+ *   Google is linked (`googleLink`, then the same callback) and unlinked (`accountRemove`). The
+ *   last way to sign in is never removed (`Conflict`), and an account that signs another user in
+ *   is not linked (`Conflict`).
  *
  * Without `GOOGLE_CLIENT_ID` the Google routes answer 503 and `providers.google` is `false`.
  */
@@ -174,16 +159,6 @@ export class SignInGroup extends HttpApiGroup.make("signIn")
       payload: GoogleLink,
       success: GoogleLinkStarted,
       error: ErrorStatuses.Forbidden,
-    }).middleware(Security.Authorization),
-    HttpApiEndpoint.post("githubLink", "/auth/github/link", {
-      payload: GithubLink,
-      success: GithubLinkStatus,
-      error: [
-        ErrorStatuses.Forbidden,
-        ErrorStatuses.DeviceFlowExpired,
-        ErrorStatuses.DeviceFlowDenied,
-        ErrorStatuses.Conflict,
-      ],
     }).middleware(Security.Authorization),
     HttpApiEndpoint.delete("accountRemove", "/auth/accounts/:id", {
       params: { id: SignIn.AccountId },

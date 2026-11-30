@@ -27,8 +27,6 @@ const routes = [
   ["tokens", "create", "POST", "/tokens"],
   ["tokens", "revoke", "DELETE", "/tokens/:id"],
   ["auth", "me", "GET", "/auth/me"],
-  ["auth", "deviceStart", "POST", "/auth/device/start"],
-  ["auth", "devicePoll", "POST", "/auth/device/poll"],
   ["auth", "logout", "POST", "/auth/logout"],
   ["digest", "latest", "GET", "/digest/latest"],
   ["pairings", "approve", "POST", "/pairings"],
@@ -54,7 +52,6 @@ const routes = [
   ["signIn", "passkeyAdd", "POST", "/auth/passkeys"],
   ["signIn", "passkeyRemove", "DELETE", "/auth/passkeys/:id"],
   ["signIn", "googleLink", "POST", "/auth/google/link"],
-  ["signIn", "githubLink", "POST", "/auth/github/link"],
   ["signIn", "accountRemove", "DELETE", "/auth/accounts/:id"],
 ] as const;
 
@@ -130,8 +127,6 @@ describe("StashApi", () => {
       .filter(([group, name]) => !isGuarded(group, name))
       .map(([group, name]) => `${group}.${name}`);
     expect(open).toEqual([
-      "auth.deviceStart",
-      "auth.devicePoll",
       "pairings.claim",
       "invites.check",
       "signIn.providers",
@@ -155,8 +150,6 @@ describe("StashApi", () => {
     ["devices", "listCommands", ["200", "401", "403", "404"]],
     ["devices", "ackCommand", ["200", "401", "403", "404", "409"]],
     ["tokens", "create", ["201", "401", "404"]],
-    ["auth", "deviceStart", ["200", "429"]],
-    ["auth", "devicePoll", ["200", "403", "410"]],
     ["auth", "logout", ["204", "401"]],
     ["digest", "latest", ["200", "401", "404"]],
     ["devices", "activity", ["200", "401"]],

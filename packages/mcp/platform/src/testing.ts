@@ -22,19 +22,13 @@ import * as ApiClient from "./api-client.ts";
 
 /**
  * Synthetic api token, not a real one. The fake api accepts it from the start, and `layer` sends it
- * when a request provides no `GrantApiToken`. Tokens minted through `/internal/mcp-tokens` are
- * accepted too, until revoked.
+ * when a request provides no `GrantApiToken`. Tokens minted through
+ * `/internal/mcp-tokens/session` are accepted too, until revoked.
  */
 export const apiToken = "synthetic-mcp-token";
 
 /** The user every token of the fake api acts for. */
 export const userId = User.UserId.make("owner");
-
-/** The numeric id (as text) of the GitHub account `allowedLogin`. */
-export const allowedGithubId = "1001";
-
-/** The only login the fake api's `/internal/mcp-tokens` mints a token for. */
-export const allowedLogin = "synthetic-user";
 
 /** The clock of the fake api: every link and command it creates has this timestamp. */
 export const now = DateTime.makeUnsafe("2026-01-02T03:04:05.000Z");
@@ -53,10 +47,8 @@ export class TestApi extends Context.Service<
   {
     readonly links: Effect.Effect<ReadonlyArray<Link.Link>>;
     readonly commands: Effect.Effect<ReadonlyArray<Command.Command>>;
-    /** Every token minted through `/internal/mcp-tokens`, in order, with the login it is for. */
-    readonly mintedTokens: Effect.Effect<
-      ReadonlyArray<{ readonly token: string; readonly login: string }>
-    >;
+    /** Every token minted through `/internal/mcp-tokens/session`, in order. */
+    readonly mintedTokens: Effect.Effect<ReadonlyArray<{ readonly token: string }>>;
     /** The tokens the fake api accepts now. */
     readonly activeTokens: Effect.Effect<ReadonlyArray<string>>;
     /** Revokes a token, as Settings does: the fake api then answers it with 401. */
@@ -72,7 +64,7 @@ interface State {
   digest: Digest.Digest | undefined;
   /** Tokens the fake api accepts. */
   readonly activeTokens: Set<string>;
-  readonly minted: Array<{ readonly token: string; readonly login: string }>;
+  readonly minted: Array<{ readonly token: string }>;
 }
 
 const makeState = (seed: Seed): State => ({
@@ -128,49 +120,28 @@ const authorizationStub = (state: State) =>
     }),
   );
 
-/** `POST /internal/mcp-tokens`, served on the same fake binding as the `StashApi`. */
+/** `POST /internal/mcp-tokens/session`, served on the same fake binding as the `StashApi`. */
 const internalGroup = (state: State) =>
   HttpApiBuilder.group(InternalApi.InternalApi, "internal", (handlers) =>
-    handlers
-      .handle("createMcpToken", ({ payload }) => {
-        if (payload.login.toLowerCase() !== allowedLogin) {
-          return Effect.fail(
-            new Errors.LoginNotAllowed({ message: "This GitHub login is not allowed" }),
-          );
-        }
-        return Effect.sync(() => {
-          const token = `synthetic-minted-token-${state.minted.length + 1}`;
-          state.minted.push({ token, login: payload.login });
-          state.activeTokens.add(token);
-          return {
-            id: ApiToken.ApiTokenId.make(`token-${state.minted.length}`),
-            deviceId: null,
-            name: ApiToken.mcpTokenName,
-            createdAt: now,
-            revokedAt: null,
-            token: Redacted.make(token),
-          };
-        });
-      })
-      .handle("createMcpTokenForSession", ({ payload }) => {
-        if (payload.session !== webSession) {
-          return Effect.fail(new Errors.Unauthorized({ message: "Unknown session" }));
-        }
-        return Effect.sync(() => {
-          const token = `synthetic-minted-token-${state.minted.length + 1}`;
-          state.minted.push({ token, login: "" });
-          state.activeTokens.add(token);
-          return {
-            id: ApiToken.ApiTokenId.make(`token-${state.minted.length}`),
-            deviceId: null,
-            name: ApiToken.mcpTokenName,
-            createdAt: now,
-            revokedAt: null,
-            token: Redacted.make(token),
-            userId,
-          };
-        });
-      }),
+    handlers.handle("createMcpTokenForSession", ({ payload }) => {
+      if (payload.session !== webSession) {
+        return Effect.fail(new Errors.Unauthorized({ message: "Unknown session" }));
+      }
+      return Effect.sync(() => {
+        const token = `synthetic-minted-token-${state.minted.length + 1}`;
+        state.minted.push({ token });
+        state.activeTokens.add(token);
+        return {
+          id: ApiToken.ApiTokenId.make(`token-${state.minted.length}`),
+          deviceId: null,
+          name: ApiToken.mcpTokenName,
+          createdAt: now,
+          revokedAt: null,
+          token: Redacted.make(token),
+          userId,
+        };
+      });
+    }),
   );
 
 /** The `stash_session` cookie of the fake api's one web session (the owner's). */
@@ -359,8 +330,6 @@ const groups = (state: State) => {
           return yield* Security.CurrentPrincipal;
         }),
       )
-      .handle("deviceStart", () => unsupported("auth.deviceStart"))
-      .handle("devicePoll", () => unsupported("auth.devicePoll"))
       .handle("logout", () => unsupported("auth.logout")),
   );
 
@@ -417,7 +386,6 @@ const groups = (state: State) => {
       .handle("passkeyAdd", () => unsupported("signIn.passkeyAdd"))
       .handle("passkeyRemove", () => unsupported("signIn.passkeyRemove"))
       .handle("googleLink", () => unsupported("signIn.googleLink"))
-      .handle("githubLink", () => unsupported("signIn.githubLink"))
       .handle("accountRemove", () => unsupported("signIn.accountRemove")),
   );
 

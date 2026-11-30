@@ -8,7 +8,6 @@ import * as Ai from "../src/ai.ts";
 import * as Blobs from "../src/blobs.ts";
 import * as D1Database from "../src/d1-database.ts";
 import * as EnrichmentQueue from "../src/enrichment-queue.ts";
-import * as GithubConfig from "../src/github-config.ts";
 import * as Kv from "../src/kv.ts";
 import * as LinkEvents from "../src/link-events.ts";
 import * as Live from "../src/live.ts";
@@ -44,9 +43,7 @@ const fakeEnv = (): Live.PlatformEnv => {
       idFromName: (name: string) => name,
       get: () => ({ fetch: async () => ({ status: 200 }) }),
     },
-    ALLOWED_GITHUB_LOGIN: "example-user",
     WEB_ORIGIN: "https://example.com",
-    GITHUB_CLIENT_ID: "synthetic-client-id",
   };
   return env as unknown as Live.PlatformEnv;
 };
@@ -66,7 +63,6 @@ describe("live layer", () => {
       expect(yield* kv.get("k")).toEqual(Option.some("v"));
       expect(yield* (yield* Ai.Ai).embed(["x"])).toEqual([[1, 0]]);
       expect((yield* StashConfig.StashConfig).archiveAfterDays).toBe(30);
-      expect((yield* GithubConfig.GithubConfig).clientId).toBe("synthetic-client-id");
       yield* (yield* LinkEvents.LinkEvents).publish("owner", {
         type: "link.deleted",
         at: yield* DateTime.now,
@@ -77,7 +73,7 @@ describe("live layer", () => {
 
   it.effect("fails to build when config vars are missing", () =>
     Effect.gen(function* () {
-      const { ALLOWED_GITHUB_LOGIN: _, ...env } = fakeEnv();
+      const { WEB_ORIGIN: _, ...env } = fakeEnv();
       const error = yield* Effect.flip(
         Effect.provide(
           Effect.gen(function* () {
@@ -103,8 +99,7 @@ describe("testing layer", () => {
       yield* Ai.Ai;
       yield* LinkEvents.LinkEvents;
       yield* Testing.TestLinkEvents;
-      expect((yield* StashConfig.StashConfig).allowedGithubLogin).toBe("example-user");
-      expect((yield* GithubConfig.GithubConfig).clientId).toBe("synthetic-client-id");
+      expect((yield* StashConfig.StashConfig).webOrigin).toBe("https://example.com");
     }).pipe(Effect.provide(Testing.layer)),
   );
 });

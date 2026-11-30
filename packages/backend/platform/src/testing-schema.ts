@@ -69,16 +69,6 @@ CREATE TABLE commands (
 
 CREATE INDEX commands_device_id_status_idx ON commands (device_id, status);
 
-CREATE TABLE sessions (
-  id TEXT PRIMARY KEY,
-  github_login TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  expires_at TEXT NOT NULL
-, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, method TEXT NOT NULL DEFAULT 'github'
-  CHECK (method IN ('github', 'passkey', 'google')));
-
-CREATE INDEX sessions_expires_at_idx ON sessions (expires_at);
-
 CREATE TABLE "device_pairings" (
   code_hash TEXT PRIMARY KEY,
   device_id TEXT REFERENCES devices (id) ON DELETE SET NULL,
@@ -205,18 +195,6 @@ WHEN new.user_id IS NULL BEGIN
 END;
 
 CREATE INDEX commands_user_id_idx ON commands (user_id);
-
-CREATE TRIGGER sessions_user_required_insert BEFORE INSERT ON sessions
-WHEN new.user_id IS NULL BEGIN
-  SELECT RAISE(ABORT, 'sessions.user_id is required');
-END;
-
-CREATE TRIGGER sessions_user_required_update BEFORE UPDATE OF user_id ON sessions
-WHEN new.user_id IS NULL BEGIN
-  SELECT RAISE(ABORT, 'sessions.user_id is required');
-END;
-
-CREATE INDEX sessions_user_id_idx ON sessions (user_id);
 
 CREATE TRIGGER device_pairings_user_required_insert BEFORE INSERT ON device_pairings
 WHEN new.user_id IS NULL BEGIN
@@ -348,4 +326,16 @@ CREATE INDEX links_user_space_key_idx ON links (user_id, space_key);
 CREATE TRIGGER links_touch_after_space_update AFTER UPDATE OF space, space_color ON links BEGIN
   UPDATE links SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE seq = new.seq;
 END;
+
+CREATE TABLE "sessions" (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  method TEXT NOT NULL CHECK (method IN ('passkey', 'google')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  expires_at TEXT NOT NULL
+);
+
+CREATE INDEX sessions_expires_at_idx ON sessions (expires_at);
+
+CREATE INDEX sessions_user_id_idx ON sessions (user_id);
 `;

@@ -608,7 +608,8 @@ describe("migration 0009: posts on X (#170)", () => {
 
 describe("migrations 0011 to 0022: users, and every row to the owner (#177)", () => {
   const sqlOf = (file: string) => Fs.readFileSync(`${migrationsDir}${file}`, "utf8");
-  const multiUser = migrationFiles.filter((name) => prefix(name) >= 11);
+  // 0028 drops GitHub sign-in, and with it the sessions this seed has (tested on its own below).
+  const multiUser = migrationFiles.filter((name) => prefix(name) >= 11 && prefix(name) < 28);
   const userTables = [
     "devices",
     "links",
@@ -653,7 +654,7 @@ describe("migrations 0011 to 0022: users, and every row to the owner (#177)", ()
     return before;
   };
 
-  // Alchemy applies a file and its bookkeeping row as one transaction.
+  // Each file runs as one transaction here, a stand-in for Alchemy's single batched call per file.
   const apply = (database: DatabaseSync, file: string) => {
     database.exec("BEGIN");
     try {
@@ -978,6 +979,95 @@ describe("migration 0027: spaces (#195)", () => {
         .all(),
     ).toEqual([{ name: "space_name" }, { name: "space_color" }]);
   });
+});
+
+describe("migration 0028: no GitHub sign-in (#199)", () => {
+  const file = "0028-remove-github-sign-in.sql";
+
+  // Sign-ins as a deploy has them before the migration. Every member with a GitHub account has
+  // another way in: u2 a Google account, u3 a passkey.
+  const seeded = (): DatabaseSync => {
+    const before = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+    for (const name of migrationFiles.filter((name) => prefix(name) < 28)) {
+      before.exec(Fs.readFileSync(`${migrationsDir}${name}`, "utf8"));
+    }
+    before.exec(`
+      INSERT INTO users (id, display_name, role, daily_ai_quota) VALUES
+        ('u2', 'Member', 'member', 200), ('u3', 'Other', 'member', 200);
+      INSERT INTO user_identities (provider, subject, user_id, label) VALUES
+        ('google', 'g-owner', 'owner', 'owner@example.com'),
+        ('github', '7002', 'u2', 'm2'), ('google', 'g-2', 'u2', 'm2@example.com'),
+        ('github', '7003', 'u3', 'm3');
+      INSERT INTO passkeys (id, user_id, public_key, name) VALUES ('pk3', 'u3', 'key', 'Passkey');
+      INSERT INTO sessions (id, user_id, method, github_login, expires_at) VALUES
+        ('s-gh', 'owner', 'github', 'synthetic-owner', '2027-01-01T00:00:00.000Z'),
+        ('s-google', 'owner', 'google', '', '2027-01-01T00:00:00.000Z'),
+        ('s-passkey', 'u3', 'passkey', '', '2027-01-01T00:00:00.000Z');
+    `);
+    return before;
+  };
+
+  // No transaction: D1 over HTTP has none, so the file must be safe when it stops halfway.
+  const apply = (database: DatabaseSync) => {
+    database.exec(Fs.readFileSync(`${migrationsDir}${file}`, "utf8"));
+  };
+
+  const all = (database: DatabaseSync, sql: string) => database.prepare(sql).all();
+
+  it("keeps every user, their Google accounts and passkey or Google sessions", () => {
+    const database = seeded();
+    apply(database);
+    expect(all(database, "SELECT id FROM users ORDER BY id").map((row) => row["id"])).toEqual([
+      "owner",
+      "u2",
+      "u3",
+    ]);
+    expect(all(database, "SELECT provider, subject FROM user_identities ORDER BY subject")).toEqual(
+      [
+        { provider: "google", subject: "g-2" },
+        { provider: "google", subject: "g-owner" },
+      ],
+    );
+    expect(all(database, "SELECT id, user_id, method FROM sessions ORDER BY id")).toEqual([
+      { id: "s-google", user_id: "owner", method: "google" },
+      { id: "s-passkey", user_id: "u3", method: "passkey" },
+    ]);
+    expect(count(database, "passkeys")).toBe(1);
+    expect(() =>
+      database.exec(
+        `INSERT INTO sessions (id, user_id, method, expires_at)
+          VALUES ('s9', 'owner', 'github', 'x')`,
+      ),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      database.exec("INSERT INTO sessions (id, method, expires_at) VALUES ('s9', 'google', 'x')"),
+    ).toThrow(/user_id/);
+    expect(all(database, "PRAGMA foreign_key_check")).toEqual([]);
+  });
+
+  it("stops before deleting anything while a member could sign in only with GitHub", () => {
+    const database = seeded();
+    database.exec("DELETE FROM passkeys WHERE user_id = 'u3'");
+    expect(() => apply(database)).toThrow(/CHECK/);
+    expect(count(database, "user_identities", "provider = 'github'")).toBe(2);
+    expect(count(database, "sessions")).toBe(3);
+    // Once the member has another way in, the next run goes through.
+    database.exec(
+      "INSERT INTO passkeys (id, user_id, public_key, name) VALUES ('p9', 'u3', 'k', 'n')",
+    );
+    apply(database);
+    expect(count(database, "user_identities", "provider = 'github'")).toBe(0);
+  });
+
+  it("lets through an owner with no way in yet: OWNER_EMAIL claims them", () => {
+    const database = seeded();
+    database.exec("DELETE FROM user_identities WHERE user_id = 'owner'");
+    apply(database);
+    expect(count(database, "user_identities", "user_id = 'owner'")).toBe(0);
+  });
+
+  const count = (database: DatabaseSync, table: string, where = "1") =>
+    Number(database.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get()?.["n"]);
 });
 
 describe("the schema copy for tests", () => {

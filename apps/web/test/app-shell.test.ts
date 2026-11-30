@@ -164,60 +164,49 @@ describe("login gate", () => {
     let signedIn = false;
     const saved: Array<unknown> = [];
     const path = "/save?device=device-ios&url=https://example.com/a?b=1&c=2";
-    const { wrapper, router } = await mountWith(
-      {
-        "GET /auth/me": () => (signedIn ? user() : ApiTesting.unauthorized()),
-        "POST /auth/device/start": () =>
-          ApiTesting.json({
-            flowId: "flow-1",
-            userCode: "WDJB-MJHT",
-            verificationUri: "https://github.com/login/device",
-            expiresIn: 900,
-            interval: 1,
-          }),
-        "POST /auth/device/poll": () => {
-          signedIn = true;
-          return ApiTesting.json({ status: "complete", me: { kind: "user" } });
-        },
-        "POST /links": (request) =>
-          Effect.map(
-            Effect.sync(() =>
-              request.body._tag === "Uint8Array"
-                ? JSON.parse(new TextDecoder().decode(request.body.body))
-                : null,
-            ),
-            (body) => {
-              saved.push(body);
-              return ApiTesting.json(
-                {
-                  id: "link-1",
-                  url: "https://example.com/a?b=1&c=2",
-                  canonicalUrl: null,
-                  title: null,
-                  status: "new",
-                  type: null,
-                  summary: null,
-                  language: null,
-                  tags: [],
-                  sourceDeviceId: "device-ios",
-                  createdAt: new Date().toISOString(),
-                  imageUrl: null,
-                  author: null,
-                  enrichedAt: null,
-                  created: true,
-                },
-                201,
-              );
-            },
+    const routes: ApiTesting.Routes = {
+      "GET /auth/me": () => (signedIn ? user() : ApiTesting.unauthorized()),
+      "POST /links": (request) =>
+        Effect.map(
+          Effect.sync(() =>
+            request.body._tag === "Uint8Array"
+              ? JSON.parse(new TextDecoder().decode(request.body.body))
+              : null,
           ),
-      },
-      path,
-    );
-    expect(router.currentRoute.value.name).toBe("login");
-    expect(router.currentRoute.value.query["redirect"]).toBe(path);
+          (body) => {
+            saved.push(body);
+            return ApiTesting.json(
+              {
+                id: "link-1",
+                url: "https://example.com/a?b=1&c=2",
+                canonicalUrl: null,
+                title: null,
+                status: "new",
+                type: null,
+                summary: null,
+                language: null,
+                tags: [],
+                sourceDeviceId: "device-ios",
+                createdAt: new Date().toISOString(),
+                imageUrl: null,
+                author: null,
+                enrichedAt: null,
+                created: true,
+              },
+              201,
+            );
+          },
+        ),
+    };
+    const signedOut = await mountWith(routes, path);
+    expect(signedOut.router.currentRoute.value.name).toBe("login");
+    expect(signedOut.router.currentRoute.value.query["redirect"]).toBe(path);
     expect(saved).toEqual([]);
+    signedOut.wrapper.unmount();
 
-    await wrapper.find("[data-test=github]").trigger("click");
+    // Signing in (Google's callback, say) opens the return path with a full page load.
+    signedIn = true;
+    const { wrapper, router } = await mountWith(routes, path);
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(path), {
       timeout: 10_000,
     });
@@ -238,7 +227,7 @@ describe("login gate", () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("login");
     await vi.waitFor(() =>
-      expect(wrapper.find("[data-test=github]").text()).toBe("Continue with GitHub"),
+      expect(wrapper.find("[data-test=passkey]").text()).toBe("Continue with passkey"),
     );
   });
 });
@@ -724,21 +713,6 @@ describe("header controls", () => {
     await vi.waitFor(() => expect(wrapper.find("[data-test=account-initial]").text()).toBe("S"));
     await openAccountMenu(wrapper);
     expect(body(wrapper).find("[data-test=account-name]").text()).toBe("Synthetic person");
-  });
-
-  it("shows the initial of the login on the account button", async () => {
-    const registry = AppRegistry.make({
-      transport: ApiTesting.layer({
-        "GET /auth/me": () => ApiTesting.json({ kind: "user", login: "example-user" }),
-      }),
-      theme: theme(),
-    });
-    const router = AppRouter.make(createMemoryHistory(), registry);
-    await router.push("/settings");
-    const wrapper = mount(AppLayout, {
-      global: { plugins: [router], provide: { [AtomVue.registryKey]: registry } },
-    });
-    await vi.waitFor(() => expect(wrapper.find("[data-test=account-initial]").text()).toBe("E"));
   });
 });
 

@@ -10,7 +10,7 @@ contracts. Contracts depend on no context.
 
 | Package | Name | Contents |
 |---|---|---|
-| `domain/` | `@stash/contracts-domain` | Effect Schema for link (with the optional `post` of a link to a post on X), stream events (`./link-event`: link changes and `tabs.updated`, a device's new tab set), tag, device, tab (with the optional window, last active time and icon of a tab, and `SavedTab`), command, token, digest, user and account (`./user`: role, daily AI quota, today's AI use), invite (`./invite`), sign-in methods (`./sign-in`: passkeys, linked Google and GitHub accounts, WebAuthn ceremony JSON), and tagged errors |
+| `domain/` | `@stash/contracts-domain` | Effect Schema for link (with the optional `post` of a link to a post on X), stream events (`./link-event`: link changes and `tabs.updated`, a device's new tab set), tag, device, tab (with the optional window, last active time and icon of a tab, and `SavedTab`), command, token, digest, user and account (`./user`: role, daily AI quota, today's AI use), invite (`./invite`), sign-in methods (`./sign-in`: passkeys, linked Google accounts, WebAuthn ceremony JSON), and tagged errors |
 | `api/` | `@stash/contracts-api` | `HttpApi` definition with groups links, search, tabs, devices, tokens, auth, digest, pairings, connect, members (`./members`: the caller's account, and for the owner the list and removing a member), invites (`./invites`: owner-only create / list / revoke, and the open `check`), events (`GET /events`, the live stream: a WebSocket of `LinkEvent` JSON texts from `@stash/contracts-domain/link-event`, 426 for a plain request), signIn (`./sign-in`: passkeys, Google, linking); plus `InternalApi` (`./internal-api`) for Worker-to-Worker calls |
 
 ## May depend on
@@ -48,11 +48,11 @@ and no implementations. Servers and clients live in their own contexts.
 
 - Domain errors carry no HTTP status. `api/src/error-statuses.ts` (private) annotates them
   (`ValidationError` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409,
-  `RateLimited` 429, `DeviceFlowExpired` 410, `DeviceFlowDenied` and `LoginNotAllowed` 403), and groups attach those annotated schemas to endpoints.
+  `RateLimited` 429, `LoginNotAllowed` 403, `UpgradeRequired` 426), and groups attach those
+  annotated schemas to endpoints.
 - Every endpoint is guarded by `Authorization` from `./security` (bearer API token, then session
-  cookie), except `auth.deviceStart` and `auth.devicePoll` (GitHub Device Flow login),
-  `pairings.claim` (the extension claims its token with a one-time code its user approved) and
-  `invites.check` (whether an invite link still works, asked before signing in), and the open
+  cookie), except `pairings.claim` (the extension claims its token with a one-time code its user
+  approved) and `invites.check` (whether an invite link still works, asked before signing in), and the open
   half of `signIn` (`./sign-in`, #178: `providers`, the passkey sign-in and sign-up ceremonies,
   Google's start and callback). The rest of `signIn` (Settings → Security) also answers
   `Forbidden` to an API token: only a web session may change how its user signs in. `Authorization`
@@ -60,9 +60,8 @@ and no implementations. Servers and clients live in their own contexts.
   Owner-only endpoints declare `Forbidden`.
 - `InternalApi` (`internal-api.ts`) is a separate `HttpApi`, not part of `StashApi`, with no auth
   middleware: `apps/api` serves it only on a named entrypoint that only a Service Binding reaches.
-  It has `internal.createMcpToken` (`POST /internal/mcp-tokens`, by GitHub account) and
-  `internal.createMcpTokenForSession` (`POST /internal/mcp-tokens/session`, by a web session
-  cookie), which `apps/mcp` calls.
+  It has one endpoint, `internal.createMcpTokenForSession` (`POST /internal/mcp-tokens/session`,
+  by a web session cookie), which `apps/mcp` calls.
 
 ## Testing
 

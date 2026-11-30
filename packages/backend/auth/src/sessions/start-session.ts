@@ -8,13 +8,13 @@ import * as SessionsRepo from "./sessions-repo.ts";
 /** How long a web session lasts. The cookie's `Max-Age` matches it. */
 export const sessionTtl = Duration.days(30);
 
-/** How a user just signed in. Only GitHub has a login to keep. */
-export type Method =
-  | { readonly method: "github"; readonly githubLogin: string }
-  | { readonly method: "passkey" | "google" };
+/** How a user just signed in. */
+export interface Method {
+  readonly method: "passkey" | "google";
+}
 
 /**
- * Creates a session for a user who just signed in (with GitHub, a passkey or Google). The token is
+ * Creates a session for a user who just signed in (with a passkey or Google). The token is
  * returned once and never stored.
  */
 export const startSession = Effect.fn("startSession")(function* (userId: User.UserId, how: Method) {
@@ -26,7 +26,6 @@ export const startSession = Effect.fn("startSession")(function* (userId: User.Us
     id: yield* SessionToken.hash(token),
     userId,
     method: how.method,
-    githubLogin: how.method === "github" ? how.githubLogin : "",
     createdAt,
     expiresAt,
   });

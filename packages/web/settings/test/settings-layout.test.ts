@@ -47,7 +47,7 @@ const mountAt = async (path: string, role: "owner" | "member" = "owner") => {
     "GET /connect/info": () => ApiTesting.json(connectInfo),
     "GET /tabs": () => ApiTesting.json({ devices: [] }),
     "GET /auth/methods": () =>
-      ApiTesting.json({ passkeys: [], accounts: [], providers: { google: false, github: false } }),
+      ApiTesting.json({ passkeys: [], accounts: [], providers: { google: false } }),
   });
   const app = router();
   await app.push(path);

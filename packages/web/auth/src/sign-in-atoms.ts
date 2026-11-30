@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Atom from "effect/reactivity/Atom";
 
-// Signing in with a passkey or with Google (#178). The GitHub Device Flow is `device-login-atoms`.
+// Signing in with a passkey or with Google (#178).
 
 /** Which buttons to show: Google only where it is configured. Passkeys always work. */
 export const providers = ApiAtoms.query(["auth"], (client) => client.signIn.providers());

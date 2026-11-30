@@ -35,10 +35,10 @@ run it, and what to watch for.
 | `Vectors` | `Cloudflare.Vectorize.Index`, 1024-d, cosine. **Deploy only** (no local provider) | `VECTORS` (`Vectorize`) |
 | — | `Cloudflare.Workers.AI()`. **Deploy only** | `AI` (`Ai`) |
 | `VectorsUserIndex` | `Cloudflare.Vectorize.MetadataIndex` on `Vectors`, property `userId` (string). **Deploy only** | — (semantic search filters every query on it, #177) |
-| `Api` | `Cloudflare.Worker`, `main: ./apps/api/src/worker.ts`, deployed as `stash-api` | vars `ALLOWED_GITHUB_LOGIN`, `WEB_ORIGIN`, `GITHUB_CLIENT_ID` (when set; always on `prod`), `SMOKE_ROUTES`, and on a deploy `VECTORS_USER_PROPERTY` (from `VectorsUserIndex`, so the Worker deploys after the index); secret `ANTHROPIC_API_KEY` (deploy only, when set) |
+| `Api` | `Cloudflare.Worker`, `main: ./apps/api/src/worker.ts`, deployed as `stash-api` | vars `WEB_ORIGIN`, `MCP_ORIGIN`, `OWNER_EMAIL` and `GOOGLE_CLIENT_ID` (when set), `SMOKE_ROUTES`, and on a deploy `VECTORS_USER_PROPERTY` (from `VectorsUserIndex`, so the Worker deploys after the index); secrets `GOOGLE_CLIENT_SECRET` (when set) and `ANTHROPIC_API_KEY` (deploy only, when set) |
 | `EnrichmentConsumer` | `Cloudflare.Queues.Consumer` | delivers the queue to `Api`'s `queue()` handler |
 | `OAuthState` | `Cloudflare.KV.Namespace` | `OAUTH_KV` on `Mcp` (`KVNamespace`): OAuth clients, grants, tokens |
-| `Mcp` | `Cloudflare.Worker`, `main: ./apps/mcp/src/worker.ts`, deployed as `stash-mcp` | `API` (Service Binding to `Api`'s `InternalApi` entrypoint), `OAUTH_KV`, vars `MCP_ORIGIN`, `MCP_LEGACY_ORIGIN` (with a domain: its `workers.dev` origin, where it keeps answering), `GITHUB_CLIENT_ID` (when set; always on `prod`) |
+| `Mcp` | `Cloudflare.Worker`, `main: ./apps/mcp/src/worker.ts`, deployed as `stash-mcp` | `API` (Service Binding to `Api`'s `InternalApi` entrypoint), `OAUTH_KV`, vars `MCP_ORIGIN`, `WEB_ORIGIN`, `MCP_LEGACY_ORIGIN` (with a domain: its `workers.dev` origin, where it keeps answering) |
 | `Web` | `Cloudflare.Website.StaticSite`, `cwd: ./apps/web`, `outdir: dist`, `main: ./apps/web/src/web-worker.ts`, deployed as `stash-web` | `API` (Service Binding to `Api`), `ASSETS`. With a domain also `MCP` (Service Binding to `Mcp`) and the custom domain. The Worker runs first for every path but `/assets/*` and `/downloads/*` (`runWorkerFirst`): it forwards `/api` and `/api/*` to `Api` with the prefix stripped, with a domain the MCP paths to `Mcp`, and hands the rest to the assets layer, which serves the SPA. See [deploy.md](deploy.md#same-origin-api) and [deploy.md](deploy.md#custom-domain) |
 
 - `Api` is an **async Worker**: `main` points at a plain module that exports `fetch`, `queue` and
@@ -52,8 +52,8 @@ run it, and what to watch for.
   example `stash-enrichmentqueue-<stage>-<hash>`). Stage `prod` pins them instead (`PROD_NAMES`
   in `alchemy.run.ts`), so a deploy adopts the existing storage by name, see
   [deploy.md](deploy.md#state). The Cloudflare account comes from `CLOUDFLARE_ACCOUNT_ID` or an
-  Alchemy profile, and only `deploy` reads it. The one personal value committed is the owner's
-  public GitHub login, the default `STASH_ALLOWED_GITHUB_LOGIN` on `prod`.
+  Alchemy profile, and only `deploy` reads it. The one personal value committed is the hostname
+  of `prod` (`PROD_DOMAIN`); the owner's address (`OWNER_EMAIL`) comes from env only.
 - **State.** A deploy of stage `prod` keeps its state in the D1 database `stash-alchemy-state` of
   the same account (`alchemy-d1-state.ts`, see [deploy.md](deploy.md#state)). `alchemy dev` and
   every other stage use `State.localState()`, which writes it to `.alchemy/` on disk. `.alchemy`
@@ -78,8 +78,7 @@ token is secret):
 | `STASH_API_HOST` | `0.0.0.0` | local dev bind host |
 | `STASH_DOMAIN` | none under `alchemy dev` (never read); the committed `PROD_DOMAIN` on stage `prod`; none on other stages | the hostname a deployed stage is served on (a bare hostname in a zone of the account). Both origins become `https://<domain>`. Empty keeps the stage on `workers.dev` |
 | `STASH_WEB_ORIGIN` | `http://localhost:5173` under `alchemy dev`, `https://stash-web.<subdomain>.workers.dev` on a deploy without a domain (not read with one) | `WEB_ORIGIN` on `Api`: the only CORS origin (only a SPA built with a cross-origin `VITE_API_BASE_URL` needs it; the web app calls `/api` same-origin) and the only `Origin` of a cookie-authenticated live stream. Also the origin baked into the extension the site serves |
-| `STASH_ALLOWED_GITHUB_LOGIN` | `dev_only` under `alchemy dev` (not a valid GitHub login), the committed owner login on stage `prod`, **required** for any other deployed stage | `ALLOWED_GITHUB_LOGIN` on `Api` and `Mcp` |
-| `GITHUB_CLIENT_ID` | `dev_only` under `alchemy dev`; on stage `prod` the committed `PROD_GITHUB_CLIENT_ID`; optional on other stages (unset: the login routes answer 503) | `GITHUB_CLIENT_ID` on `Api` and `Mcp`: the OAuth app's public client id for the GitHub Device Flow (a plain var, no secret) |
+| `OWNER_EMAIL` | none (never committed) | `OWNER_EMAIL` on `Api`: while the owner has no way in, the first Google sign-in with this address becomes the owner's (see [deploy.md](deploy.md#the-owners-first-sign-in)) |
 | `STASH_MCP_PORT` | `8790` | local dev port of `Mcp` (`strictPort`) |
 | `STASH_MCP_ORIGIN` | `http://localhost:$STASH_MCP_PORT` under `alchemy dev`, `https://stash-mcp.<subdomain>.workers.dev` on a deploy without a domain (not read with one) | `MCP_ORIGIN` on `Mcp`: OAuth issuer and resource origin (resource is `<origin>/mcp`) |
 | `STASH_WEB_PORT` | `8791` | local dev port of `Web` (not strict: it picks the next free port when taken) |

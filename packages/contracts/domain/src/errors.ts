@@ -25,18 +25,7 @@ export class Conflict extends Schema.TaggedError<Conflict>()("Conflict", {
   message: Schema.String,
 }) {}
 
-/** The device flow is unknown or GitHub expired its code. The client starts a new flow. */
-export class DeviceFlowExpired extends Schema.TaggedError<DeviceFlowExpired>()(
-  "DeviceFlowExpired",
-  { message: Schema.String },
-) {}
-
-/** The user declined the authorization on GitHub. */
-export class DeviceFlowDenied extends Schema.TaggedError<DeviceFlowDenied>()("DeviceFlowDenied", {
-  message: Schema.String,
-}) {}
-
-/** GitHub authenticated a login that is not on the allowlist. */
+/** The credential checked out, but it signs no one in (an unknown passkey, say). */
 export class LoginNotAllowed extends Schema.TaggedError<LoginNotAllowed>()("LoginNotAllowed", {
   message: Schema.String,
 }) {}

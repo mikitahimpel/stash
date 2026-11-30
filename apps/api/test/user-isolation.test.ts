@@ -67,9 +67,8 @@ const seed = (w: World) =>
         VALUES (${w.device}, ${u}, ${`${w.mark} Zen`}, 'zen', '2026-01-01T00:00:00.000Z')`,
       D1Database.sql`INSERT INTO api_tokens (id, user_id, device_id, hash)
         VALUES (${w.token}, ${u}, ${w.device}, ${hash})`,
-      D1Database.sql`INSERT INTO sessions (id, user_id, github_login, expires_at)
-        VALUES (${sessionId}, ${u}, ${u === "owner" ? "example-user" : `${w.mark}-login`},
-          '2999-01-01T00:00:00.000Z')`,
+      D1Database.sql`INSERT INTO sessions (id, user_id, method, expires_at)
+        VALUES (${sessionId}, ${u}, 'passkey', '2999-01-01T00:00:00.000Z')`,
       D1Database.sql`INSERT INTO links (id, user_id, url, canonical_url, title, summary, text, type,
           source_device_id, enriched_at, vector_version, space, space_key, space_color)
         VALUES (${w.link}, ${u}, ${w.sharedUrl}, ${w.sharedUrl}, ${`Economics ${w.mark}`},
@@ -170,8 +169,8 @@ const snapshot = (w: World) =>
     return rows;
   });
 
-/** GitHub is never reached: the device flow gets a 404 from it. */
-const layerNoGithub = Layer.succeed(HttpClient.HttpClient)(
+/** No provider is ever reached: anything sent out gets a 404. */
+const layerNoProvider = Layer.succeed(HttpClient.HttpClient)(
   HttpClient.make((request) =>
     Effect.succeed(HttpClientResponse.fromWeb(request, new Response("", { status: 404 }))),
   ),
@@ -186,9 +185,8 @@ const layerPlatform = Layer.mergeAll(
   Testing.layerAi(),
   Testing.layerVectors,
   Testing.layerBlobs,
-  Testing.layerGithubConfig,
   Testing.layerGoogleConfig(),
-  layerNoGithub,
+  layerNoProvider,
   Testing.layerEnrichmentQueue,
   Testing.layerKv,
   Testing.layerLinkEvents,
@@ -353,15 +351,9 @@ const cases: Record<string, Case> = {
     also: [403],
   },
 
-  // auth: who the caller is, and the login, which has no user yet.
+  // auth: who the caller is, and signing out.
   "auth.me": { kind: "own", status: [200] },
   "auth.logout": { kind: "own", status: [204] },
-  "auth.deviceStart": { kind: "open", input: () => ({}), status: [200, 429, 500, 502, 503] },
-  "auth.devicePoll": {
-    kind: "open",
-    input: (v) => ({ body: { flowId: `${v.mark}-flow` } }),
-    status: [410],
-  },
 
   "digest.latest": { kind: "own", status: [200] },
 
@@ -481,11 +473,6 @@ const cases: Record<string, Case> = {
     also: [403],
   },
   "signIn.googleLink": { kind: "own", input: () => ({ body: {} }), status: [200, 403] },
-  "signIn.githubLink": {
-    kind: "own",
-    input: (v) => ({ body: { flowId: `${v.mark}-flow` } }),
-    status: [410, 403],
-  },
   "signIn.accountRemove": {
     kind: "resource",
     input: (v) => ({ params: { id: v.googleAccount } }),

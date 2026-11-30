@@ -1,15 +1,16 @@
 // `pnpm --filter @stash/web check:live`: checks a deployed web origin end to end with plain HTTP
 // requests (no browser), and exits 1 on the first failure:
 //
-// 1. `POST <web>/api/auth/device/start` answers 200 with a `userCode`, so the api is served
+// 1. `GET <web>/api/auth/providers` answers 200 with whether Google is on, so the api is served
 //    same-origin under `/api`.
 // 2. No script or stylesheet the page loads names a `stash-api.` origin.
-// 3. The session cookie round-trips on the web origin. A real session needs a person on
-//    github.com, so the check seeds a synthetic one instead: the SHA-256 hash of a random token goes
-//    straight into the deployed D1 `sessions` table through the Cloudflare API, with the deploy's
-//    own credentials (the same row a completed Device Flow writes). No route or code path is added
-//    to the api, so prod auth is unchanged. The cookie the api sets from `/api/auth/logout` carries
-//    the same attributes as the one `poll` sets (`cookieOptions` in `@stash/backend-auth`), so a
+// 3. The session cookie round-trips on the web origin. A real session needs a person with a
+//    passkey or a Google account, so the check seeds a synthetic one instead: the SHA-256 hash of a
+//    random token goes straight into the deployed D1 `sessions` table through the Cloudflare API,
+//    with the deploy's own credentials (the same row a passkey sign-in writes). No route or code
+//    path is added to the api, so prod auth is unchanged. The cookie the api sets from
+//    `/api/auth/logout` carries the same attributes as the one a sign-in sets (`cookieOptions` in
+//    `@stash/backend-auth`), so a
 //    small RFC 6265 cookie jar stores the session under them, as a browser would. The jar must then
 //    send it on `<web>/api/auth/me` (answered 200 with the user), and `<web>/api/members/me` must
 //    say it is the owner's (#177). Logging out ends the session,
@@ -29,9 +30,9 @@
 //    is still served there.
 //
 // Env: `STASH_WEB_URL` (the deployed web origin), `STASH_D1_DATABASE` (the api's D1 database name,
-// `PROD_NAMES.Database` in `alchemy.run.ts` for stage `prod`), `STASH_ALLOWED_GITHUB_LOGIN` (the
-// login the api allows), and `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` through `pp run` (see
-// docs/deploy.md). Nothing secret is printed: neither the account id, the token nor the session.
+// `PROD_NAMES.Database` in `alchemy.run.ts` for stage `prod`), and `CLOUDFLARE_ACCOUNT_ID` /
+// `CLOUDFLARE_API_TOKEN` through `pp run` (see docs/deploy.md). Nothing secret is printed: neither
+// the account id, the token nor the session.
 import * as Crypto from "node:crypto";
 import * as Https from "node:https";
 
@@ -221,15 +222,15 @@ const d1 = async () => {
 
 const main = async () => {
   const web = new URL(required("STASH_WEB_URL"));
-  const login = required("STASH_ALLOWED_GITHUB_LOGIN");
   const at = (path: string) => new URL(path, web);
 
   // 1. The api is same-origin under /api.
-  const start = await request("POST", at("/api/auth/device/start").href);
-  const started = start.status === 200 ? (JSON.parse(start.body) as { userCode?: string }) : {};
+  const providers = await request("GET", at("/api/auth/providers").href);
+  const answered =
+    providers.status === 200 ? (JSON.parse(providers.body) as { google?: unknown }) : {};
   check(
-    start.status === 200 && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(started.userCode ?? ""),
-    `POST /api/auth/device/start on the web origin: ${start.status} with a userCode`,
+    providers.status === 200 && typeof answered.google === "boolean",
+    `GET /api/auth/providers on the web origin: ${providers.status} with the providers`,
   );
 
   // 2. The bundle names no api origin.
@@ -251,10 +252,10 @@ const main = async () => {
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   try {
     for (const token of tokens) {
-      // The owner's session (#177): the user `owner`, who signs in with the allowlisted login.
+      // The owner's session (#177): the user `owner`, as a passkey sign-in writes it.
       await query(
-        "INSERT INTO sessions (id, user_id, github_login, expires_at) VALUES (?, 'owner', ?, ?)",
-        [hash(token), login, expiresAt],
+        "INSERT INTO sessions (id, user_id, method, expires_at) VALUES (?, 'owner', 'passkey', ?)",
+        [hash(token), expiresAt],
       );
     }
     const [first = "", second = ""] = tokens;
@@ -390,9 +391,10 @@ const main = async () => {
       );
     }
     const health = await request("GET", new URL("/api/health", old).href);
-    const oldStart = await request("POST", new URL("/api/auth/device/start", old).href);
+    // A passkey challenge, as the login page asks for one: an open POST that changes no data.
+    const oldPost = await request("POST", new URL("/api/auth/passkey/options", old).href);
     check(
-      health.status === 200 && oldStart.status === 200,
+      health.status === 200 && oldPost.status === 200,
       "the old host still serves the api under /api (GET and POST)",
     );
   }

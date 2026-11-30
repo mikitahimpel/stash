@@ -28,8 +28,8 @@ const fill = (user: typeof owner, prefix: string, n: number) =>
         VALUES (${`${prefix}-token`}, ${user.id}, ${device}, ${`${prefix}-hash`})`,
       D1Database.sql`INSERT INTO api_tokens (id, user_id, name, hash)
         VALUES (${`${prefix}-mcp`}, ${user.id}, ${"Claude (MCP)"}, ${`${prefix}-mcp-hash`})`,
-      D1Database.sql`INSERT INTO sessions (id, user_id, github_login, expires_at)
-        VALUES (${`${prefix}-session`}, ${user.id}, ${prefix}, ${"2099-01-01T00:00:00.000Z"})`,
+      D1Database.sql`INSERT INTO sessions (id, user_id, method, expires_at)
+        VALUES (${`${prefix}-session`}, ${user.id}, ${"passkey"}, ${"2099-01-01T00:00:00.000Z"})`,
       D1Database.sql`INSERT INTO open_tabs (user_id, device_id, url, last_seen_at)
         VALUES (${user.id}, ${device}, ${"https://example.com/tab"}, ${"2026-01-01T00:00:00.000Z"})`,
       D1Database.sql`INSERT INTO commands (id, user_id, device_id, kind, payload)
@@ -39,7 +39,7 @@ const fill = (user: typeof owner, prefix: string, n: number) =>
       D1Database.sql`INSERT INTO digests (user_id, period_start, period_end, content)
         VALUES (${user.id}, ${"2026-01-01"}, ${"2026-01-08"}, ${"{}"})`,
       D1Database.sql`INSERT INTO user_identities (provider, subject, user_id, label)
-        VALUES (${"github"}, ${`${prefix}-subject`}, ${user.id}, ${prefix})`,
+        VALUES (${"google"}, ${`${prefix}-subject`}, ${user.id}, ${prefix})`,
     ]);
     for (let i = 0; i < n; i++) {
       const id = `${prefix}-link-${i}`;
@@ -90,7 +90,7 @@ describe("removeMember", () => {
       expect(yield* counts(member)).toEqual(empty);
       const users = yield* UsersRepo.UsersRepo;
       expect(yield* users.findById(member.id)).toEqual(Option.none());
-      expect(yield* users.findByIdentity("github", "member-subject")).toEqual(Option.none());
+      expect(yield* users.findByIdentity("google", "member-subject")).toEqual(Option.none());
       // Vectorize and R2: the member's vectors and page texts are gone.
       expect(yield* matchIds).toEqual([
         "other-link-0",

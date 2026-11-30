@@ -41,26 +41,26 @@ describe("web worker", () => {
   it("forwards /api/* to the api with the prefix stripped, keeping method, headers and body", async () => {
     const { env, seen } = bindings();
     const response = await WebWorker.fetch(
-      new Request("https://web.example.com/api/auth/device/poll?x=1", {
+      new Request("https://web.example.com/api/auth/passkey/sign-in?x=1", {
         method: "POST",
         headers: {
           authorization: "Bearer synthetic",
           "cf-connecting-ip": "192.0.2.1",
           "content-type": "application/json",
         },
-        body: JSON.stringify({ flowId: "flow-1" }),
+        body: JSON.stringify({ challengeId: "challenge-1" }),
       }),
       env,
     );
     expect(await response.text()).toBe("api");
     const forwarded = seen[0]!.request;
     expect(seen.map((s) => s.binding)).toEqual(["api"]);
-    expect(forwarded.url).toBe("https://web.example.com/auth/device/poll?x=1");
+    expect(forwarded.url).toBe("https://web.example.com/auth/passkey/sign-in?x=1");
     expect(forwarded.method).toBe("POST");
     // happy-dom drops the browser-forbidden `cookie` header, so other headers stand in for it.
     expect(forwarded.headers.get("authorization")).toBe("Bearer synthetic");
     expect(forwarded.headers.get("cf-connecting-ip")).toBe("192.0.2.1");
-    expect(await forwarded.json()).toEqual({ flowId: "flow-1" });
+    expect(await forwarded.json()).toEqual({ challengeId: "challenge-1" });
   });
 
   it("serves everything else from the assets", async () => {

@@ -2,7 +2,6 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-vue";
 import type * as SignIn from "@stash/contracts-domain/sign-in";
 import Button from "@stash/web-ui/button";
-import DeviceCode from "@stash/web-ui/device-code";
 import ListRow from "@stash/web-ui/list-row";
 import ListRowTitle from "@stash/web-ui/list-row-title";
 import SectionHeader from "@stash/web-ui/section-header";
@@ -14,9 +13,8 @@ import ConfirmDialog from "../members/confirm-dialog.vue";
 import * as SettingsRows from "../settings-rows.ts";
 import * as SecurityAtoms from "./security-atoms.ts";
 
-// Settings → Account → Sign-in methods (#178): passkeys, and the Google and GitHub accounts that
-// sign this user in.
-// The section appears with its data, and nothing comes after it on the page.
+// Settings → Account → Sign-in methods (#178): passkeys, and the Google accounts that sign this
+// user in. The section appears with its data, and nothing comes after it on the page.
 const result = useAtomValue(() => SecurityAtoms.methods);
 const methods = computed(() =>
   AsyncResult.isSuccess(result.value) ? result.value.value : undefined,
@@ -24,9 +22,8 @@ const methods = computed(() =>
 const total = computed(() => (methods.value ? SecurityAtoms.count(methods.value) : 0));
 const lastOne = computed(() => total.value <= 1);
 const hasGoogle = computed(() => methods.value?.accounts.some((a) => a.provider === "google"));
-const hasGithub = computed(() => methods.value?.accounts.some((a) => a.provider === "github"));
-const providerName = (provider: SignIn.AccountProvider) =>
-  provider === "google" ? "Google" : "GitHub";
+const providerNames: Record<SignIn.AccountProvider, string> = { google: "Google" };
+const providerName = (provider: SignIn.AccountProvider) => providerNames[provider];
 
 // The Google callback comes back here with `?signin=google_taken` when the account was not linked.
 const route = useRoute();
@@ -55,18 +52,8 @@ const addText = computed(() => {
 });
 
 const [googleLink, linkGoogle] = useAtom(() => SecurityAtoms.linkGoogle);
-const [github, linkGithub] = useAtom(() => SecurityAtoms.linkGithub);
-const githubStep = computed(() =>
-  AsyncResult.isSuccess(github.value) ? github.value.value : undefined,
-);
-const githubText = computed(() =>
-  githubStep.value?.step === "taken"
-    ? "That GitHub account already signs in someone in this stash."
-    : githubStep.value?.step === "expired"
-      ? "The code expired. Start again to link GitHub."
-      : AsyncResult.isFailure(github.value) || AsyncResult.isFailure(googleLink.value)
-        ? "Couldn't start linking. Try again."
-        : undefined,
+const linkText = computed(() =>
+  AsyncResult.isFailure(googleLink.value) ? "Couldn't start linking. Try again." : undefined,
 );
 
 // Removing asks first.
@@ -118,8 +105,8 @@ const dialog = computed(() => {
     data-test="security"
   >
     <SectionHeader title="Sign-in methods" :count="total" />
-    <p v-if="linkError ?? addText ?? githubText" role="alert" class="text-body text-destructive">
-      {{ linkError ?? addText ?? githubText }}
+    <p v-if="linkError ?? addText ?? linkText" role="alert" class="text-body text-destructive">
+      {{ linkError ?? addText ?? linkText }}
     </p>
     <ul>
       <ListRow v-for="passkey in methods.passkeys" :key="passkey.id" as="li" data-test="passkey">
@@ -153,12 +140,9 @@ const dialog = computed(() => {
         </template>
         <template #meta>
           <span v-if="account.label">{{ account.label }}</span>
-          <span v-if="account.fixed">the owner's account, set by this deployment</span>
-          <span v-else-if="account.linkedAt"
-            >linked {{ SettingsRows.formatDate(account.linkedAt) }}</span
-          >
+          <span>linked {{ SettingsRows.formatDate(account.linkedAt) }}</span>
         </template>
-        <template v-if="!account.fixed" #trailing>
+        <template #trailing>
           <Button as-child variant="ghost" size="sm">
             <button
               type="button"
@@ -192,38 +176,10 @@ const dialog = computed(() => {
                 Link Google
               </button>
             </Button>
-            <Button
-              v-if="methods.providers.github && !hasGithub"
-              as-child
-              variant="ghost"
-              size="sm"
-            >
-              <button
-                type="button"
-                data-test="link-github"
-                :disabled="githubStep?.step === 'waiting'"
-                @click="linkGithub()"
-              >
-                Link GitHub
-              </button>
-            </Button>
           </div>
         </template>
       </ListRow>
     </ul>
-    <div
-      v-if="githubStep?.step === 'waiting'"
-      class="flex max-w-sm flex-col gap-2"
-      data-test="github-code"
-    >
-      <p class="text-body text-muted-foreground">Enter this code on GitHub to link the account.</p>
-      <DeviceCode label="Your code">{{ githubStep.userCode }}</DeviceCode>
-      <Button as-child size="md">
-        <a :href="githubStep.verificationUri" target="_blank" rel="noopener noreferrer"
-          >Open github.com/login/device</a
-        >
-      </Button>
-    </div>
 
     <ConfirmDialog
       :open="dialog !== undefined"

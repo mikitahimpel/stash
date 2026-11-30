@@ -13,7 +13,6 @@ import * as AnthropicConfig from "./anthropic-config.ts";
 import * as Blobs from "./blobs.ts";
 import * as D1Database from "./d1-database.ts";
 import * as EnrichmentQueue from "./enrichment-queue.ts";
-import * as GithubConfig from "./github-config.ts";
 import * as GoogleConfig from "./google-config.ts";
 import * as Kv from "./kv.ts";
 import * as LinkEvents from "./link-events.ts";
@@ -263,16 +262,10 @@ export const layerStashConfig = (
   overrides: Partial<StashConfig.StashConfig["Service"]> = {},
 ): Layer.Layer<StashConfig.StashConfig> =>
   Layer.succeed(StashConfig.StashConfig)({
-    allowedGithubLogin: "example-user",
     webOrigin: "https://example.com",
     archiveAfterDays: StashConfig.defaultArchiveAfterDays,
     ...overrides,
   });
-
-/** A synthetic OAuth app client id. */
-export const layerGithubConfig: Layer.Layer<GithubConfig.GithubConfig> = Layer.succeed(
-  GithubConfig.GithubConfig,
-)({ clientId: "synthetic-client-id" });
 
 /** A synthetic Google client against a fake provider at `https://idp.example.com`. */
 export const layerGoogleConfig = (
@@ -343,5 +336,4 @@ export const layer: Layer.Layer<Live.Services | TestEnrichmentQueue | TestLinkEv
     layerKv,
     layerAi(),
     layerStashConfig(),
-    layerGithubConfig,
   );

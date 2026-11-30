@@ -25,11 +25,10 @@ defineSlots<{ default?: () => unknown }>();
 const router = useRouter();
 
 const me = useAtomValue(() => AuthAtoms.me);
-// The avatar: the first letter of the login, else of the name, or an icon until one is known.
+// The avatar: the first letter of the name, or an icon until it is known.
 const initial = computed(() => {
   if (!AsyncResult.isSuccess(me.value) || me.value.value.kind !== "user") return undefined;
-  const source = me.value.value.login ?? props.heading;
-  return source?.charAt(0).toUpperCase() || undefined;
+  return props.heading?.charAt(0).toUpperCase() || undefined;
 });
 
 const name = computed(() => (props.alert ? `Account (${props.alert})` : "Account"));

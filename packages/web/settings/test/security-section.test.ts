@@ -44,7 +44,6 @@ const google = {
   provider: "google",
   label: "person@example.com",
   linkedAt: "2026-01-02T00:00:00.000Z",
-  fixed: false,
 };
 const challenge = { challengeId: "c".repeat(24), options: { challenge: "synthetic" } };
 const credential = {
@@ -72,7 +71,7 @@ const mountSection = async (
         ApiTesting.json({
           passkeys,
           accounts,
-          providers: { google: options.google ?? true, github: true },
+          providers: { google: options.google ?? true },
         }),
       "POST /auth/passkeys/options": () => {
         calls.push("add options");
@@ -165,7 +164,7 @@ describe("Settings → Security", () => {
   it("offers no Google where it is not configured", async () => {
     await mountSection({ google: false });
     expect(body().find("[data-test=link-google]").exists()).toBe(false);
-    expect(body().find("[data-test=link-github]").exists()).toBe(true);
+    expect(body().find("[data-test=add-passkey]").exists()).toBe(true);
   });
 
   it("says why Google was not linked", async () => {

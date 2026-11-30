@@ -17,7 +17,7 @@ import * as UsersTestLayer from "./users-test-layer.ts";
 
 const asMember = Testing.as(Testing.member);
 const account = (subject: string, label = `guest-${subject}`): UsersRepo.Identity => ({
-  provider: "github",
+  provider: "google",
   subject,
   label,
 });
@@ -65,7 +65,7 @@ describe("invites", () => {
         dailyAiQuota: 200,
       });
       const users = yield* UsersRepo.UsersRepo;
-      expect(yield* users.findByIdentity("github", "7001")).toEqual(Option.some(member));
+      expect(yield* users.findByIdentity("google", "7001")).toEqual(Option.some(member));
       const [stored] = yield* list;
       expect(stored?.acceptedBy).toBe(member.id);
       expect(stored?.acceptedAt).not.toBeNull();
@@ -77,7 +77,7 @@ describe("invites", () => {
       expect(yield* AcceptInvite.acceptInvite(invite.token, account("7001"))).toEqual(
         Option.none(),
       );
-      expect(yield* users.findByIdentity("github", "7002")).toEqual(Option.none());
+      expect(yield* users.findByIdentity("google", "7002")).toEqual(Option.none());
     }).pipe(Effect.provide(UsersTestLayer.layer)),
   );
 

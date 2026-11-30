@@ -23,15 +23,12 @@ import * as Redacted from "effect/Redacted";
 import * as ApiTokenSecret from "../src/api-tokens/api-token-secret.ts";
 import * as ApiTokensRepo from "../src/api-tokens/api-tokens-repo.ts";
 import * as AuthorizationLive from "../src/authorization/authorization-live.ts";
-import * as AuthHandlers from "../src/device-flow/auth-handlers.ts";
-import * as DeviceFlowsStore from "../src/device-flow/device-flows-store.ts";
-import * as DeviceStartRateLimiter from "../src/device-flow/device-start-rate-limiter.ts";
-import * as GithubClient from "../src/device-flow/github-client.ts";
 import * as GoogleClient from "../src/google/google-client.ts";
 import * as GoogleFlowsStore from "../src/google/google-flows-store.ts";
 import * as GoogleSignIn from "../src/google/google-sign-in.ts";
 import * as PasskeyChallenges from "../src/passkeys/passkey-challenges.ts";
 import * as PasskeysRepo from "../src/passkeys/passkeys-repo.ts";
+import * as AuthHandlers from "../src/sessions/auth-handlers.ts";
 import * as SessionVerifierLive from "../src/sessions/session-verifier-live.ts";
 import * as SessionsRepo from "../src/sessions/sessions-repo.ts";
 import * as ReturnPath from "../src/sign-in/return-path.ts";
@@ -43,11 +40,11 @@ import * as SoftAuthenticator from "./soft-authenticator.ts";
 // Passkeys and Sign in with Google (#178), through the real `auth` and `signIn` handlers and the
 // `Authorization` middleware, on an in-memory D1 and KV. The authenticator is a software one
 // (`soft-authenticator.ts`), Google is a fake OpenID provider behind a fake `HttpClient` that
-// signs its ID tokens with a key made for the test, and GitHub is faked the same way. Every
-// account, address and secret is synthetic.
+// signs its ID tokens with a key made for the test. Every account, address and secret is
+// synthetic.
 
 const webOrigin = "https://web.example.com";
-const allowedLogin = "example-user";
+const ownerEmail = "owner@example.com";
 const idp = "https://idp.example.com";
 
 // The fake Google: the codes it issued, with the claims of each ID token.
@@ -119,39 +116,27 @@ const layerFakeProviders = Layer.succeed(HttpClient.HttpClient)(
         Effect.flatMap((idToken) => json(request, { id_token: idToken, access_token: "x" })),
       );
     }
-    // GitHub, for linking: one authorized device flow for the login `synthetic-gh`.
-    if (href === GithubClient.deviceCodeEndpoint) {
-      return json(request, {
-        device_code: "synthetic-device-code",
-        user_code: "ABCD-1234",
-        verification_uri: "https://github.com/login/device",
-        expires_in: 900,
-        interval: 1,
-      });
-    }
-    if (href === GithubClient.accessTokenEndpoint) {
-      return json(request, { access_token: "synthetic-github-token", token_type: "bearer" });
-    }
-    if (href === GithubClient.userEndpoint)
-      return json(request, { login: "synthetic-gh", id: 7007 });
     return json(request, { message: "Not Found" }, 404);
   }),
 );
 
 const TestApi = HttpApi.make("stash").add(AuthGroup.AuthGroup).add(SignInGroup.SignInGroup);
 
-const app = (options: { readonly google?: boolean; readonly limit?: number } = {}) =>
+const app = (
+  options: {
+    readonly google?: boolean;
+    readonly limit?: number;
+    readonly ownerEmail?: string;
+  } = {},
+) =>
   HttpApiBuilder.layer(TestApi).pipe(
     Layer.provide(Layer.mergeAll(AuthHandlers.layer, SignInHandlers.layer)),
     Layer.provide(AuthorizationLive.layer),
     Layer.provide(SessionVerifierLive.layer),
-    Layer.provide(Layer.mergeAll(GithubClient.layer, GoogleClient.layer)),
+    Layer.provide(GoogleClient.layer),
     Layer.provide(layerFakeProviders),
     Layer.provide(
-      Layer.mergeAll(
-        Testing.layerGithubConfig,
-        options.google === false ? Testing.layerGoogleNotConfigured : Testing.layerGoogleConfig(),
-      ),
+      options.google === false ? Testing.layerGoogleNotConfigured : Testing.layerGoogleConfig(),
     ),
     Layer.provide(
       Layer.mergeAll(
@@ -162,13 +147,16 @@ const app = (options: { readonly google?: boolean; readonly limit?: number } = {
         PasskeysRepo.layer,
         PasskeyChallenges.layer,
         GoogleFlowsStore.layer,
-        DeviceFlowsStore.layer,
-        DeviceStartRateLimiter.layer(),
         SignInRateLimiter.layer({ limit: options.limit ?? 100, windowSeconds: 60 }),
       ),
     ),
     Layer.provide(Testing.layerKv),
-    Layer.provide(Testing.layerStashConfig({ allowedGithubLogin: allowedLogin, webOrigin })),
+    Layer.provide(
+      Testing.layerStashConfig({
+        webOrigin,
+        ...(options.ownerEmail === undefined ? {} : { ownerEmail: options.ownerEmail }),
+      }),
+    ),
   );
 
 type Send = (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<Response>;
@@ -309,12 +297,10 @@ describe("passkeys", () => {
         expect(response.status).toBe(200);
         const again = sessionOf(response);
         expect((yield* send(get("/auth/me", again))).status).toBe(200);
-        const sessions = yield* db.all(
-          D1Database.sql`SELECT method, github_login, user_id FROM sessions`,
-        );
+        const sessions = yield* db.all(D1Database.sql`SELECT method, user_id FROM sessions`);
         expect(sessions).toEqual([
-          { method: "passkey", github_login: "", user_id: member!["id"] },
-          { method: "passkey", github_login: "", user_id: member!["id"] },
+          { method: "passkey", user_id: member!["id"] },
+          { method: "passkey", user_id: member!["id"] },
         ]);
         const [touched] = yield* db.all(D1Database.sql`SELECT last_used_at FROM passkeys`);
         expect(touched!["last_used_at"]).not.toBeNull();
@@ -602,7 +588,6 @@ describe("Sign in with Google", () => {
             id: "google:google-sub-1",
             provider: "google",
             label: "person@example.com",
-            fixed: false,
           }),
         ]);
 
@@ -743,39 +728,94 @@ describe("Sign in with Google", () => {
     withServer(
       (send) =>
         Effect.gen(function* () {
-          expect(yield* body(yield* send(get("/auth/providers")))).toEqual({
-            google: false,
-            github: true,
-          });
+          expect(yield* body(yield* send(get("/auth/providers")))).toEqual({ google: false });
         }),
       { google: false },
     ),
   );
 });
 
-describe("linking GitHub", () => {
-  it.live("links a member's GitHub account from a device flow, then it signs them in", () =>
+describe("the owner of a new deploy", () => {
+  it.live("is claimed by the first Google sign-in with OWNER_EMAIL, and only then", () =>
+    withServer(
+      (send) =>
+        Effect.gen(function* () {
+          const start = () => send(get("/auth/google/start"));
+          // A verified address that is not the owner's gets nothing.
+          const stranger = yield* googleFlow(
+            send,
+            yield* start(),
+            googleClaims("google-sub-stranger"),
+          );
+          expect(locationOf(stranger)).toBe("/login?signin=google_not_allowed");
+          // An unverified owner address gets nothing either.
+          const unverified = yield* googleFlow(send, yield* start(), (nonce) => ({
+            ...googleClaims("google-sub-unverified", ownerEmail)(nonce),
+            email_verified: false,
+          }));
+          expect(locationOf(unverified)).toBe("/login?signin=google_not_allowed");
+
+          // The owner's address, in any case, signs in as the owner and links the account.
+          const claimed = yield* googleFlow(
+            send,
+            yield* start(),
+            googleClaims("google-sub-owner", "Owner@Example.com"),
+          );
+          expect(locationOf(claimed)).toBe("/");
+          const cookies = sessionOf(claimed);
+          const methods = yield* body(yield* send(get("/auth/methods", cookies)));
+          expect(methods.accounts.map((a: { id: string }) => a.id)).toEqual([
+            "google:google-sub-owner",
+          ]);
+          const db = yield* D1Database.Database;
+          expect(
+            yield* db.all(
+              D1Database.sql`SELECT user_id FROM user_identities WHERE provider = 'google'`,
+            ),
+          ).toEqual([{ user_id: Testing.owner.id }]);
+
+          // Once the owner has a way in, the address claims nothing more.
+          const second = yield* googleFlow(
+            send,
+            yield* start(),
+            googleClaims("google-sub-second", ownerEmail),
+          );
+          expect(locationOf(second)).toBe("/login?signin=google_not_allowed");
+        }),
+      { ownerEmail },
+    ),
+  );
+
+  it.live("is not claimed while the owner has a passkey and no Google account", () =>
+    withServer(
+      (send) =>
+        Effect.gen(function* () {
+          const db = yield* D1Database.Database;
+          yield* db.run(
+            D1Database.sql`INSERT INTO passkeys (id, user_id, public_key, name)
+              VALUES ('synthetic-passkey', ${Testing.owner.id}, 'synthetic-key', 'Security key')`,
+          );
+          const response = yield* googleFlow(
+            send,
+            yield* send(get("/auth/google/start")),
+            googleClaims("google-sub-owner", ownerEmail),
+          );
+          expect(locationOf(response)).toBe("/login?signin=google_not_allowed");
+          expect(yield* db.all(D1Database.sql`SELECT user_id FROM user_identities`)).toEqual([]);
+        }),
+      { ownerEmail },
+    ),
+  );
+
+  it.live("is not claimed without OWNER_EMAIL", () =>
     withServer((send) =>
       Effect.gen(function* () {
-        const cookies = sessionOf(
-          yield* signUpWithPasskey(send, SoftAuthenticator.make(), yield* newInvite),
+        const response = yield* googleFlow(
+          send,
+          yield* send(get("/auth/google/start")),
+          googleClaims("google-sub-owner", ownerEmail),
         );
-        const { flowId } = yield* body(yield* send(post("/auth/device/start")));
-        // The first poll comes before the interval.
-        let status = yield* body(yield* send(post("/auth/github/link", { flowId }, cookies)));
-        if (status.status === "slow_down") {
-          yield* Effect.sleep("1100 millis");
-          status = yield* body(yield* send(post("/auth/github/link", { flowId }, cookies)));
-        }
-        expect(status).toMatchObject({
-          status: "complete",
-          account: { id: "github:7007", provider: "github", label: "synthetic-gh" },
-        });
-        const db = yield* D1Database.Database;
-        const [row] = yield* db.all(
-          D1Database.sql`SELECT provider, subject, label FROM user_identities`,
-        );
-        expect(row).toEqual({ provider: "github", subject: "7007", label: "synthetic-gh" });
+        expect(locationOf(response)).toBe("/login?signin=google_not_allowed");
       }),
     ),
   );

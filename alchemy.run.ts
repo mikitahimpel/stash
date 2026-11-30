@@ -1,8 +1,8 @@
 // Infrastructure for Stash, declared with Alchemy v2 (beta). See docs/alchemy.md.
 //
 // Physical names are derived from the stack, the stage (`--stage` or ALCHEMY_STAGE) and the logical
-// ids below, except on stage `prod`, which pins them (`PROD_NAMES`). The only personal values are
-// the owner's public GitHub login and the hostname of `prod`, committed at the owner's request. The
+// ids below, except on stage `prod`, which pins them (`PROD_NAMES`). The only personal value is the
+// hostname of `prod`, committed at the owner's request. The
 // Cloudflare account comes from CLOUDFLARE_ACCOUNT_ID or the Alchemy profile, used only by
 // `alchemy deploy`.
 // `alchemy dev` emulates every resource here locally and needs no credentials.
@@ -23,14 +23,6 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-
-// Public client id of the project's GitHub OAuth App (Device Flow enabled, no client secret), the
-// default for stage `prod`. See docs/deploy.md#github-oauth-app.
-const PROD_GITHUB_CLIENT_ID = "Ov23liVGZpbhL9oxUor1";
-
-// The GitHub login allowed to sign in on stage `prod`, given by the owner. Env overrides it, and any
-// other deployed stage requires it in env.
-const PROD_ALLOWED_GITHUB_LOGIN = "mikitahimpel";
 
 // The hostname stage `prod` is served on, given by the owner (#179): the web app, the api under
 // `/api` and the MCP server under `/mcp`. Its zone is in the deploy's Cloudflare account. Env
@@ -80,31 +72,10 @@ export default Alchemy.Stack(
     // The `/_smoke/*` routes exist only under `alchemy dev` (see apps/api/src/smoke-routes.ts).
     const dev = yield* Alchemy.ALCHEMY_DEV;
     const stage = yield* Alchemy.Stage;
-    // Personal values come from env. Local dev gets placeholders; a deploy requires real ones.
-    // `dev_only` can never be a GitHub login (GitHub allows no underscores).
-    const devDefault = <A>(config: Config.Config<A>, value: A) =>
-      dev ? config.pipe(Config.withDefault(value)) : config;
-    // Optional on deploy: `None` leaves the binding out or falls back to a derived value.
-    const devDefaultOption = <A>(config: Config.Config<A>, value: A) =>
-      dev ? config.pipe(Config.withDefault(value), Config.map(Option.some)) : Config.option(config);
-    const allowedGithubLogin = yield* devDefault(
-      stage === "prod"
-        ? Config.String("STASH_ALLOWED_GITHUB_LOGIN").pipe(
-            Config.withDefault(PROD_ALLOWED_GITHUB_LOGIN),
-          )
-        : Config.String("STASH_ALLOWED_GITHUB_LOGIN"),
-      "dev_only",
-    );
-    // The GitHub OAuth app's client id. The Device Flow login needs no client secret, and the id
-    // is public, so it is bound as a plain var. Local dev gets a placeholder that GitHub rejects.
-    // Stage `prod` defaults to the committed id of the project's OAuth app. Any other stage without
-    // it still deploys, and the login routes answer 503 (see docs/deploy.md). Env always wins.
-    const githubClientId = yield* devDefaultOption(
-      stage === "prod"
-        ? Config.String("GITHUB_CLIENT_ID").pipe(Config.withDefault(PROD_GITHUB_CLIENT_ID))
-        : Config.String("GITHUB_CLIENT_ID"),
-      "dev_only",
-    );
+    // The owner's Google address (#199): until the owner has a way in, the first Google sign-in
+    // with this address becomes the owner's (docs/deploy.md#the-owners-first-sign-in). Personal, so
+    // it comes from env only and is never committed; without it a new deploy has no owner sign-in.
+    const ownerEmail = yield* Config.option(Config.String("OWNER_EMAIL"));
     // Sign in with Google (#178): an OAuth web client whose id is a plain var and whose secret is
     // bound as `secret_text`, both from env (`pass://Stash/Google/...`, see .env.example). Without
     // both, the Google button is hidden and its routes answer 503, so a stage deploys without
@@ -253,11 +224,10 @@ export default Alchemy.Stack(
               AI: Cloudflare.Workers.AI(),
               VECTORS_USER_PROPERTY: vectorsUserIndex.propertyName,
             }),
-        ALLOWED_GITHUB_LOGIN: allowedGithubLogin,
         WEB_ORIGIN: origins.web,
         // For the Connect page's Claude guide (`GET /connect/info` answers `<MCP_ORIGIN>/mcp`).
         MCP_ORIGIN: origins.mcp,
-        ...optional("GITHUB_CLIENT_ID", githubClientId),
+        ...optional("OWNER_EMAIL", ownerEmail),
         ...optional("GOOGLE_CLIENT_ID", googleClientId),
         ...optional("GOOGLE_CLIENT_SECRET", googleClientSecret),
         ...optional("GOOGLE_FAKE_IDP", googleFakeIdp),
@@ -282,17 +252,17 @@ export default Alchemy.Stack(
       main: "./apps/mcp/src/worker.ts",
       ...named("mcp"),
       env: {
-        // The api's `InternalApi` entrypoint: the public `StashApi` plus `POST /internal/mcp-tokens`,
-        // which mints the api token for each grant when the owner authorizes Claude. A named
+        // The api's `InternalApi` entrypoint: the public `StashApi` plus
+        // `POST /internal/mcp-tokens/session`, which mints the api token for each grant when a user
+        // authorizes Claude. A named
         // entrypoint is reachable only through this binding, never from the internet.
         API: Cloudflare.WorkerEntrypoint(api, "InternalApi"),
         OAUTH_KV: oauthState,
         MCP_ORIGIN: origins.mcp,
         // On a custom domain the two origins are one: the sign-in pages then use the web app's
-        // own sign-in (passkey, Google, GitHub) through its session cookie.
+        // own sign-in (passkey or Google) through its session cookie.
         WEB_ORIGIN: origins.web,
         ...optional("MCP_LEGACY_ORIGIN", Option.fromNullishOr(origins.mcpLegacy)),
-        ...optional("GITHUB_CLIENT_ID", githubClientId),
       },
       dev: { host, port: mcpPort, strictPort: true },
     });

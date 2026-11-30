@@ -1,36 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { handleLoginNotConfigured } from "../src/login-not-configured.ts";
 
-const get = (path: string) => new Request(`https://mcp.example.com${path}`);
+const site = "https://stash.example.com";
+const legacy = "https://stash-mcp.example-account.workers.dev";
+const get = (at: string, path: string) => new Request(`${at}${path}`);
 
 describe("handleLoginNotConfigured", () => {
-  it("answers 503 on the sign-in pages without a client id", () => {
-    for (const path of ["/authorize", "/authorize/device", "/authorize/poll"]) {
-      expect(handleLoginNotConfigured(get(path), {})?.status).toBe(503);
+  it("keeps the sign-in pages on the web app's own host", () => {
+    const env = { MCP_ORIGIN: site, WEB_ORIGIN: site };
+    expect(handleLoginNotConfigured(get(site, "/authorize"), env)).toBeUndefined();
+    expect(handleLoginNotConfigured(get(site, "/authorize/session?state=x"), env)).toBeUndefined();
+  });
+
+  it("answers 503 on the old host, naming the site's address", async () => {
+    const env = { MCP_ORIGIN: site, WEB_ORIGIN: site };
+    for (const path of ["/authorize", "/authorize/session?state=x"]) {
+      const response = handleLoginNotConfigured(get(legacy, path), env);
+      expect(response?.status).toBe(503);
+      expect(await response?.text()).toContain(`${site}/mcp`);
     }
   });
 
-  it("keeps the OAuth metadata, registration, token and MCP endpoints", () => {
+  it("answers 503 on a deployment without the site's own domain", async () => {
+    const env = { MCP_ORIGIN: legacy, WEB_ORIGIN: "https://stash-web.example-account.workers.dev" };
+    const response = handleLoginNotConfigured(get(legacy, "/authorize"), env);
+    expect(response?.status).toBe(503);
+    expect(await response?.text()).toContain("own domain");
+  });
+
+  it("keeps the OAuth metadata, registration, token and MCP endpoints everywhere", () => {
+    const env = { MCP_ORIGIN: legacy };
     for (const path of ["/.well-known/oauth-authorization-server", "/register", "/token", "/mcp"]) {
-      expect(handleLoginNotConfigured(get(path), {})).toBeUndefined();
+      expect(handleLoginNotConfigured(get(legacy, path), env)).toBeUndefined();
     }
-    expect(handleLoginNotConfigured(get("/authorizex"), {})).toBeUndefined();
-  });
-
-  it("passes everything through once the client id is set", () => {
-    const env = { GITHUB_CLIENT_ID: "synthetic-client-id" };
-    expect(handleLoginNotConfigured(get("/authorize"), env)).toBeUndefined();
-  });
-});
-
-describe("handleLoginNotConfigured on the web app's own host", () => {
-  const env = { WEB_ORIGIN: "https://mcp.example.com" };
-
-  it("keeps the web sign-in, which needs no GitHub app, and closes the device flow", () => {
-    expect(handleLoginNotConfigured(get("/authorize"), env)).toBeUndefined();
-    expect(handleLoginNotConfigured(get("/authorize/session?state=x"), env)).toBeUndefined();
-    for (const path of ["/authorize/device", "/authorize/poll"]) {
-      expect(handleLoginNotConfigured(get(path), env)?.status).toBe(503);
-    }
+    expect(handleLoginNotConfigured(get(legacy, "/authorizex"), env)).toBeUndefined();
   });
 });

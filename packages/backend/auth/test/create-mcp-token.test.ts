@@ -19,23 +19,17 @@ import * as SessionsRepo from "../src/sessions/sessions-repo.ts";
 import * as StartSession from "../src/sessions/start-session.ts";
 import * as AuthTestLayer from "./auth-test-layer.ts";
 
-const allowedLogin = "synthetic-owner";
-
 const TestLayer = Layer.mergeAll(
   ApiTokensRepo.layer,
   SessionVerifierLive.layer.pipe(Layer.provideMerge(SessionsRepo.layer)),
-).pipe(
-  Layer.provideMerge(AuthTestLayer.layerDatabase),
-  Layer.provideMerge(Testing.layerStashConfig({ allowedGithubLogin: allowedLogin })),
-);
+).pipe(Layer.provideMerge(AuthTestLayer.layerDatabase));
 
-describe("createMcpToken", () => {
-  it.effect("mints a user token named Claude (MCP) for the owner and stores only its hash", () =>
+describe("createMcpTokenForSession", () => {
+  it.effect("mints a user token named Claude (MCP) for the session's user, storing its hash", () =>
     Effect.gen(function* () {
-      const created = yield* CreateMcpToken.createMcpToken({
-        id: "1001",
-        login: "Synthetic-Owner",
-      });
+      const session = yield* StartSession.startSession(Testing.owner.id, { method: "google" });
+      const created = yield* CreateMcpToken.createMcpTokenForSession(session.token);
+      expect(created.userId).toBe(Testing.owner.id);
       expect(created.deviceId).toBeNull();
       expect(created.name).toBe(ApiToken.mcpTokenName);
       expect(Redacted.value(created.token).startsWith(ApiTokenSecret.prefix)).toBe(true);
@@ -61,42 +55,7 @@ describe("createMcpToken", () => {
           lastUsedAt: null,
         },
       ]);
-    }).pipe(Effect.provide(TestLayer)),
-  );
-
-  it.effect("refuses an account that is neither the owner nor a member", () =>
-    Effect.gen(function* () {
-      const error = yield* CreateMcpToken.createMcpToken({
-        id: "2002",
-        login: "synthetic-stranger",
-      }).pipe(Effect.flip);
-      expect(error).toBeInstanceOf(Errors.LoginNotAllowed);
-      expect(yield* ListApiTokens.listApiTokens).toEqual([]);
       expect(yield* ListApiTokens.listApiTokens.pipe(Testing.as(Testing.member))).toEqual([]);
-    }).pipe(Effect.provide(TestLayer)),
-  );
-
-  it.effect("mints a member's token for that member, found by the account's id", () =>
-    Effect.gen(function* () {
-      yield* D1Database.Database.use((db) =>
-        db.run(
-          D1Database.sql`INSERT INTO user_identities (provider, subject, user_id, label)
-            VALUES (${"github"}, ${"3003"}, ${Testing.member.id}, ${"synthetic-member"})`,
-        ),
-      );
-      // The login was renamed since: the id still finds the member.
-      const created = yield* CreateMcpToken.createMcpToken({ id: "3003", login: "renamed" });
-      expect(
-        (yield* ListApiTokens.listApiTokens.pipe(Testing.as(Testing.member))).map((t) => t.id),
-      ).toEqual([created.id]);
-      // It is not the owner's token, and the owner does not see it.
-      expect(yield* ListApiTokens.listApiTokens).toEqual([]);
-      // A stranger who took the member's old login gets nothing.
-      const error = yield* CreateMcpToken.createMcpToken({
-        id: "4004",
-        login: "synthetic-member",
-      }).pipe(Effect.flip);
-      expect(error).toBeInstanceOf(Errors.LoginNotAllowed);
     }).pipe(Effect.provide(TestLayer)),
   );
 });
@@ -107,23 +66,7 @@ describe("internal handlers", () => {
     Layer.merge(HttpServer.layerServices),
   );
 
-  it.effect("serves POST /internal/mcp-tokens without any credential", () =>
-    Effect.gen(function* () {
-      const client = yield* HttpApiTest.groups(InternalApi.InternalApi, ["internal"]);
-      const created = yield* client.internal.createMcpToken({
-        payload: { login: allowedLogin, githubId: "1001" },
-      });
-      expect(created.name).toBe(ApiToken.mcpTokenName);
-      expect(Redacted.value(created.token)).not.toBe("");
-
-      const error = yield* client.internal
-        .createMcpToken({ payload: { login: "synthetic-stranger", githubId: "2002" } })
-        .pipe(Effect.flip);
-      expect(error).toBeInstanceOf(Errors.LoginNotAllowed);
-    }).pipe(Effect.provide(server)),
-  );
-
-  it.effect("mints the token of a web session's user, and refuses an unknown session", () =>
+  it.effect("serves the session mint without any credential, and refuses an unknown session", () =>
     Effect.gen(function* () {
       const session = yield* StartSession.startSession(Testing.member.id, { method: "passkey" });
       const client = yield* HttpApiTest.groups(InternalApi.InternalApi, ["internal"]);

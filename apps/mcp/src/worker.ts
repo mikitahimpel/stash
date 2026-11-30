@@ -1,8 +1,7 @@
 import * as ApiClient from "@stash/mcp-platform/api-client";
 import { env } from "cloudflare:workers";
 import { Context, Effect, Layer, Redacted, Scheduler } from "effect";
-import { FetchHttpClient, HttpRouter } from "effect/http";
-import * as GitHub from "./github-identity.ts";
+import { HttpRouter } from "effect/http";
 import { handleLoginNotConfigured } from "./login-not-configured.ts";
 import * as McpServer from "./mcp-server.ts";
 import * as OAuthProvider from "./oauth-provider.ts";
@@ -18,23 +17,10 @@ const mcp = HttpRouter.toWebHandler(
   McpServer.layer(ApiClient.layer(workerEnv)).pipe(Layer.provideMerge(syncScheduler)),
 );
 
-const github = GitHub.layer({ clientId: workerEnv.GITHUB_CLIENT_ID ?? "" }).pipe(
-  Layer.provide(FetchHttpClient.layer),
-);
-
 const provider = OAuthProvider.make({
   env: workerEnv,
   mcp: (request, apiToken) =>
     mcp.handler(request, Context.make(ApiClient.GrantApiToken, Redacted.make(apiToken))),
-  github,
-  mintApiToken: (account) =>
-    Effect.runPromise(
-      ApiClient.createMcpToken(workerEnv, account).pipe(
-        Effect.map(Redacted.value),
-        // The api knows no Stash user for this GitHub account.
-        Effect.catchTag("LoginNotAllowed", () => Effect.succeed(null)),
-      ),
-    ),
   mintForSession: (session) =>
     Effect.runPromise(
       ApiClient.createMcpTokenForSession(workerEnv, Redacted.make(session)).pipe(

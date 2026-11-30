@@ -10,14 +10,12 @@ import * as Schema from "effect/Schema";
 
 /**
  * A session row. `id` is the hash of the session token, never the token. `method` is how it
- * started. `githubLogin` is the GitHub login that signed in (empty for a passkey or Google), to
- * show and, for the owner, to check against the allowlist.
+ * started.
  */
 export const StoredSession = Schema.Struct({
   id: Schema.String,
   userId: User.UserId,
   method: SignIn.SignInMethod,
-  githubLogin: Schema.String,
   createdAt: Schema.DateTimeUtcFromString,
   expiresAt: Schema.DateTimeUtcFromString,
 });
@@ -52,16 +50,16 @@ export const make = Effect.gen(function* () {
       return db
         .run(
           D1Database.sql`INSERT INTO sessions
-              (id, user_id, method, github_login, created_at, expires_at)
-            VALUES (${session.id}, ${session.userId}, ${session.method}, ${session.githubLogin},
-              ${createdAt}, ${expiresAt})`,
+              (id, user_id, method, created_at, expires_at)
+            VALUES (${session.id}, ${session.userId}, ${session.method}, ${createdAt},
+              ${expiresAt})`,
         )
         .pipe(Effect.asVoid);
     },
     find: (id) =>
       D1Database.queryFirst(SessionWithRole)(
         D1Database.statement(
-          `SELECT s.id, s.user_id AS userId, u.role, s.method, s.github_login AS githubLogin,
+          `SELECT s.id, s.user_id AS userId, u.role, s.method,
               s.created_at AS createdAt, s.expires_at AS expiresAt
             FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
           id,

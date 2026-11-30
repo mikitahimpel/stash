@@ -22,8 +22,9 @@ import * as GoogleFlowsStore from "./google-flows-store.ts";
 // PKCE challenge and nonce, and binds the flow to that browser with a cookie; Google sends it
 // back to `callback`, which checks the state and the cookie, exchanges the code, verifies the ID
 // token, and then signs the account's user in (or links the account, when a signed-in user asked
-// for that). A Google account without a user signs up only with an invite. Every outcome is a
-// redirect: to the page the user wanted, or back with `?signin=<GoogleCallbackError>`.
+// for that). A Google account without a user signs up only with an invite, except the owner's on
+// a new deploy (`claimOwner`). Every outcome is a redirect: to the page the user wanted, or back
+// with `?signin=<GoogleCallbackError>`.
 
 /** The cookie that binds a started flow to its browser. */
 export const bindingCookieName = "stash_google";
@@ -103,7 +104,33 @@ const pageFor = (flow: GoogleFlowsStore.StoredGoogleFlow | undefined) => {
   return "/login";
 };
 
-/** The user a verified Google account signs in as, if any (an invite may create one). */
+/** Whether a verified address is `OWNER_EMAIL`. Addresses are compared without case. */
+const isOwnerEmail = (email: string | null, ownerEmail: string | undefined) =>
+  email !== null && ownerEmail !== undefined && email.toLowerCase() === ownerEmail.toLowerCase();
+
+/**
+ * Makes the account the owner's, if its verified address is `OWNER_EMAIL` and the owner has no
+ * way to sign in yet. A new deploy gets its owner this way; after that the address grants nothing.
+ */
+const claimOwner = (account: GoogleClient.GoogleAccount) =>
+  Effect.gen(function* () {
+    const stash = yield* StashConfig.StashConfig;
+    if (!isOwnerEmail(account.email, stash.ownerEmail)) return false;
+    const users = yield* UsersRepo.UsersRepo;
+    const identity = {
+      provider: "google" as const,
+      subject: account.sub,
+      label: account.email ?? "",
+    };
+    const claimed = yield* users.claimOwner(identity, yield* DateTime.now);
+    if (claimed) yield* Effect.log("owner: claimed by the OWNER_EMAIL Google account");
+    return claimed;
+  });
+
+/**
+ * The user a verified Google account signs in as, if any: the user it is linked to, the owner on
+ * a new deploy (`claimOwner`), or a new member when `invite` can be accepted.
+ */
 const resolveUser = (account: GoogleClient.GoogleAccount, invite: Invite.InviteToken | undefined) =>
   Effect.gen(function* () {
     const users = yield* UsersRepo.UsersRepo;
@@ -113,6 +140,9 @@ const resolveUser = (account: GoogleClient.GoogleAccount, invite: Invite.InviteT
         id: known.value.id,
         role: known.value.role,
       });
+    }
+    if (yield* claimOwner(account)) {
+      return Option.some<Security.CurrentUser["Service"]>({ id: UsersRepo.ownerId, role: "owner" });
     }
     if (invite === undefined) return Option.none();
     const created = yield* AcceptInvite.acceptInvite(invite, {
