@@ -242,6 +242,7 @@ describe("cached pages", () => {
           id: "laptop",
           name: "Laptop",
           kind: "zen",
+          mode: "control",
           createdAt: "2026-01-01T00:00:00.000Z",
         },
         snapshot: {

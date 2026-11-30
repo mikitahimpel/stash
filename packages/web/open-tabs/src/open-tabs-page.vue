@@ -222,7 +222,9 @@ const run = (command: OpenTabsKeys.Command) => {
   if (command === "pick") return pick(tab.key);
   if (command === "save") return save([tab]);
   if (command === "copy") return copy(tab.url);
-  act(tab, command === "done" ? markDone : closeOnDevice);
+  if (command === "done") return act(tab, markDone);
+  // A view-only device offers no Close on device, so W does nothing there either.
+  if (tab.controlled) act(tab, closeOnDevice);
 };
 
 // Runs until the page unmounts, which disposes the atom and stops listening.

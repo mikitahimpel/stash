@@ -13,6 +13,8 @@ export const registerDevice = Effect.fn("registerDevice")(function* (
     id: Device.DeviceId.make(crypto.randomUUID()),
     name: input.name,
     kind: input.kind,
+    // View only until its user lets Stash control it (#196).
+    mode: "view",
     createdAt: yield* DateTime.now,
   };
   yield* repo.insert(device);

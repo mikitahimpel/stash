@@ -314,13 +314,66 @@ export const layerWorkspaces = (
     }),
   );
 
-/** The in-memory `TabGroups`: these groups exist, any other id is gone. */
+/** A tab `TabGroups.openIn` opened, and the group it went into. */
+export interface OpenedInGroup {
+  readonly url: string;
+  readonly groupId: number;
+}
+
+/** Test controls for the in-memory `TabGroups`. */
+export class TestTabGroups extends Context.Service<
+  TestTabGroups,
+  {
+    /** The groups that exist now, the ones `openIn` created last. */
+    readonly groups: Effect.Effect<ReadonlyArray<Spaces.TabGroup>>;
+    /** Every tab opened into a group, in order. */
+    readonly opened: Effect.Effect<ReadonlyArray<OpenedInGroup>>;
+  }
+>()("@stash/ext-platform/TestTabGroups") {}
+
+/**
+ * The in-memory `TabGroups`: these groups exist, any other id is gone. `openIn` records the tab
+ * and adds a group for a new space. With `available: false` it is a browser without groups.
+ */
 export const layerTabGroups = (
-  groups: ReadonlyArray<Spaces.TabGroup> = [],
-): Layer.Layer<Spaces.TabGroups> =>
-  Layer.succeed(Spaces.TabGroups)({
-    get: (ids) => Effect.succeed(groups.filter((group) => ids.includes(group.id))),
-  });
+  initial: ReadonlyArray<Spaces.TabGroup> = [],
+  available = true,
+): Layer.Layer<Spaces.TabGroups | TestTabGroups> =>
+  Layer.effectContext(
+    Effect.gen(function* () {
+      const groups = yield* Ref.make<ReadonlyArray<Spaces.TabGroup>>(initial);
+      const opened = yield* Ref.make<ReadonlyArray<OpenedInGroup>>([]);
+      const nextId = (all: ReadonlyArray<Spaces.TabGroup>) =>
+        Math.max(0, ...all.map((group) => group.id)) + 1;
+      return Context.make(Spaces.TabGroups, {
+        available,
+        get: (ids) =>
+          Effect.map(Ref.get(groups), (all) => all.filter((group) => ids.includes(group.id))),
+        findByName: (name) =>
+          Effect.map(Ref.get(groups), (all) =>
+            Option.fromUndefinedOr(
+              all.find((group) => group.title?.trim().toLowerCase() === name.trim().toLowerCase()),
+            ),
+          ),
+        openIn: (url, target) =>
+          Effect.gen(function* () {
+            let groupId: number;
+            if (target._tag === "Existing") groupId = target.groupId;
+            else {
+              const all = yield* Ref.get(groups);
+              groupId = nextId(all);
+              const group = {
+                id: groupId,
+                title: target.space.name,
+                color: target.space.color ?? null,
+              };
+              yield* Ref.set(groups, [...all, group]);
+            }
+            yield* Ref.update(opened, (all) => [...all, { url, groupId }]);
+          }),
+      }).pipe(Context.add(TestTabGroups, { groups: Ref.get(groups), opened: Ref.get(opened) }));
+    }),
+  );
 
 /** Test controls for the in-memory `ToolbarAction`. */
 export class TestToolbarAction extends Context.Service<
@@ -428,7 +481,8 @@ export type Controls =
   | TestCommands
   | TestWorkspaces
   | TestToolbarAction
-  | TestExtensionPages;
+  | TestExtensionPages
+  | TestTabGroups;
 
 /** Every service from `./live`, in memory, plus the test controls. */
 export const make = (options: Options = {}): Layer.Layer<Live.Services | Controls> => {
@@ -446,7 +500,7 @@ export const make = (options: Options = {}): Layer.Layer<Live.Services | Control
   });
   return StashApiClient.layer.pipe(
     Layer.provideMerge(ExtensionConfig.layer),
-    Layer.provideMerge(Spaces.layer),
+    Layer.provideMerge(Layer.mergeAll(Spaces.layer, Spaces.layerOpenInSpace)),
     Layer.provideMerge(
       Layer.mergeAll(
         layerTabs(tabsOptions),

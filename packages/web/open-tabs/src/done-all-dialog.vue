@@ -19,8 +19,8 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
       <DialogHeader>
         <DialogTitle>Mark {{ count }} {{ count === 1 ? "tab" : "tabs" }} done?</DialogTitle>
         <DialogDescription>
-          Open longer than {{ OpenTabsView.staleAfterDays }} days. Saved as done links, closed on
-          their devices.
+          Open longer than {{ OpenTabsView.staleAfterDays }} days. Saved as done links, and closed
+          on the devices that let Stash control their browser.
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>

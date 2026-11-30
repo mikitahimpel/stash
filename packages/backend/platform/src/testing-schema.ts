@@ -10,7 +10,7 @@ CREATE TABLE devices (
   name TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('zen', 'ios', 'mac-agent')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-, tabs_taken_at TEXT, last_save_at TEXT, last_save_link_id TEXT, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, tabs_window_start INTEGER, tabs_window_count INTEGER NOT NULL DEFAULT 0);
+, tabs_taken_at TEXT, last_save_at TEXT, last_save_link_id TEXT, user_id TEXT REFERENCES users (id) ON DELETE CASCADE, tabs_window_start INTEGER, tabs_window_count INTEGER NOT NULL DEFAULT 0, mode TEXT NOT NULL DEFAULT 'view' CHECK (mode IN ('view', 'control')));
 
 CREATE TABLE links (
   seq INTEGER PRIMARY KEY,

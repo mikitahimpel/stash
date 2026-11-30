@@ -329,6 +329,7 @@ describe("LiveLinks.connection", () => {
           id: "device-1",
           name: "Synthetic Zen",
           kind: "zen",
+          mode: "control",
           createdAt: t0,
         },
         snapshot: {
@@ -346,6 +347,30 @@ describe("LiveLinks.connection", () => {
     expect(patch?.snapshot.tabs.map((tab) => tab.url)).toEqual(["https://example.com/newer"]);
     expect(app.reloads()).toBe(0);
     expect(app.registry.get(TabPatches.gaps)).toBe(0);
+  });
+
+  it("keeps a device's change from device.updated (#196)", async () => {
+    const app = await setup();
+    await app.run(app.server.send(ready(t0)));
+    await app.run(
+      app.server.send(
+        JSON.stringify({
+          type: "device.updated",
+          at: t1,
+          device: {
+            id: "device-1",
+            name: "Synthetic Zen",
+            kind: "zen",
+            mode: "view",
+            createdAt: t0,
+          },
+        }),
+      ),
+    );
+    await expect.poll(() => app.registry.get(TabPatches.devices).size).toBe(1);
+    const patch = [...app.registry.get(TabPatches.devices).values()][0];
+    expect(patch?.device.mode).toBe("view");
+    expect(app.reloads()).toBe(0);
   });
 });
 

@@ -1,3 +1,5 @@
+import type * as Device from "@stash/contracts-domain/device";
+import * as DeviceMode from "@stash/ext-device-commands/device-mode";
 import * as Tabs from "@stash/ext-platform/browser-tabs";
 import * as ExtensionConfig from "@stash/ext-platform/extension-config";
 import type * as Live from "@stash/ext-platform/live";
@@ -11,6 +13,11 @@ import * as SaveConfig from "./save-config.ts";
 /** What became of "Sync tabs now". */
 export type SyncResult =
   | { readonly _tag: "Synced" }
+  | { readonly _tag: "Failed"; readonly message: string };
+
+/** What became of a change of this browser's mode. */
+export type ModeResult =
+  | { readonly _tag: "Set"; readonly mode: Device.DeviceMode }
   | { readonly _tag: "Failed"; readonly message: string };
 
 /** What the options page can ask for. */
@@ -30,6 +37,8 @@ export interface Actions {
   readonly saveToken: (input: SaveConfig.Input) => Promise<SaveConfig.Result>;
   /** Switches to a Stash tab when one is open, and opens one otherwise. */
   readonly openStash: (webOrigin: string) => Promise<void>;
+  /** Sets what Stash may do in this browser: view only, or control it (#196). */
+  readonly setMode: (mode: Device.DeviceMode) => Promise<ModeResult>;
   /** Sends the open tabs now, also when nothing changed. */
   readonly syncTabs: () => Promise<SyncResult>;
   /** Forgets the device token. The device stays listed in Stash until it is removed there. */
@@ -57,6 +66,17 @@ export const syncTabs = TabSync.syncNow.pipe(
   ),
 );
 
+export const setMode = (mode: Device.DeviceMode) =>
+  DeviceMode.set(mode).pipe(
+    Effect.map((set): ModeResult => ({ _tag: "Set", mode: set })),
+    Effect.catchCause(() =>
+      Effect.succeed<ModeResult>({
+        _tag: "Failed",
+        message: "Could not change it. Stash did not answer.",
+      }),
+    ),
+  );
+
 export const disconnect = Effect.flatMap(
   ExtensionConfig.ExtensionConfig,
   (config) => config.clear,
@@ -75,6 +95,7 @@ export const make = (
     runtime.runPromise(PairExtension.connect(webOrigin, onCheck), { signal }),
   saveToken: (input) => runtime.runPromise(SaveConfig.submit(input)),
   openStash: (webOrigin) => runtime.runPromise(openStash(webOrigin)),
+  setMode: (mode) => runtime.runPromise(setMode(mode)),
   syncTabs: () => runtime.runPromise(syncTabs),
   disconnect: () => runtime.runPromise(disconnect),
 });

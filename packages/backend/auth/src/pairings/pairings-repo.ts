@@ -68,8 +68,8 @@ export const make = Effect.gen(function* () {
       // No ON CONFLICT: a used code fails the batch, which then writes nothing (no orphan device).
       const write = (userId: User.UserId) =>
         db.batch([
-          D1Database.sql`INSERT INTO devices (id, user_id, name, kind, created_at)
-            VALUES (${device.id}, ${userId}, ${device.name}, ${device.kind},
+          D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode, created_at)
+            VALUES (${device.id}, ${userId}, ${device.name}, ${device.kind}, ${device.mode},
               ${DateTime.formatIso(device.createdAt)})`,
           D1Database.sql`INSERT INTO device_pairings (code_hash, user_id, device_id, expires_at)
             VALUES (${pairing.codeHash}, ${userId}, ${device.id},

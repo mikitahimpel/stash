@@ -37,18 +37,18 @@ const layerDatabase = Layer.effectDiscard(
     const memberSessionId = yield* SessionToken.hash(Redacted.make(memberSession));
     const member = Testing.member.id;
     yield* db.batch([
-      D1Database.sql`INSERT INTO devices (id, user_id, name, kind)
-        VALUES ('device-1', 'owner', 'Synthetic Zen', 'zen')`,
-      D1Database.sql`INSERT INTO devices (id, user_id, name, kind)
-        VALUES ('device-2', 'owner', 'Other Zen', 'zen')`,
+      D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode)
+        VALUES ('device-1', 'owner', 'Synthetic Zen', 'zen', 'control')`,
+      D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode)
+        VALUES ('device-2', 'owner', 'Other Zen', 'zen', 'control')`,
       D1Database.sql`INSERT INTO api_tokens (id, user_id, device_id, hash)
         VALUES ('token-1', 'owner', 'device-1', ${hash})`,
       D1Database.sql`INSERT INTO links (id, user_id, url, title, type)
         VALUES ('link-1', 'owner', 'https://example.com/a', 'Economics explained', 'article')`,
       D1Database.sql`INSERT INTO sessions (id, user_id, method, expires_at)
         VALUES (${sessionId}, 'owner', 'google', '2999-01-01T00:00:00.000Z')`,
-      D1Database.sql`INSERT INTO devices (id, user_id, name, kind)
-        VALUES ('device-member', ${member}, 'Member Zen', 'zen')`,
+      D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode)
+        VALUES ('device-member', ${member}, 'Member Zen', 'zen', 'control')`,
       D1Database.sql`INSERT INTO api_tokens (id, user_id, device_id, hash)
         VALUES ('token-member', ${member}, 'device-member', ${memberHash})`,
       D1Database.sql`INSERT INTO links (id, user_id, url, title, type)

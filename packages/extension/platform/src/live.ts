@@ -20,7 +20,7 @@ import * as Workspaces from "./browser-workspaces.ts";
  *
  * - `Tabs`, `Windows`, `Storage`, `Alarms`, `Commands`, `Workspaces`, `TabGroups`,
  *   `ToolbarAction`, `ExtensionPages`: `browser.*` (`tabGroups` is feature-detected).
- * - `SpaceOf`: built on `Workspaces` and `TabGroups`.
+ * - `SpaceOf`: built on `Workspaces` and `TabGroups`; `OpenInSpace`: on `Tabs` and `TabGroups`.
  * - `HttpClient` (`effect/http/HttpClient`): backed by `fetch`.
  * - `ExtensionConfig`, `StashApiClient`: built on `Storage` and `HttpClient`.
  */
@@ -33,6 +33,7 @@ export type Services =
   | Workspaces.Workspaces
   | Spaces.TabGroups
   | Spaces.SpaceOf
+  | Spaces.OpenInSpace
   | ToolbarAction.ToolbarAction
   | ExtensionPages.ExtensionPages
   | HttpClient.HttpClient
@@ -56,6 +57,6 @@ const browserLayer = Layer.mergeAll(
 
 export const layer: Layer.Layer<Services> = StashApiClient.layer.pipe(
   Layer.provideMerge(ExtensionConfig.layer),
-  Layer.provideMerge(Spaces.layer),
+  Layer.provideMerge(Layer.mergeAll(Spaces.layer, Spaces.layerOpenInSpace)),
   Layer.provideMerge(browserLayer),
 );

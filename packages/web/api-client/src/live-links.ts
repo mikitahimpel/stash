@@ -155,6 +155,7 @@ const run = (registry: AtomRegistry.AtomRegistry) =>
         const previous = since;
         since = event.at;
         if (event.type === "tabs.updated") return TabPatches.record(registry, event);
+        if (event.type === "device.updated") return TabPatches.recordDevice(registry, event);
         if (event.type !== "stream.ready") return LinkPatches.record(registry, event);
         yield* setConnected(true);
         reconnectIn = reconnect.firstMillis;

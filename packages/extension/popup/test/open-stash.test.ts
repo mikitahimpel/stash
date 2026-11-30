@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Testing from "@stash/ext-platform/testing";
 import * as Effect from "effect/Effect";
+import * as DeviceMode from "@stash/ext-device-commands/device-mode";
 import * as OpenStash from "../src/open-stash.ts";
 
 const origin = "https://stash.example.com";
@@ -87,5 +88,22 @@ describe("openLink and connect", () => {
         optionsOpened: 1,
       });
     }).pipe(Effect.provide(Testing.make())),
+  );
+
+  it.effect("opens a link in its space when Stash controls this browser (#196)", () =>
+    Effect.gen(function* () {
+      yield* OpenStash.openLink("https://example.com/a", { name: "Learning" });
+      expect(yield* (yield* Testing.TestTabGroups).opened).toEqual([
+        { url: "https://example.com/a", groupId: 1 },
+      ]);
+    }).pipe(Effect.provide(Testing.make({ storage: { [DeviceMode.storageKey]: "control" } }))),
+  );
+
+  it.effect("leaves the tab groups alone when this browser is view only", () =>
+    Effect.gen(function* () {
+      yield* OpenStash.openLink("https://example.com/a", { name: "Learning" });
+      expect(yield* (yield* Testing.TestTabGroups).opened).toEqual([]);
+      expect((yield* state).urls).toEqual(["https://example.com/a"]);
+    }).pipe(Effect.provide(Testing.make({ storage: { [DeviceMode.storageKey]: "view" } }))),
   );
 });

@@ -43,7 +43,7 @@ export const handleSmoke = async (
     const tokenId = `smoke-token-${crypto.randomUUID()}`;
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO devices (id, user_id, name, kind) VALUES (?, 'owner', ?, 'zen')",
+        "INSERT INTO devices (id, user_id, name, kind, mode) VALUES (?, 'owner', ?, 'zen', 'control')",
       ).bind(deviceId, "Smoke device"),
       env.DB.prepare(
         "INSERT INTO api_tokens (id, user_id, device_id, hash) VALUES (?, 'owner', ?, ?)",

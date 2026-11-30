@@ -11,15 +11,16 @@ import * as FindDevice from "./devices/find-device.ts";
 // that SQL here would mean a second writer to `links` that could drift from the first.
 
 /**
- * Saves an open tab as a `done` link and queues a `close-tab` command for its device ("Done" on a
- * tab in Open now, #193). A link that was already saved and is still `new` becomes `done` too; one
+ * Saves an open tab as a `done` link and, when its device lets Stash control its browser
+ * (`Device.mode`, #196), queues a `close-tab` command for it ("Done" on a tab in Open now, #193).
+ * On a view-only device Done only saves and marks done, and the answer has no command. A link that was already saved and is still `new` becomes `done` too; one
  * the user has already seen keeps its status, as the cron's auto-done does.
  */
 export const archiveTab = Effect.fn("archiveTab")(function* (
   principal: Security.Principal,
   input: TabsApi.ArchiveTab,
 ) {
-  yield* FindDevice.findDevice(input.deviceId);
+  const device = yield* FindDevice.findDevice(input.deviceId);
   const { created: _, ...saved } = yield* SaveLink.saveLink(principal, {
     url: input.url,
     ...(input.title === undefined ? {} : { title: input.title }),
@@ -28,7 +29,7 @@ export const archiveTab = Effect.fn("archiveTab")(function* (
   // Through the links feature, so an open Inbox sees the link leave (`GET /events`).
   const link =
     saved.status === "new" ? yield* UpdateLink.updateLink(saved.id, { status: "done" }) : saved;
-  const command = yield* EnqueueCommand.enqueueCommand(input.deviceId, {
+  const command = yield* EnqueueCommand.enqueueIfControlled(device, {
     kind: "close-tab",
     url: input.url,
   });

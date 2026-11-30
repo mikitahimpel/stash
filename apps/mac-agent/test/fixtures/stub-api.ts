@@ -61,7 +61,13 @@ export const make = (): StubApi => {
       stub.devices.add(id);
       const body = stub.requests.at(-1)?.body as { name: string; kind: string };
       return Response.json(
-        { id, name: body.name, kind: body.kind, createdAt: "2026-01-01T00:00:00.000Z" },
+        {
+          id,
+          name: body.name,
+          kind: body.kind,
+          mode: "view",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
         { status: 201 },
       );
     }

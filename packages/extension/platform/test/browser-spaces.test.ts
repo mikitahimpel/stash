@@ -69,3 +69,45 @@ describe("toSpace", () => {
     expect(Spaces.toSpace("x".repeat(201), null)).toEqual(Option.none());
   });
 });
+
+describe("OpenInSpace", () => {
+  const open = (url: string, space: { name: string; color?: "green" } | null) =>
+    Effect.flatMap(Spaces.OpenInSpace, (opener) => opener.open(url, space));
+  const state = Effect.gen(function* () {
+    const groups = yield* Testing.TestTabGroups;
+    const tabs = yield* Testing.TestTabs;
+    return {
+      opened: yield* groups.opened,
+      groups: yield* groups.groups,
+      tabs: (yield* tabs.all).map((tab) => tab.url),
+    };
+  });
+
+  it.effect("opens a link in the group of its space, matched ignoring case", () =>
+    Effect.gen(function* () {
+      yield* open("https://example.com/a", { name: "learning" });
+      const after = yield* state;
+      expect(after.opened).toEqual([{ url: "https://example.com/a", groupId: 7 }]);
+      expect(after.groups).toHaveLength(1);
+    }).pipe(Effect.provide(Testing.make({ tabGroups: [learningGroup] }))),
+  );
+
+  it.effect("creates the group, named and colored like the space, when there is none", () =>
+    Effect.gen(function* () {
+      yield* open("https://example.com/a", { name: "Reading", color: "green" });
+      yield* open("https://example.com/b", { name: "reading" });
+      const after = yield* state;
+      expect(after.groups).toEqual([learningGroup, { id: 8, title: "Reading", color: "green" }]);
+      expect(after.opened.map((it) => it.groupId)).toEqual([8, 8]);
+    }).pipe(Effect.provide(Testing.make({ tabGroups: [learningGroup] }))),
+  );
+
+  it.effect("opens a plain tab for a link without a space", () =>
+    Effect.gen(function* () {
+      yield* open("https://example.com/a", null);
+      const after = yield* state;
+      expect(after.opened).toEqual([]);
+      expect(after.tabs).toEqual(["https://example.com/a"]);
+    }).pipe(Effect.provide(Testing.make({ tabGroups: [learningGroup] }))),
+  );
+});

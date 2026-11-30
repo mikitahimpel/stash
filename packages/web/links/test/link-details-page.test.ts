@@ -8,7 +8,13 @@ import { mountAt, settle } from "./mount-page.ts";
 enableAutoUnmount(afterEach);
 
 const devices = [
-  { id: "device-1", name: "Laptop", kind: "zen", createdAt: "2026-01-01T00:00:00.000Z" },
+  {
+    id: "device-1",
+    name: "Laptop",
+    kind: "zen",
+    mode: "control",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
 ];
 
 // A synthetic video id: eleven characters, like a real one.

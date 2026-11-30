@@ -13,10 +13,20 @@ export const DeviceName = Schema.String.pipe(
   Schema.check(Schema.isNonEmpty(), Schema.isMaxLength(100), Schema.isTrimmed()),
 );
 
+/**
+ * What Stash may do in the device's browser (#196). `view`: the device reports its tabs and spaces,
+ * and Stash changes nothing in it: the api queues no command for it, and the device refuses one
+ * that arrives anyway. `control`: Stash closes its tabs (Close on device, Done) and opens a saved
+ * link in its space. New devices start as `view`; devices from before #196 became `control`.
+ */
+export const DeviceMode = Schema.Literals(["view", "control"]);
+export type DeviceMode = typeof DeviceMode.Type;
+
 export const Device = Schema.Struct({
   id: DeviceId,
   name: DeviceName,
   kind: DeviceKind,
+  mode: DeviceMode,
   createdAt: Schema.DateTimeUtcFromString,
 });
 export type Device = typeof Device.Type;

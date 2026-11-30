@@ -5,7 +5,11 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 /** An event a write publishes. `stream.ready` is the stream's own. */
-export type Published = LinkEvent.LinkUpdated | LinkEvent.LinkDeleted | LinkEvent.TabsUpdated;
+export type Published =
+  | LinkEvent.LinkUpdated
+  | LinkEvent.LinkDeleted
+  | LinkEvent.TabsUpdated
+  | LinkEvent.DeviceUpdated;
 
 /**
  * The live stream of link changes and open-tab reports (`GET /events`), from the side that writes. Publishing is fire

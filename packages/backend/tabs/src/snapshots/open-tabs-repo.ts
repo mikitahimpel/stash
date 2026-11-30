@@ -108,7 +108,8 @@ const InsertedTabRow = Schema.Struct({ ...TabRow.fields, id: Schema.Number });
 
 const CountRow = Schema.Struct({ count: Schema.Number, start: Schema.Number });
 
-const deviceColumns = `id, name, kind, created_at AS createdAt, tabs_taken_at AS tabsTakenAt`;
+const deviceColumns = `id, name, kind, mode, created_at AS createdAt,
+  tabs_taken_at AS tabsTakenAt`;
 const tabColumns = `device_id AS deviceId, url, title, opened_at AS openedAt,
   last_seen_at AS lastSeenAt, last_active_at AS lastActiveAt, window_id AS windowId,
   window_name AS windowName, favicon_url AS faviconUrl, space_name AS spaceName,

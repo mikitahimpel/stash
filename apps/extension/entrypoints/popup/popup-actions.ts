@@ -23,7 +23,8 @@ export interface Actions {
   ) => Promise<void>;
   readonly openStash: (webOrigin: string) => Promise<void>;
   readonly search: (webOrigin: string, query: string) => Promise<void>;
-  readonly openLink: (url: string) => Promise<void>;
+  /** Opens a recent link; in its space when Stash controls this browser. */
+  readonly openLink: (link: PopupLink.PopupLink) => Promise<void>;
   /** Opens the options page, where pairing runs. */
   readonly connect: () => Promise<void>;
 }
@@ -38,6 +39,6 @@ export const make = (runtime: ManagedRuntime.ManagedRuntime<Live.Services, never
   catchUp: (links, onUpdate) => runtime.runPromise(PopupView.catchUp(links, onUpdate)),
   openStash: (webOrigin) => runtime.runPromise(OpenStash.openStash(webOrigin)),
   search: (webOrigin, query) => runtime.runPromise(OpenStash.search(webOrigin, query)),
-  openLink: (url) => runtime.runPromise(OpenStash.openLink(url)),
+  openLink: (link) => runtime.runPromise(OpenStash.openLink(link.url, link.space)),
   connect: () => runtime.runPromise(OpenStash.connect),
 });

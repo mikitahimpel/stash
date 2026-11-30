@@ -13,9 +13,9 @@ interface Fixtures {
 }
 
 const devices = [
-  { id: "seed-device-laptop", name: "Work laptop", kind: "zen" },
-  { id: "seed-device-desktop", name: "Home desktop", kind: "zen" },
-  { id: "seed-device-phone", name: "iPhone", kind: "ios" },
+  { id: "seed-device-laptop", name: "Work laptop", kind: "zen", mode: "control" },
+  { id: "seed-device-desktop", name: "Home desktop", kind: "zen", mode: "view" },
+  { id: "seed-device-phone", name: "iPhone", kind: "ios", mode: "view" },
 ] as const;
 
 type Seed = readonly [

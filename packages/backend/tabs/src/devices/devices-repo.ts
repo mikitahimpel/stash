@@ -28,6 +28,15 @@ export class DevicesRepo extends Context.Service<
     readonly insert: (
       device: Device.Device,
     ) => Effect.Effect<void, D1Database.DatabaseError, Security.CurrentUser>;
+    /** Sets the device's mode: the device as it is now, or `None` when it is not the user's. */
+    readonly setMode: (
+      id: Device.DeviceId,
+      mode: Device.DeviceMode,
+    ) => Effect.Effect<
+      Option.Option<Device.Device>,
+      D1Database.DatabaseError,
+      Security.CurrentUser
+    >;
     /** What each device did last, oldest device first. */
     readonly activity: Effect.Effect<
       ReadonlyArray<Device.DeviceActivity>,
@@ -37,7 +46,7 @@ export class DevicesRepo extends Context.Service<
   }
 >()("@stash/backend-tabs/DevicesRepo") {}
 
-const deviceColumns = "id, name, kind, created_at AS createdAt";
+const deviceColumns = "id, name, kind, mode, created_at AS createdAt";
 
 const ActivityRow = Schema.Struct({
   deviceId: Device.DeviceId,
@@ -113,11 +122,22 @@ export const make = Effect.gen(function* () {
     insert: (device) =>
       Effect.flatMap(currentUser, (user) =>
         db.run(
-          D1Database.sql`INSERT INTO devices (id, user_id, name, kind, created_at)
-            VALUES (${device.id}, ${user.id}, ${device.name}, ${device.kind},
+          D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode, created_at)
+            VALUES (${device.id}, ${user.id}, ${device.name}, ${device.kind}, ${device.mode},
               ${DateTime.formatIso(device.createdAt)})`,
         ),
       ).pipe(Effect.asVoid),
+    setMode: (id, mode) =>
+      Effect.flatMap(currentUser, (user) =>
+        D1Database.queryFirst(Device.Device)(
+          D1Database.statement(
+            `UPDATE devices SET mode = ? WHERE id = ? AND user_id = ? RETURNING ${deviceColumns}`,
+            mode,
+            id,
+            user.id,
+          ),
+        ).pipe(provide),
+      ),
   });
 });
 

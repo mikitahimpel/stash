@@ -10,10 +10,10 @@ Features of the Zen / Firefox extension. Keep a later Safari Web Extension port 
 | Package | Name | Contents |
 |---|---|---|
 | `capture/` | `@stash/ext-capture` | Hotkey saves the current tab, "Save all & close" for a window or Zen workspace |
-| `popup/` | `@stash/ext-popup` | The toolbar popup's logic: the current page and whether it is saved, save and undo, following enrichment, recent links (a post on X carries its author, words and preview in `popup-link`; the pending ones catch up with `GET /links?ids=…` while the popup is open), the connection, opening Stash and its search |
+| `popup/` | `@stash/ext-popup` | The toolbar popup's logic: the current page and whether it is saved, save and undo, following enrichment, recent links (opened in their space when the browser is in control mode) (a post on X carries its author, words and preview in `popup-link`; the pending ones catch up with `GET /links?ids=…` while the popup is open), the connection, opening Stash and its search |
 | `tab-sync/` | `@stash/ext-tab-sync` | Open-tab snapshots to the API on every tab change (debounced 1.5 s, sent only when the hash changed; window, last active and first seen time per tab; private windows left out), on start and every 5 min as a safety net, a retry alarm after a failure, and when they were last in sync |
-| `device-commands/` | `@stash/ext-device-commands` | Poll and execute remote commands (for example close a tab) |
-| `platform/` | `@stash/ext-platform` | `browser.*` services and the api client; `browser-spaces`: `SpaceOf`, the space of a tab (the Zen workspace, else its Firefox tab group, else none), over a feature-detected `TabGroups` |
+| `device-commands/` | `@stash/ext-device-commands` | Poll and execute remote commands (for example close a tab); `device-mode`: this browser's mode (#196), read back on every poll and kept in storage, set from the options page; in `view` every command is refused (acked `failed`) |
+| `platform/` | `@stash/ext-platform` | `browser.*` services and the api client; `browser-spaces`: `SpaceOf`, the space of a tab (the Zen workspace, else its Firefox tab group, else none), over a feature-detected `TabGroups`; `OpenInSpace`, which opens a link in its space's tab group (created when missing) |
 
 The prefix is `ext-`, not `extension-`.
 

@@ -8,6 +8,7 @@ import { StashApiClient } from "@stash/web-api-client/stash-api-client";
 import * as TabPatches from "@stash/web-api-client/tab-patches";
 import * as WebPlatform from "@stash/web-platform/live";
 import type { ToastMessage } from "@stash/web-ui/toast-message";
+import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -47,7 +48,9 @@ const askAfterGap: Atom.Atom<number> = Atom.make((get) => {
 export const live: Atom.Atom<AsyncResult.AsyncResult<TabsGroup.AllTabs, unknown>> = Atom.make(
   (get) => {
     get(askAfterGap);
-    return AsyncResult.map(get(tabs), (all) => TabPatches.apply(all, get(TabPatches.state)));
+    return AsyncResult.map(get(tabs), (all) =>
+      TabPatches.apply(all, get(TabPatches.state), get(TabPatches.devices)),
+    );
   },
 );
 
@@ -141,7 +144,8 @@ export const folded: Atom.Writable<ReadonlySet<string>> = Atom.make<ReadonlySet<
 
 /**
  * An action on one tab with optimistic UI: the tab disappears at once, and if the request fails
- * it comes back and a toast says what went wrong. `concurrent`, so acting on a second tab doesn't
+ * it comes back and a toast says what went wrong. A tab of a view-only device stays (it stays open
+ * there): it shows as saved once the api answers. `concurrent`, so acting on a second tab doesn't
  * interrupt the request for the first.
  */
 const optimistic = <A, E>(
@@ -159,7 +163,7 @@ const optimistic = <A, E>(
           url: tab.url,
           since: yield* DateTime.now,
         };
-        registry.update(hidden, (all) => [...all, entry]);
+        if (tab.controlled) registry.update(hidden, (all) => [...all, entry]);
         return yield* StashApiClient.use((client) => run(client, tab)).pipe(
           Reactivity.mutation(invalidates),
           Effect.onError(() =>
@@ -178,8 +182,10 @@ const optimistic = <A, E>(
   );
 
 /**
- * Done on a tab: saves it as a done link and queues a `close-tab` command for its device (the
- * api's `POST /tabs/archive`, whose path keeps its older name).
+ * Done on a tab: saves it as a done link and, when its device lets Stash control its browser,
+ * queues a `close-tab` command for it (the api's `POST /tabs/archive`, whose path keeps its older
+ * name). On a view-only device the tab stays open there, and the row leaves Open now's list until
+ * the device reports again.
  */
 export const markDone = optimistic("Couldn't mark the tab done", ["tabs", "links"], (client, tab) =>
   client.tabs.archive({
@@ -211,6 +217,21 @@ const pendingCloses = new WeakMap<
 export const undoClose = (registry: AtomRegistry.AtomRegistry, toastId: string): void => {
   const pending = pendingCloses.get(registry)?.get(toastId);
   if (pending !== undefined) Deferred.doneUnsafe(pending, Effect.void);
+};
+
+/**
+ * What the api said when it refused a close: a view-only device (#196) answers `Conflict` with a
+ * message that says how to let Stash close its tabs. `undefined` for any other failure.
+ */
+const closeFailure = (cause: Cause.Cause<unknown>): string | undefined => {
+  const error = Cause.findErrorOption(cause);
+  if (error._tag === "None") return undefined;
+  const value: unknown = error.value;
+  const isConflict =
+    typeof value === "object" && value !== null && "_tag" in value && value._tag === "Conflict";
+  return isConflict && "message" in value && typeof value.message === "string"
+    ? value.message
+    : undefined;
 };
 
 /**
@@ -259,12 +280,12 @@ export const closeOnDevice = StashApiClient.runtime
           }),
         ).pipe(
           Reactivity.mutation(["tabs"]),
-          Effect.onError(() =>
+          Effect.onError((cause) =>
             Effect.sync(() => {
               show();
               toast(registry, {
                 title: "Couldn't close the tab",
-                description: tab.title ?? tab.url,
+                description: closeFailure(cause) ?? tab.title ?? tab.url,
                 variant: "destructive",
               });
             }),

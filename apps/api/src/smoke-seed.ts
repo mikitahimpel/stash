@@ -8,9 +8,9 @@ import type { WorkerEnv } from "./worker-env.ts";
 const day = 24 * 60 * 60 * 1000;
 
 const devices = [
-  { id: "seed-device-laptop", name: "Work laptop", kind: "zen" },
-  { id: "seed-device-desktop", name: "Home desktop", kind: "zen" },
-  { id: "seed-device-phone", name: "iPhone", kind: "ios" },
+  { id: "seed-device-laptop", name: "Work laptop", kind: "zen", mode: "control" },
+  { id: "seed-device-desktop", name: "Home desktop", kind: "zen", mode: "view" },
+  { id: "seed-device-phone", name: "iPhone", kind: "ios", mode: "view" },
 ] as const;
 
 type SeedLink = readonly [
@@ -242,9 +242,9 @@ export const seed = async (env: WorkerEnv): Promise<{ links: number; tabs: numbe
     statements.push(
       db
         .prepare(
-          "INSERT INTO devices (id, user_id, name, kind, created_at, tabs_taken_at) VALUES (?, 'owner', ?, ?, ?, ?)",
+          "INSERT INTO devices (id, user_id, name, kind, mode, created_at, tabs_taken_at) VALUES (?, 'owner', ?, ?, ?, ?, ?)",
         )
-        .bind(device.id, device.name, device.kind, iso(now, 60), iso(now, 0.01)),
+        .bind(device.id, device.name, device.kind, device.mode, iso(now, 60), iso(now, 0.01)),
     );
   }
   links.forEach(([title, path, type, linkTags, status, ageDays, device], index) => {

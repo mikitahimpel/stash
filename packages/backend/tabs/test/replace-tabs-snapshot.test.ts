@@ -316,6 +316,7 @@ describe("replaceTabsSnapshot", () => {
         id: TabsTestLayer.zenA,
         name: "Synthetic Zen A",
         kind: "zen",
+        mode: "control",
         createdAt: at("2026-01-01T00:00:00.000Z"),
       });
       // The event holds exactly what a read of the device gives.

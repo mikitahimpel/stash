@@ -26,22 +26,23 @@ export const user: Security.Principal = { kind: "user" };
 
 /**
  * A fresh in-memory D1 with the schema, the testing users, the owner's synthetic devices and one
- * device of the member.
+ * device of the member. They all let Stash control their browser, as the devices from before #196
+ * do; a test of a view-only device switches one with `DevicesRepo.setMode`.
  */
 export const layerDatabase: Layer.Layer<D1Database.Database> = Layer.effectDiscard(
   Effect.gen(function* () {
     const db = yield* D1Database.Database;
     yield* db.batch([
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, created_at)
-        VALUES ('owner', ${zenA}, 'Synthetic Zen A', 'zen', '2026-01-01T00:00:00.000Z')`,
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, created_at)
-        VALUES ('owner', ${zenB}, 'Synthetic Zen B', 'zen', '2026-01-01T00:00:01.000Z')`,
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, created_at)
-        VALUES ('owner', ${macAgent}, 'Synthetic Mac', 'mac-agent', '2026-01-01T00:00:02.000Z')`,
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, created_at)
-        VALUES ('owner', ${iphone}, 'Synthetic iPhone', 'ios', '2026-01-01T00:00:03.000Z')`,
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, created_at)
-        VALUES (${Testing.member.id}, ${memberZen}, 'Synthetic member Zen', 'zen',
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode, created_at)
+        VALUES ('owner', ${zenA}, 'Synthetic Zen A', 'zen', 'control', '2026-01-01T00:00:00.000Z')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode, created_at)
+        VALUES ('owner', ${zenB}, 'Synthetic Zen B', 'zen', 'control', '2026-01-01T00:00:01.000Z')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode, created_at)
+        VALUES ('owner', ${macAgent}, 'Synthetic Mac', 'mac-agent', 'control', '2026-01-01T00:00:02.000Z')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode, created_at)
+        VALUES ('owner', ${iphone}, 'Synthetic iPhone', 'ios', 'control', '2026-01-01T00:00:03.000Z')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode, created_at)
+        VALUES (${Testing.member.id}, ${memberZen}, 'Synthetic member Zen', 'zen', 'control',
           '2026-01-01T00:00:04.000Z')`,
     ]);
   }).pipe(Effect.orDie),

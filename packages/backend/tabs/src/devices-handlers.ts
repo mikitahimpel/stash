@@ -1,3 +1,4 @@
+import type * as LinkEvents from "@stash/backend-platform/link-events";
 import * as ServiceContext from "@stash/backend-platform/service-context";
 import * as Api from "@stash/contracts-api/api";
 import * as Security from "@stash/contracts-api/security";
@@ -11,14 +12,18 @@ import type * as DevicesRepo from "./devices/devices-repo.ts";
 import * as DevicesActivity from "./devices/devices-activity.ts";
 import * as ListDevices from "./devices/list-devices.ts";
 import * as RegisterDevice from "./devices/register-device.ts";
+import * as UpdateDevice from "./devices/update-device.ts";
 
 // Database failures are defects here: the endpoints declare no error for them, so they answer 500.
 
-/** The `devices` group of the `StashApi`. Needs `DevicesRepo`, `CommandsRepo` and `Authorization`. */
+/**
+ * The `devices` group of the `StashApi`. Needs `DevicesRepo`, `CommandsRepo`, `LinkEvents` and
+ * `Authorization`.
+ */
 export const layer = HttpApiBuilder.group(Api.StashApi, "devices", (handlers) =>
   Effect.gen(function* () {
     const context = yield* ServiceContext.capture<
-      DevicesRepo.DevicesRepo | CommandsRepo.CommandsRepo
+      DevicesRepo.DevicesRepo | CommandsRepo.CommandsRepo | LinkEvents.LinkEvents
     >();
     const withServices = Effect.provideContext(context);
     return handlers
@@ -36,6 +41,12 @@ export const layer = HttpApiBuilder.group(Api.StashApi, "devices", (handlers) =>
           withServices,
           Effect.catchTag("DatabaseError", Effect.die),
         ),
+      )
+      .handle("update", ({ params, payload }) =>
+        Effect.gen(function* () {
+          const principal = yield* Security.CurrentPrincipal;
+          return yield* UpdateDevice.updateDevice(principal, params.id, payload);
+        }).pipe(withServices, Effect.catchTag("DatabaseError", Effect.die)),
       )
       .handle("sendCommand", ({ params, payload }) =>
         EnqueueCommand.enqueueCommand(params.id, payload).pipe(

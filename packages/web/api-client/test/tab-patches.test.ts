@@ -9,6 +9,7 @@ const device = (id: string) => ({
   id,
   name: `Synthetic ${id}`,
   kind: "zen",
+  mode: "control",
   createdAt: "2026-01-01T00:00:00.000Z",
 });
 
@@ -118,5 +119,47 @@ describe("TabPatches.apply", () => {
     expect(next.devices[0]?.snapshot?.tabs.map((tab) => tab.url)).toEqual([
       "https://example.com/new",
     ]);
+  });
+});
+
+describe("TabPatches.apply with device changes (#196)", () => {
+  const modeChange = (deviceId: string, mode: "view" | "control", at: string) =>
+    Schema.decodeUnknownSync(LinkEvent.DeviceUpdated)({
+      type: "device.updated",
+      at,
+      device: { ...device(deviceId), mode },
+    });
+  const devicePatches = (...events: ReadonlyArray<LinkEvent.DeviceUpdated>) =>
+    new Map(events.map((e) => [e.device.id, e]));
+
+  it("shows a device's new mode, and keeps its tabs", () => {
+    const all = answer("2026-01-01T00:00:00.000Z");
+    const next = TabPatches.apply(
+      all,
+      new Map(),
+      devicePatches(modeChange("device-a", "view", "2026-01-02T00:00:00.000Z")),
+    );
+    expect(next.devices.map((entry) => entry.device.mode)).toEqual(["view", "control"]);
+    expect(next.devices[0]?.snapshot).toBe(all.devices[0]?.snapshot);
+  });
+
+  it("keeps the mode of a later tab set over an older change", () => {
+    const later = event("device-a", "2026-01-03T00:00:00.000Z", ["https://example.com/a2"]);
+    const next = TabPatches.apply(
+      answer("2026-01-01T00:00:00.000Z"),
+      patches(later),
+      devicePatches(modeChange("device-a", "view", "2026-01-02T00:00:00.000Z")),
+    );
+    expect(next.devices[0]?.device.mode).toBe("control");
+  });
+
+  it("ignores a change from before a fresh answer", () => {
+    const all = { ...answer("2026-01-01T00:00:00.000Z"), at: DateTime.makeUnsafe("2026-01-05") };
+    const next = TabPatches.apply(
+      all,
+      new Map(),
+      devicePatches(modeChange("device-a", "view", "2026-01-02T00:00:00.000Z")),
+    );
+    expect(next).toBe(all);
   });
 });

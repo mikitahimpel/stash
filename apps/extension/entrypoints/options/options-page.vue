@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type * as Device from "@stash/contracts-domain/device";
 import * as PopupLink from "@stash/ext-popup/popup-link";
 import { computed, nextTick, onMounted, ref } from "vue";
 import markUrl from "../../assets/stash-mark.svg";
@@ -134,6 +135,39 @@ const ago = (at: number) => {
   return age === "now" ? "just now" : `${age} ago`;
 };
 const tabCount = (count: number) => (count === 1 ? "1 tab" : `${count} tabs`);
+
+// What Stash may do in this browser (#196). The segment the user picked shows at once; a failed
+// change brings the old one back with the reason.
+const modes: ReadonlyArray<{ readonly value: Device.DeviceMode; readonly label: string }> = [
+  { value: "view", label: "View only" },
+  { value: "control", label: "Control browser" },
+];
+const modeHints: Readonly<Record<Device.DeviceMode, string>> = {
+  view: "Stash shows this browser's tabs and changes nothing in it.",
+  control: "Stash may close tabs here and open saved links in their spaces.",
+};
+const modeError = ref<string | null>(null);
+const segments = ref<Array<HTMLButtonElement>>([]);
+const setMode = async (mode: Device.DeviceMode) => {
+  const shown = view.value;
+  if (shown?._tag !== "Paired" || shown.mode === null || shown.mode === mode) return;
+  modeError.value = null;
+  view.value = { ...shown, mode };
+  const result = await props.actions.setMode(mode);
+  if (result._tag === "Failed") {
+    modeError.value = result.message;
+    view.value = { ...shown };
+  }
+};
+// A radio group: arrow keys move the choice, wrapping around, as in the web app's control.
+const onModeKey = async (event: KeyboardEvent, index: number) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (step === undefined) return;
+  event.preventDefault();
+  const next = (index + step + modes.length) % modes.length;
+  segments.value[next]?.focus();
+  await setMode(modes[next]!.value);
+};
 </script>
 
 <template>
@@ -180,6 +214,33 @@ const tabCount = (count: number) => (count === 1 ? "1 tab" : `${count} tabs`);
             <dt>This browser</dt>
             <dd>{{ view.deviceName ?? "A device token entered by hand" }}</dd>
           </div>
+          <div v-if="view.mode !== null" class="fact mode">
+            <dt>Stash may</dt>
+            <dd>
+              <span
+                class="segmented tactile-sunken"
+                role="radiogroup"
+                aria-label="What Stash may do in this browser"
+              >
+                <button
+                  v-for="(option, index) in modes"
+                  :key="option.value"
+                  :ref="(el) => (segments[index] = el as HTMLButtonElement)"
+                  type="button"
+                  role="radio"
+                  class="segment"
+                  :class="{ 'on tactile-raised': view.mode === option.value }"
+                  :name="`mode-${option.value}`"
+                  :aria-checked="view.mode === option.value"
+                  :tabindex="view.mode === option.value ? 0 : -1"
+                  @click="setMode(option.value)"
+                  @keydown="onModeKey($event, index)"
+                >
+                  {{ option.label }}
+                </button>
+              </span>
+            </dd>
+          </div>
           <div class="fact">
             <dt>Last save</dt>
             <dd v-if="view.lastSave">
@@ -197,6 +258,10 @@ const tabCount = (count: number) => (count === 1 ? "1 tab" : `${count} tabs`);
             <dd v-else class="muted">Not synced yet</dd>
           </div>
         </dl>
+        <p v-if="view.mode !== null" class="muted hint">
+          {{ modeHints[view.mode] }}
+        </p>
+        <p v-if="modeError" class="alert" role="alert">{{ modeError }}</p>
         <p v-if="syncError" class="alert" role="alert">{{ syncError }}</p>
         <div v-if="confirming" class="actions" role="group" aria-labelledby="ask">
           <span id="ask" class="ask">Disconnect this browser?</span>
@@ -517,6 +582,41 @@ dd > .clip {
   white-space: nowrap;
 }
 
+/* The mode's control is wider than a value: on a narrow page it goes under its label. */
+.fact.mode {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding: 6px 0;
+}
+.fact.mode dd {
+  flex: 1 0 auto;
+}
+.segmented {
+  display: inline-flex;
+  height: 32px;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--radius-control);
+}
+.segment {
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segment:hover {
+  color: var(--foreground);
+}
+.segment.on {
+  color: var(--foreground);
+}
+.hint {
+  margin: 8px 0 0;
+}
 .check {
   display: flex;
   align-items: center;

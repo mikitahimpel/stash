@@ -47,6 +47,7 @@ const fakeApi = () => {
             id: "device-zen",
             name: "Zen on the desk",
             kind: "zen",
+            mode: "control",
             createdAt: "2026-01-01T00:00:00.000Z",
           },
         ]);
@@ -128,6 +129,7 @@ describe("options page: actions", () => {
       _tag: "Paired",
       webOrigin: builtIn,
       deviceName: "Zen on the desk",
+      mode: "control",
       lastSave: { title: "A saved page", at: Date.parse("2026-01-02T00:00:00.000Z") },
       tabSync: null,
     });

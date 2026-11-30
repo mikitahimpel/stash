@@ -1070,6 +1070,27 @@ describe("migration 0028: no GitHub sign-in (#199)", () => {
     Number(database.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get()?.["n"]);
 });
 
+describe("migration 0029: device mode (#196)", () => {
+  it("lets existing devices control their browser, and starts new ones view only", () => {
+    const before = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+    for (const name of migrationFiles.filter((name) => prefix(name) < 29)) {
+      before.exec(Fs.readFileSync(`${migrationsDir}${name}`, "utf8"));
+    }
+    before.exec(`INSERT INTO devices (id, user_id, name, kind) VALUES
+      ('d-zen', 'owner', 'Synthetic Zen', 'zen'), ('d-mac', 'owner', 'Synthetic Mac', 'mac-agent')`);
+    before.exec(Fs.readFileSync(`${migrationsDir}0029-device-mode.sql`, "utf8"));
+    before.exec(
+      `INSERT INTO devices (id, user_id, name, kind) VALUES ('d-new', 'owner', 'New Zen', 'zen')`,
+    );
+    expect(before.prepare("SELECT id, mode FROM devices ORDER BY rowid").all()).toEqual([
+      { id: "d-zen", mode: "control" },
+      { id: "d-mac", mode: "control" },
+      { id: "d-new", mode: "view" },
+    ]);
+    expect(() => before.exec("UPDATE devices SET mode = 'manage' WHERE id = 'd-new'")).toThrow();
+  });
+});
+
 describe("the schema copy for tests", () => {
   it("is what the migrations create", () => {
     const rows = migrate()

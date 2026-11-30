@@ -16,11 +16,15 @@ const paired: OptionsView.View = {
   _tag: "Paired",
   webOrigin,
   deviceName: "Test browser",
+  mode: "view",
   lastSave: { title: "A saved page", at: Date.now() - 5 * 60_000 },
   tabSync: { at: Date.now() - 60_000, tabs: 3 },
 };
 
-const mountPage = async (initial: OptionsView.View) => {
+const mountPage = async (
+  initial: OptionsView.View,
+  modeResult: OptionsActions.ModeResult = { _tag: "Set", mode: "control" },
+) => {
   let view = initial;
   let approve = (_result: { _tag: "Connected"; webOrigin: string }) => {};
   const actions = {
@@ -35,6 +39,7 @@ const mountPage = async (initial: OptionsView.View) => {
     ),
     saveToken: vi.fn(async () => ({ _tag: "Failed" as const, message: "no" })),
     openStash: vi.fn(async () => {}),
+    setMode: vi.fn(async (_mode: "view" | "control") => modeResult),
     syncTabs: vi.fn(async () => ({ _tag: "Synced" as const })),
     disconnect: vi.fn(async () => {
       view = { _tag: "NotPaired", webOrigin };
@@ -123,6 +128,38 @@ describe("options page", () => {
     await flushPromises();
     expect(actions.disconnect).toHaveBeenCalledOnce();
     expect(wrapper.find("button[name=connect]").exists()).toBe(true);
+  });
+
+  it("switches between View only and Control browser with a segmented control (#196)", async () => {
+    const { wrapper, actions } = await mountPage(paired);
+    const group = wrapper.find("[role=radiogroup]");
+    const checked = () => group.find("[aria-checked=true]").text();
+    expect(checked()).toBe("View only");
+    expect(wrapper.text()).toContain("changes nothing in it");
+    // Nothing to type: two buttons, no field.
+    expect(wrapper.findAll("input")).toHaveLength(0);
+
+    await group.find("[name=mode-control]").trigger("click");
+    await flushPromises();
+    expect(actions.setMode).toHaveBeenCalledWith("control");
+    expect(checked()).toBe("Control browser");
+    expect(wrapper.text()).toContain("open saved links in their spaces");
+
+    // The arrow keys move the choice, like any radio group.
+    await group.find("[name=mode-control]").trigger("keydown", { key: "ArrowRight" });
+    await flushPromises();
+    expect(actions.setMode).toHaveBeenLastCalledWith("view");
+  });
+
+  it("brings the old mode back and says why when the change fails", async () => {
+    const { wrapper } = await mountPage(paired, {
+      _tag: "Failed",
+      message: "Stash did not answer.",
+    });
+    await wrapper.find("[name=mode-control]").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[aria-checked=true]").text()).toBe("View only");
+    expect(wrapper.find("[role=alert]").text()).toContain("Stash did not answer.");
   });
 
   it("says so when Stash is unreachable, and tries again", async () => {

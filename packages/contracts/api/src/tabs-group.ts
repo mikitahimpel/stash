@@ -39,8 +39,9 @@ export type AllTabs = typeof AllTabs.Type;
 
 /**
  * Mark an open tab done: save it as a link that is `done` (a stored link still `new` becomes
- * `done`, one already `seen` keeps its status) and queue a `close-tab` command for its device. The
- * path keeps its older name, `archive` (#193).
+ * `done`, one already `seen` keeps its status) and, when its device lets Stash control its browser
+ * (`Device.mode`), queue a `close-tab` command for it. The path keeps its older name, `archive`
+ * (#193).
  */
 export const ArchiveTab = Schema.Struct({
   deviceId: Device.DeviceId,
@@ -51,9 +52,10 @@ export const ArchiveTab = Schema.Struct({
 });
 export type ArchiveTab = typeof ArchiveTab.Type;
 
+/** The done link, and the `close-tab` command, or `null` when the device is view only. */
 export const ArchivedTab = Schema.Struct({
   link: Link.Link,
-  command: Command.Command,
+  command: Schema.NullOr(Command.Command),
 });
 export type ArchivedTab = typeof ArchivedTab.Type;
 

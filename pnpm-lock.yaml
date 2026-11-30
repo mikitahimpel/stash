@@ -1348,6 +1348,9 @@ importers:
       '@stash/ext-capture':
         specifier: workspace:*
         version: link:../capture
+      '@stash/ext-device-commands':
+        specifier: workspace:*
+        version: link:../device-commands
       '@stash/ext-platform':
         specifier: workspace:*
         version: link:../platform

@@ -14,6 +14,11 @@ const DeviceTabs = Schema.Struct({
   deviceId: Device.DeviceId,
   name: Schema.String,
   kind: Device.DeviceKind,
+  mode: Device.DeviceMode.annotate({
+    description:
+      "control: Stash may close its tabs (close_tab_on_device, archive_tab). view: Stash " +
+      "changes nothing in it.",
+  }),
   reportedAt: Schema.NullOr(Schema.DateTimeUtcFromString).annotate({
     description: "When the device last reported its tabs, or null if it never did.",
   }),
@@ -44,6 +49,7 @@ export const handler = Effect.gen(function* () {
           deviceId: device.id,
           name: device.name,
           kind: device.kind,
+          mode: device.mode,
           reportedAt: snapshot?.takenAt ?? null,
           tabs: (snapshot?.tabs ?? []).map((tab) => ({
             url: tab.url,

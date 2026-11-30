@@ -138,6 +138,7 @@ const TabsStub = HttpApiBuilder.group(Api.StashApi, "tabs", (handlers) =>
             id: snapshot.deviceId,
             name: "Synthetic Zen",
             kind: "zen" as const,
+            mode: "control" as const,
             createdAt: now,
           },
           snapshot,
@@ -315,8 +316,8 @@ layer(ServerStub)("HttpApiClient round-trip", (it) => {
 
         const archived = yield* client.tabs.archive({ payload: { deviceId, url: tab.url } });
         assert.strictEqual(archived.link.url, tab.url);
-        assert.deepStrictEqual(archived.command.payload, { kind: "close-tab", url: tab.url });
-        assert.strictEqual(archived.command.status, "pending");
+        assert.deepStrictEqual(archived.command?.payload, { kind: "close-tab", url: tab.url });
+        assert.strictEqual(archived.command?.status, "pending");
       }).pipe(Effect.provide(withToken(deviceToken))),
     );
   });
