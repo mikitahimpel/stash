@@ -101,6 +101,15 @@ const views: ReadonlyArray<View> = [
     prepare: (page) => page.locator("[data-section]").first().waitFor(),
   },
   {
+    // A device that stopped reporting eight days ago: its tabs under a banner (#224).
+    name: "open-now-silent-device",
+    path: "/open-now",
+    signedIn: true,
+    fixtures: true,
+    tabs: "silent",
+    prepare: (page) => page.locator("[data-slot=silent-device]").waitFor(),
+  },
+  {
     name: "open-now-two-devices",
     path: "/open-now",
     signedIn: true,
@@ -317,6 +326,14 @@ const views: ReadonlyArray<View> = [
       await page.locator("[data-source]").first().waitFor();
       await page.locator("[data-test=device]").first().waitFor();
     },
+  },
+  {
+    name: "settings-devices-silent",
+    path: "/settings/devices",
+    signedIn: true,
+    fixtures: true,
+    tabs: "silent",
+    prepare: (page) => page.locator("[data-test=device-silent]").waitFor(),
   },
   {
     name: "settings-members",

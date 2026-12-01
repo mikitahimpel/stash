@@ -452,9 +452,10 @@ export const coverLinkId = "seed-link-3";
 /**
  * What Open now shows (#181). `default` is the seeded account: three devices, tabs of every age
  * (some stale, some the browser gave no age for) and a few that are already saved links. `many`
- * is one browser with a long list, `two` two devices and nothing stale.
+ * is one browser with a long list, `two` two devices and nothing stale, `silent` a browser that
+ * reports and one that stopped eight days ago (#224), its tabs as old as they were then.
  */
-export type TabsScene = "default" | "many" | "two";
+export type TabsScene = "default" | "many" | "two" | "silent";
 
 type TabSeed = readonly [title: string | null, url: string, openDays: number | null];
 
@@ -515,7 +516,19 @@ const tabScenes: Readonly<Record<TabsScene, ReadonlyArray<ReadonlyArray<TabSeed>
   ],
   many: [[savedTabs[0]!, ...madeTabs(23, 3, [0.01, 0.1, 0.3, 0.9, 1.2, 2, 3.5, 5, 6.5])]],
   two: [madeTabs(6, 0, [0.05, 0.5, 1, 2, 4, 6]), [savedTabs[1]!, ...madeTabs(3, 5, [0.1, 3, 6])]],
+  silent: [madeTabs(4, 0, [0.05, 0.5, 1, 2]), [savedTabs[1]!, ...madeTabs(4, 5, [9, 10, 12, 15])]],
 };
+
+/** The device each scene has stop reporting (#224), by its place in `devices`. */
+const silentDevice: Readonly<Record<TabsScene, number | null>> = {
+  default: null,
+  many: null,
+  two: null,
+  silent: 1,
+};
+
+/** How long ago the silent device last reported. */
+const silentForDays = 8;
 
 // The address the api matches a tab's page by, near enough for the fixtures: no fragment.
 const pageOf = (url: string) => url.replace(/#.*$/, "");
@@ -536,12 +549,17 @@ export const tabs = (
 ) => ({
   devices: tabScenes[scene].map((seeded, d) => {
     const device = devices[d]!;
+    const silent = silentDevice[scene] === d;
+    // The first device synced a moment ago, the others a while back.
+    const takenAt = silent
+      ? now - silentForDays * day
+      : now - [20_000, 7 * 60_000, 3 * 60 * 60_000][d]!;
     const windows = scene === "default" && d === 0;
     const openTabs = seeded.map(([title, url, openDays], t) => ({
       url,
       title,
       openedAt: openDays === null ? null : iso(now - openDays * day),
-      lastSeenAt: iso(now - 60_000),
+      lastSeenAt: iso(silent ? takenAt : now - 60_000),
       ...(windows
         ? { window: { id: t < 5 ? "1" : "2" }, lastActiveAt: iso(now - (t * 7 + 1) * 60_000) }
         : {}),
@@ -550,12 +568,9 @@ export const tabs = (
     }));
     return {
       device: { ...device, createdAt: iso(now - 40 * day) },
-      snapshot: {
-        deviceId: device.id,
-        // The first device synced a moment ago, the others a while back.
-        takenAt: iso(now - [20_000, 7 * 60_000, 3 * 60 * 60_000][d]!),
-        tabs: openTabs,
-      },
+      snapshot: { deviceId: device.id, takenAt: iso(takenAt), tabs: openTabs },
+      lastSeenAt: iso(takenAt),
+      silent,
       saved: openTabs.flatMap((tab) => {
         const link = stored.find((l) => pageOf(l.url) === pageOf(tab.url));
         return link === undefined

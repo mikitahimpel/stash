@@ -125,8 +125,9 @@ const views: ReadonlyArray<View> = [
       await page.locator("[data-action=save-picked]").waitFor();
     },
   },
-  // One browser with a long list, and two devices with nothing stale.
-  ...(["many", "two"] as const).map((scene) => ({
+  // One browser with a long list, two devices with nothing stale, and a device that stopped
+  // reporting (#224).
+  ...(["many", "two", "silent"] as const).map((scene) => ({
     name: `open-now-${scene}`,
     path: "/open-now",
     data: "seeded" as const,
@@ -154,6 +155,14 @@ const views: ReadonlyArray<View> = [
       await page.locator("[data-source]").first().waitFor();
       await page.locator("[data-test=device]").first().waitFor();
     },
+  },
+  {
+    // A device that stopped reporting: since when, Reconnect and Remove (#224).
+    name: "settings-devices-silent",
+    path: "/settings/devices",
+    data: "seeded",
+    tabs: "silent",
+    prepare: (page) => page.locator("[data-test=device-silent]").waitFor(),
   },
   {
     name: "settings-members",
