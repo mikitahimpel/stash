@@ -51,6 +51,13 @@ export class DevicesGroup extends HttpApiGroup.make("devices")
       success: Device.Device,
       error: [ErrorStatuses.NotFound, ErrorStatuses.Forbidden],
     }),
+    // Removes the device with its tokens, open tabs and commands; its saved links stay. Only the
+    // signed-in user may (`Forbidden` for an API token).
+    HttpApiEndpoint.delete("remove", "/devices/:id", {
+      params: DeviceIdParams,
+      success: HttpApiSchema.NoContent,
+      error: [ErrorStatuses.NotFound, ErrorStatuses.Forbidden],
+    }),
     // `Conflict` when the device is view only (`Device.mode`): Stash changes nothing in it, and the
     // message says how to let it.
     HttpApiEndpoint.post("sendCommand", "/devices/:id/commands", {

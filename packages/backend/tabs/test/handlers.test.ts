@@ -347,6 +347,96 @@ describe("tabs and devices handlers", () => {
       expect(iphone).toEqual({ deviceId: TabsTestLayer.iphone, lastSeenAt: null, lastSave: null });
     }).pipe(Effect.provide(server)),
   );
+
+  it.effect("calls a Zen silent once it is out of touch for longer than silentAfter (#224)", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(takenAt));
+      const owner = yield* clientAs("token-owner");
+      yield* (yield* clientAs("token-zen-a")).tabs.report({
+        params: { id: TabsTestLayer.zenA },
+        payload: { takenAt, tabs: [tab("https://example.com/open")] },
+      });
+      const zenA = Effect.map(owner.tabs.list(), (all) =>
+        all.devices.find((entry) => entry.device.id === TabsTestLayer.zenA),
+      );
+      expect(yield* zenA).toMatchObject({ lastSeenAt: takenAt, silent: false });
+
+      // Exactly `silentAfter` (15 minutes) is not longer than it.
+      yield* TestClock.adjust("15 minutes");
+      expect((yield* zenA)?.silent).toBe(false);
+      yield* TestClock.adjust("1 second");
+      expect(yield* zenA).toMatchObject({ lastSeenAt: takenAt, silent: true });
+
+      // Any use of its token is contact: a command poll makes it live again.
+      const now = DateTime.formatIso(yield* DateTime.now);
+      yield* D1Database.Database.use((db) =>
+        db.run(
+          D1Database.sql`INSERT INTO api_tokens (user_id, id, device_id, hash, last_used_at)
+            VALUES ('owner', 'token-a', ${TabsTestLayer.zenA}, 'hash-a',
+              ${now})`,
+        ),
+      );
+      expect((yield* zenA)?.silent).toBe(false);
+    }).pipe(Effect.provide(server)),
+  );
+
+  it.effect("never calls a device silent that has no snapshot or no heartbeat", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(takenAt));
+      const owner = yield* clientAs("token-owner");
+      // A Mac agent posts an iPhone's tabs only when they change: a quiet iPhone is not silent.
+      yield* owner.tabs.report({
+        params: { id: TabsTestLayer.iphone },
+        payload: { takenAt, tabs: [tab("https://example.com/phone")] },
+      });
+      yield* TestClock.adjust("30 days");
+      const all = yield* owner.tabs.list();
+      expect(all.devices.map((entry) => [entry.device.id, entry.silent])).toEqual([
+        [TabsTestLayer.zenA, false],
+        [TabsTestLayer.zenB, false],
+        [TabsTestLayer.macAgent, false],
+        [TabsTestLayer.iphone, false],
+      ]);
+    }).pipe(Effect.provide(server)),
+  );
+
+  it.effect("removes a device with its tabs and commands; only the signed-in user may", () =>
+    Effect.gen(function* () {
+      const owner = yield* clientAs("token-owner");
+      const zenB = yield* clientAs("token-zen-b");
+      yield* zenB.tabs.report({
+        params: { id: TabsTestLayer.zenB },
+        payload: { takenAt, tabs: [tab("https://example.com/b")] },
+      });
+      yield* owner.devices.sendCommand({
+        params: { id: TabsTestLayer.zenB },
+        payload: { kind: "close-tab", url: url("https://example.com/b") },
+      });
+
+      const refused = yield* zenB.devices
+        .remove({ params: { id: TabsTestLayer.zenB } })
+        .pipe(Effect.flip);
+      expect(refused._tag).toBe("Forbidden");
+
+      yield* owner.devices.remove({ params: { id: TabsTestLayer.zenB } });
+      const ids = (yield* owner.devices.list()).map((device) => device.id);
+      expect(ids).not.toContain(TabsTestLayer.zenB);
+      const tabs = yield* owner.tabs.list();
+      expect(tabs.devices.map((entry) => entry.device.id)).not.toContain(TabsTestLayer.zenB);
+      const left = yield* D1Database.Database.use((db) =>
+        db.all(
+          D1Database.sql`SELECT (SELECT COUNT(*) FROM open_tabs WHERE device_id = ${TabsTestLayer.zenB})
+            + (SELECT COUNT(*) FROM commands WHERE device_id = ${TabsTestLayer.zenB}) AS n`,
+        ),
+      );
+      expect(left).toEqual([{ n: 0 }]);
+
+      const again = yield* owner.devices
+        .remove({ params: { id: TabsTestLayer.zenB } })
+        .pipe(Effect.flip);
+      expect(again._tag).toBe("NotFound");
+    }).pipe(Effect.provide(server)),
+  );
 });
 
 // Two users (#177): the owner's devices and the member's one Zen. Whatever a user asks about a

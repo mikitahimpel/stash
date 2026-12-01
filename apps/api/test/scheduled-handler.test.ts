@@ -19,12 +19,12 @@ import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 import * as ScheduledHandler from "../src/scheduled-handler.ts";
 
-// Two users, each with a Zen device with one tab opened long ago, and one link saved in the week
-// before the run.
+// Two users, each with a Zen device with one tab opened long ago (the device reported it a
+// moment before the run, so it is not silent), and one link saved in the week before the run.
 const seedUser = (user: { readonly id: string }, n: number) => [
   D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode, tabs_taken_at)
     VALUES (${`device-${n}`}, ${user.id}, 'Synthetic Zen', 'zen', 'control',
-      '2026-01-01T00:00:00.000Z')`,
+      '2026-03-16T05:58:00.000Z')`,
   D1Database.sql`INSERT INTO open_tabs (user_id, device_id, url, title, opened_at, last_seen_at)
     VALUES (${user.id}, ${`device-${n}`}, ${`https://example.com/stale-${n}`}, 'Stale tab',
       '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`,

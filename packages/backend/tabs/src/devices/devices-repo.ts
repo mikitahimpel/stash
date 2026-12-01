@@ -37,9 +37,17 @@ export class DevicesRepo extends Context.Service<
       D1Database.DatabaseError,
       Security.CurrentUser
     >;
+    /**
+     * Removes the device. Its tokens, open tabs, commands and pairings go with it (the foreign
+     * keys cascade), and its saved links stay without a source device. `false` when it is not
+     * the user's.
+     */
+    readonly remove: (
+      id: Device.DeviceId,
+    ) => Effect.Effect<boolean, D1Database.DatabaseError, Security.CurrentUser>;
     /** What each device did last, oldest device first. */
     readonly activity: Effect.Effect<
-      ReadonlyArray<Device.DeviceActivity>,
+      ReadonlyArray<Contact>,
       D1Database.DatabaseError,
       Security.CurrentUser
     >;
@@ -48,8 +56,18 @@ export class DevicesRepo extends Context.Service<
 
 const deviceColumns = "id, name, kind, mode, created_at AS createdAt";
 
+/**
+ * What a device did last: its `Device.DeviceActivity`, with its kind and the time of its tabs
+ * snapshot, which tell whether it went silent (`device-silence.ts`).
+ */
+export interface Contact extends Device.DeviceActivity {
+  readonly kind: Device.DeviceKind;
+  readonly tabsTakenAt: DateTime.Utc | null;
+}
+
 const ActivityRow = Schema.Struct({
   deviceId: Device.DeviceId,
+  kind: Device.DeviceKind,
   tokenUsedAt: Schema.NullOr(Schema.String),
   tabsTakenAt: Schema.NullOr(Schema.String),
   lastSaveAt: Schema.NullOr(Schema.String),
@@ -61,7 +79,7 @@ const ActivityRow = Schema.Struct({
 // The latest of the device's token uses (`api_tokens.last_used_at`, written by the auth
 // middleware), its tabs snapshot and its last save. A save whose link was deleted since still
 // counts as contact, but has no link to show.
-const activitySql = `SELECT d.id AS deviceId,
+const activitySql = `SELECT d.id AS deviceId, d.kind AS kind,
     (SELECT MAX(t.last_used_at) FROM api_tokens t WHERE t.device_id = d.id) AS tokenUsedAt,
     d.tabs_taken_at AS tabsTakenAt, d.last_save_at AS lastSaveAt,
     l.id AS linkId, l.url AS url, l.title AS title
@@ -69,7 +87,7 @@ const activitySql = `SELECT d.id AS deviceId,
   WHERE d.user_id = ?
   ORDER BY d.created_at, d.rowid`;
 
-const toActivity = (row: typeof ActivityRow.Type): Device.DeviceActivity => {
+const toActivity = (row: typeof ActivityRow.Type): Contact => {
   // ISO 8601 UTC strings sort as text.
   const seen = [row.tokenUsedAt, row.tabsTakenAt, row.lastSaveAt]
     .filter((at): at is string => at !== null)
@@ -77,6 +95,8 @@ const toActivity = (row: typeof ActivityRow.Type): Device.DeviceActivity => {
     .at(-1);
   return {
     deviceId: row.deviceId,
+    kind: row.kind,
+    tabsTakenAt: row.tabsTakenAt === null ? null : DateTime.makeUnsafe(row.tabsTakenAt),
     lastSeenAt: seen === undefined ? null : DateTime.makeUnsafe(seen),
     lastSave:
       row.lastSaveAt === null || row.linkId === null || row.url === null
@@ -113,6 +133,10 @@ export const make = Effect.gen(function* () {
         ),
       ).pipe(provide),
     ),
+    remove: (id) =>
+      Effect.flatMap(currentUser, (user) =>
+        db.run(D1Database.sql`DELETE FROM devices WHERE id = ${id} AND user_id = ${user.id}`),
+      ).pipe(Effect.map((result) => result.changes > 0)),
     activity: Effect.flatMap(currentUser, (user) =>
       D1Database.query(ActivityRow)(D1Database.statement(activitySql, user.id)).pipe(
         provide,

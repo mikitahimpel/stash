@@ -12,6 +12,7 @@ import type * as DevicesRepo from "./devices/devices-repo.ts";
 import * as DevicesActivity from "./devices/devices-activity.ts";
 import * as ListDevices from "./devices/list-devices.ts";
 import * as RegisterDevice from "./devices/register-device.ts";
+import * as RemoveDevice from "./devices/remove-device.ts";
 import * as UpdateDevice from "./devices/update-device.ts";
 
 // Database failures are defects here: the endpoints declare no error for them, so they answer 500.
@@ -47,6 +48,12 @@ export const layer = HttpApiBuilder.group(Api.StashApi, "devices", (handlers) =>
           const principal = yield* Security.CurrentPrincipal;
           return yield* UpdateDevice.updateDevice(principal, params.id, payload);
         }).pipe(withServices, Effect.catchTag("DatabaseError", Effect.die)),
+      )
+      .handle("remove", ({ params }) =>
+        RemoveDevice.removeDevice(params.id).pipe(
+          withServices,
+          Effect.catchTag("DatabaseError", Effect.die),
+        ),
       )
       .handle("sendCommand", ({ params, payload }) =>
         EnqueueCommand.enqueueCommand(params.id, payload).pipe(

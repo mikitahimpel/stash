@@ -322,6 +322,14 @@ const cases: Record<string, Case> = {
     input: (v) => ({ params: { id: v.device }, body: { mode: "view" } }),
     status: 404,
   },
+  // Only the device's own user removes it: the victim's device, tokens and tabs stay.
+  "devices.remove": {
+    kind: "resource",
+    input: (v) => ({ params: { id: v.device } }),
+    status: 404,
+    // A device token never removes a device, whoever the device belongs to.
+    also: [403],
+  },
   "devices.sendCommand": {
     kind: "resource",
     input: (v) => ({

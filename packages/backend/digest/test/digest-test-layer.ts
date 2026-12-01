@@ -6,6 +6,7 @@ import * as DevicesRepo from "@stash/backend-tabs/devices-repo";
 import * as OpenTabsRepo from "@stash/backend-tabs/open-tabs-repo";
 import type * as StashConfig from "@stash/backend-platform/stash-config";
 import * as Device from "@stash/contracts-domain/device";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as DigestsRepo from "../src/digests-repo.ts";
@@ -33,6 +34,21 @@ export const layerDatabase: Layer.Layer<D1Database.Database> = Layer.effectDisca
     ]);
   }).pipe(Effect.orDie),
 ).pipe(Layer.provideMerge(Testing.layerDatabase));
+
+/**
+ * Records a use of the device's token now (the test clock's), as the auth middleware does on
+ * every request: the device is in touch, not silent (`DeviceSilence`). `userId` owns the device.
+ */
+export const inTouch = (deviceId: Device.DeviceId, userId: string = Testing.owner.id) =>
+  Effect.gen(function* () {
+    const db = yield* D1Database.Database;
+    const now = DateTime.formatIso(yield* DateTime.now);
+    yield* db.run(
+      D1Database.sql`INSERT INTO api_tokens (id, user_id, device_id, hash, last_used_at)
+        VALUES (${`token-${deviceId}`}, ${userId}, ${deviceId}, ${`hash-${deviceId}`}, ${now})
+        ON CONFLICT (id) DO UPDATE SET last_used_at = excluded.last_used_at`,
+    );
+  }).pipe(Effect.orDie);
 
 /**
  * The repos this package uses, over in-memory platform services. Everything runs as the owner

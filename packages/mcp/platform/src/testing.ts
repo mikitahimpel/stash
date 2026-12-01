@@ -296,6 +296,7 @@ const groups = (state: State) => {
       .handle("activity", () => unsupported("devices.activity"))
       .handle("register", () => unsupported("devices.register"))
       .handle("update", () => unsupported("devices.update"))
+      .handle("remove", () => unsupported("devices.remove"))
       // Like the api: a view-only device takes no command.
       .handle("sendCommand", ({ params, payload }) =>
         Effect.flatMap(findIn(state.devices, "device", params.id), (device) =>
