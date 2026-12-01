@@ -2,6 +2,7 @@ import * as AtomVue from "@effect/atom-vue";
 import * as ApiTesting from "@stash/web-api-client/testing";
 import * as PlatformTesting from "@stash/web-platform/testing";
 import * as SearchAtoms from "@stash/web-search/search-atoms";
+import SearchBox from "@stash/web-search/search-box";
 import { flushPromises, mount } from "@vue/test-utils";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -10,13 +11,26 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import * as LinksAtoms from "../src/links-atoms.ts";
 import * as InboxShortcuts from "../src/list/inbox-shortcuts.ts";
+import { useSaveTypedLink } from "../src/list/save-typed-link.ts";
 import { routes } from "../src/routes.ts";
+
+// The app header's field over the page, wired as the app wires it.
+const withField = defineComponent({
+  setup: () => {
+    const save = useSaveTypedLink();
+    return () => h("div", [h(SearchBox, { save }), h(RouterView)]);
+  },
+});
 
 /**
  * Mounts the links routes at `path` against the stub api `routes`, on an in-memory keyboard.
- * `press` simulates a key press on it.
+ * `press` simulates a key press on it. With `field`, the header's search field sits over the page.
  */
-export const mountAt = async (path: string, api: ApiTesting.Routes) => {
+export const mountAt = async (
+  path: string,
+  api: ApiTesting.Routes,
+  options: { readonly field?: boolean } = {},
+) => {
   // A stand-in for the page the onboarding card links to.
   const settings = {
     path: "/settings/devices",
@@ -34,7 +48,9 @@ export const mountAt = async (path: string, api: ApiTesting.Routes) => {
       [LinksAtoms.clipboard, PlatformTesting.layerClipboard],
     ],
   });
-  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), {
+  const root =
+    options.field === true ? withField : defineComponent({ render: () => h(RouterView) });
+  const wrapper = mount(root, {
     attachTo: "body",
     global: { plugins: [router], provide: { [AtomVue.registryKey]: registry } },
   });

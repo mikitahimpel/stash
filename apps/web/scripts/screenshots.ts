@@ -151,7 +151,7 @@ const views: ReadonlyArray<View> = [
     clip: "[data-slot=app-bar]",
     prepare: async (page) => {
       await page.locator("[data-slot=link-day]").first().waitFor();
-      await page.getByRole("searchbox", { name: "Search links" }).focus();
+      await page.getByRole("combobox", { name: "Search or save a link" }).focus();
     },
   },
   // The account menu open: who is signed in, Settings, the theme, the sync status, Sign out.
@@ -173,7 +173,7 @@ const views: ReadonlyArray<View> = [
     path: "/links",
     signedIn: true,
     prepare: async (page) => {
-      await page.getByRole("searchbox", { name: "Search links" }).fill("economics");
+      await page.getByRole("combobox", { name: "Search or save a link" }).fill("economics");
       await page.locator("[data-slot=search-results] [data-slot=link-row]").first().waitFor();
     },
   },
@@ -186,8 +186,37 @@ const views: ReadonlyArray<View> = [
     recentSearches: true,
     prepare: async (page) => {
       await page.locator("[data-slot=link-day]").first().waitFor();
-      await page.getByRole("searchbox", { name: "Search links" }).focus();
+      await page.getByRole("combobox", { name: "Search or save a link" }).focus();
       await page.locator("[data-recent]").first().waitFor();
+    },
+  },
+  // One link in the field (#204). Not saved yet: the field offers to save it, ↵ as its key.
+  {
+    name: "inbox-link-new",
+    path: "/links",
+    signedIn: true,
+    fixtures: true,
+    window: true,
+    prepare: async (page) => {
+      await page.locator("[data-slot=link-day]").first().waitFor();
+      const field = page.getByRole("combobox", { name: "Search or save a link" });
+      await field.fill("https://example.com/new-article");
+      await page.locator("[data-link=save]").waitFor();
+    },
+  },
+  // Already saved: the Inbox shows that one link under the day it was saved.
+  {
+    name: "inbox-link-saved",
+    path: "/links",
+    signedIn: true,
+    fixtures: true,
+    window: true,
+    prepare: async (page) => {
+      await page.locator("[data-slot=link-day]").first().waitFor();
+      const field = page.getByRole("combobox", { name: "Search or save a link" });
+      await field.fill("https://example.com/economics/rates");
+      await page.locator("[data-link=saved]").waitFor();
+      await page.locator("[data-slot=saved-line]").getByText("Saved").waitFor();
     },
   },
   {

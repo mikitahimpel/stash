@@ -642,6 +642,8 @@ const listLinks = (all: ReadonlyArray<AnyLink>, url: URL) => {
     .filter((link) => (q.has("type") ? link.type === q.get("type") : true))
     .filter((link) => (q.has("tag") ? link.tags.includes(q.get("tag")!) : true))
     .filter((link) => (q.has("space") ? inSpace(link, q.get("space")!) : true))
+    // The lookup of the header's field: the link stored for that page, or none.
+    .filter((link) => (q.has("url") ? link.url === q.get("url") : true))
     .slice(0, Number(q.get("limit") ?? 50));
   return { items, nextCursor: null };
 };

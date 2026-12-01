@@ -4,6 +4,7 @@ import { Inbox } from "@lucide/vue";
 import type * as Link from "@stash/contracts-domain/link";
 import type * as Space from "@stash/contracts-domain/space";
 import type * as Tag from "@stash/contracts-domain/tag";
+import * as LinkQuery from "@stash/web-search/link-query";
 import SearchBar from "@stash/web-search/search-bar";
 import * as SearchAtoms from "@stash/web-search/search-atoms";
 import type * as SearchRequest from "@stash/web-search/search-request";
@@ -34,7 +35,6 @@ import * as LinkDays from "./link-days.ts";
 import LinkRow from "./link-row.vue";
 import LinksFilters from "./links-filters.vue";
 import LoadMore from "./load-more.vue";
-import SaveLinkField from "./save-link-field.vue";
 import * as SavedRead from "./saved-read.ts";
 
 const registry = AtomVue.injectRegistry();
@@ -45,18 +45,39 @@ const filters = computed(() => LinksAtoms.fromQuery(route.query));
 const setFilters = (next: LinksAtoms.Filters) =>
   router.replace({ query: LinksAtoms.toQuery(next) });
 
-// A query typed in the header's search field arrives in the URL (`?q=…`), and the list becomes
-// its results: the same rows, ranked instead of grouped by day, under a line that says how many
-// match and holds the search's menus. Clearing the field brings the feed back.
+// A query typed in the header's field arrives in the URL (`?q=…`), and the list becomes its
+// results: the same rows, ranked instead of grouped by day, under a line that says how many match
+// and holds the search's menus. Clearing the field brings the feed back.
 const search = computed(() => SearchRoute.fromQuery(route.query));
+const searching = computed(() => SearchRoute.searching(search.value));
+
+// One URL alone is a link to look up (the field looks it up too, with the same request). A saved
+// one is all the list shows, under the date it was saved; one not saved is searched for as text,
+// while the field offers to save it.
+const linkUrl = computed(() => LinkQuery.url(search.value.q));
+const lookup = AtomVue.useAtomValue(() => SearchAtoms.lookup(linkUrl.value));
+/** The link the URL names: `"waiting"` until the api answers, `null` when it isn't one. */
+const namedLink = computed((): Link.Link | "waiting" | null => {
+  const answer = lookup.value;
+  if (answer === null || AsyncResult.isFailure(answer)) return null;
+  if (AsyncResult.isInitial(answer)) return "waiting";
+  return answer.value;
+});
+const savedLine = computed(() => {
+  const link = namedLink.value;
+  if (link === "waiting") return "Looking it up…";
+  return link === null ? undefined : `Saved ${formatDay(link.createdAt)}`;
+});
+
 const form = computed<SearchRequest.Form>(() => ({
   ...search.value,
+  // Nothing to search for while the link is looked up, or once it is found.
+  q: namedLink.value === null ? search.value.q : "",
   type: filters.value.type ?? "",
   tag: filters.value.tag ?? "",
   space: filters.value.space ?? "",
 }));
 const found = useSearchResults(() => form.value);
-const searching = found.searching;
 const setSearch = (next: SearchRequest.Form) =>
   router.replace({
     query: SearchRoute.withState(
@@ -87,6 +108,8 @@ const opened = () => {
 };
 
 const zone = DateTime.zoneMakeLocal();
+const formatDay = (date: DateTime.Utc) =>
+  DateTime.format(DateTime.setZone(date, zone), { dateStyle: "medium", locale: "en" });
 
 const [result, pull] = AtomVue.useAtom(() => LinksAtoms.feed(filters.value));
 
@@ -111,6 +134,17 @@ const feedView = computed(() =>
 
 const view = computed(() => {
   if (!searching.value) return feedView.value;
+  const named = namedLink.value;
+  if (named === "waiting") return { state: "loading" as const };
+  if (named !== null) {
+    return {
+      state: "links" as const,
+      links: [named],
+      done: true,
+      waiting: false,
+      now: DateTime.nowUnsafe(),
+    };
+  }
   if (found.failed.value) return { state: "error" as const };
   const hits = found.hits.value;
   if (hits === null) return { state: "loading" as const };
@@ -268,6 +302,21 @@ const select = (index: number) => {
   );
 };
 
+// A link just saved from the header's field is selected once its row is in the list. `post`, so
+// it comes after the watch above: the save clears the field, and with it the route's query.
+const toSelect = AtomVue.useAtomValue(() => LinksAtoms.toSelect);
+watch(
+  [links, toSelect],
+  ([now, id]) => {
+    if (id === undefined || searching.value) return;
+    const index = now.findIndex((link) => link.id === id);
+    if (index === -1) return;
+    registry.set(LinksAtoms.toSelect, undefined);
+    select(index);
+  },
+  { flush: "post" },
+);
+
 const toggleDone = AtomVue.useAtomSet(() => LinksAtoms.toggleDone, { mode: "promiseExit" });
 const failed = ref(false);
 /** Done on the selected row, as its action bar's button. */
@@ -307,12 +356,18 @@ onMounted(() => listen({ run }));
 
 <template>
   <section ref="page" class="flex flex-col gap-6">
-    <PageHeader title="Inbox" :subtitle="subtitle">
-      <template #actions><SaveLinkField /></template>
-    </PageHeader>
+    <PageHeader title="Inbox" :subtitle="subtitle" />
 
+    <p
+      v-if="searching && savedLine !== undefined"
+      class="text-body text-muted-foreground"
+      data-slot="saved-line"
+      role="status"
+    >
+      {{ savedLine }}
+    </p>
     <SearchBar
-      v-if="searching"
+      v-else-if="searching"
       :form="form"
       :count="found.waiting.value ? undefined : found.hits.value?.length"
       :waiting="found.waiting.value"

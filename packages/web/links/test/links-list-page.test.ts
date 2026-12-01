@@ -5,6 +5,7 @@ import * as ApiTesting from "@stash/web-api-client/testing";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as SearchAtoms from "@stash/web-search/search-atoms";
 import * as LinksAtoms from "../src/links-atoms.ts";
 import * as Fixtures from "./fixtures.ts";
 import { mountAt, settle } from "./mount-page.ts";
@@ -309,9 +310,6 @@ describe("inbox page", () => {
     expect(wrapper.find("[data-slot=page-header-subtitle]").text()).toBe(
       "1 unread · 3 saved in 30 days",
     );
-    expect(wrapper.find("[data-slot=page-header] input[aria-label='Save a link']").exists()).toBe(
-      true,
-    );
     expect(wrapper.find("svg[role=img]").exists()).toBe(false);
   });
 
@@ -376,11 +374,11 @@ describe("inbox page", () => {
     expect(wrapper.findAll("[role=radio]")).toHaveLength(4);
   });
 
-  it("has one primary action, and filters at one control height", async () => {
+  it("has no primary key of its own, and filters at one control height", async () => {
     const api = listing({ first: Fixtures.page([Fixtures.link("a")]) });
     const { wrapper } = await mountAt("/links?tag=economics", api.routes);
 
-    expect(wrapper.findAll(".tactile-primary").map((el) => el.text())).toEqual(["Save"]);
+    expect(wrapper.findAll(".tactile-primary")).toHaveLength(0);
     const filters = wrapper.findAll("[aria-label=Feed], [aria-label=Filters] button");
     expect(filters.length).toBe(3);
     expect(filters.every((el) => el.classes("h-control-sm"))).toBe(true);
@@ -559,19 +557,42 @@ describe("inbox page", () => {
   });
 });
 
-describe("save a link", () => {
-  /** The feed answers with what the api has; `POST /links` adds to it. */
-  const saving = (respond?: Effect.Effect<void>) => {
-    const saved: Array<ReturnType<typeof Fixtures.link>> = [];
+describe("the header's field, with a link in it", () => {
+  /**
+   * The feed answers with what the api has, and `POST /links` adds to it. `GET /links?url=` looks
+   * a link up among them, answering once `lookedUp` lets it (at once by default).
+   */
+  const saving = (
+    options: {
+      readonly respond?: Effect.Effect<void>;
+      readonly lookedUp?: Effect.Effect<void>;
+      readonly stored?: ReadonlyArray<ReturnType<typeof Fixtures.link>>;
+    } = {},
+  ) => {
+    const saved: Array<ReturnType<typeof Fixtures.link>> = [...(options.stored ?? [])];
     const posts: Array<unknown> = [];
+    const lookups: Array<string> = [];
+    const searches: Array<string> = [];
     const routes: ApiTesting.Routes = {
       "GET /devices": () => ApiTesting.json(devices),
-      "GET /links": () => Fixtures.page(saved),
+      "GET /links": (request) => {
+        const url = Fixtures.query(request).url;
+        if (url === undefined) return Fixtures.page(saved);
+        lookups.push(url);
+        return Effect.gen(function* () {
+          if (options.lookedUp !== undefined) yield* options.lookedUp;
+          return Fixtures.page(saved.filter((link) => link.url === url));
+        });
+      },
+      "GET /search": (request) => {
+        searches.push(Fixtures.query(request).q ?? "");
+        return ApiTesting.json({ hits: [], mode: "hybrid" });
+      },
       "POST /links": (request) =>
         Effect.gen(function* () {
           const payload = (yield* Fixtures.body(request)) as { url: string };
           posts.push(payload);
-          if (respond !== undefined) yield* respond;
+          if (options.respond !== undefined) yield* options.respond;
           const link = Fixtures.link("new", {
             url: payload.url,
             title: "A new link",
@@ -581,99 +602,153 @@ describe("save a link", () => {
           return ApiTesting.json({ ...link, created: true }, 201);
         }),
     };
-    return { posts, routes };
+    return { posts, lookups, searches, routes };
+  };
+
+  /** A latch for a stub: `wait` answers once `open` is called. */
+  const latch = () => {
+    let open: () => void = () => {};
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    return { open, wait: Effect.promise(() => opened) };
   };
 
   const field = (wrapper: VueWrapper) =>
-    wrapper.find<HTMLInputElement>("input[aria-label='Save a link']");
-  const submit = async (wrapper: VueWrapper, text: string) => {
+    wrapper.find<HTMLInputElement>("[data-slot=search-box] input");
+  /** Types `text` and waits for the pause that sends it to the URL, and the lookup to answer. */
+  const type = async (wrapper: VueWrapper, text: string) => {
+    await field(wrapper).trigger("focus");
     await field(wrapper).setValue(text);
-    await wrapper.find("[data-slot=save-link]").trigger("submit");
-  };
-
-  it("sends POST /links and shows the row", async () => {
-    const api = saving();
-    const { wrapper } = await mountAt("/links", api.routes);
-    expect(wrapper.find("[data-slot=start-saving]").exists()).toBe(true);
-
-    await submit(wrapper, "https://example.com/new");
+    await new Promise((resolve) => setTimeout(resolve, SearchAtoms.debounceMillis + 10));
     await settle();
+  };
+  const enter = async (wrapper: VueWrapper) => {
+    await field(wrapper).trigger("keydown", { key: "Enter" });
+    await settle();
+  };
+  const option = (wrapper: VueWrapper) => wrapper.find("[data-slot=search-box] [role=option]");
 
-    expect(api.posts).toEqual([{ url: "https://example.com/new" }]);
-    expect(titles(wrapper)).toEqual(["A new link"]);
-    expect(wrapper.find("[data-slot=pending-link]").exists()).toBe(false);
-    expect(wrapper.find("[data-slot=start-saving]").exists()).toBe(false);
-    expect(field(wrapper).element.value).toBe("");
+  it("is the one field: the Inbox has no save field and no primary key of its own", async () => {
+    const { wrapper } = await mountAt("/links", saving().routes, { field: true });
+
+    expect(wrapper.findAll("input[type=search]")).toHaveLength(1);
+    expect(field(wrapper).attributes("role")).toBe("combobox");
+    expect(field(wrapper).attributes("aria-label")).toBe("Search or save a link");
+    expect(wrapper.find("[data-slot=page-header] input").exists()).toBe(false);
+    expect(wrapper.findAll(".tactile-primary")).toHaveLength(0);
   });
 
-  it("shows the row at once, before the api answers", async () => {
-    let answer: () => void = () => {};
-    const answered = new Promise<void>((resolve) => (answer = resolve));
-    const api = saving(Effect.promise(() => answered));
-    const { wrapper } = await mountAt("/links", api.routes);
+  it("offers to save a link that isn't saved, and saves it with ↵", async () => {
+    const api = saving();
+    const { wrapper } = await mountAt("/links", api.routes, { field: true });
 
-    await submit(wrapper, "https://example.com/new");
-    await settle();
+    await type(wrapper, "https://example.com/new");
+    expect(api.lookups).toEqual(["https://example.com/new"]);
+    expect(option(wrapper).attributes("aria-label")).toBe("Save link example.com/new");
+    expect(option(wrapper).attributes("aria-selected")).toBe("true");
+    expect(field(wrapper).attributes("aria-activedescendant")).toBe(
+      option(wrapper).attributes("id"),
+    );
+    expect(field(wrapper).attributes("aria-expanded")).toBe("true");
+
+    await enter(wrapper);
+    await vi.waitFor(() => expect(titles(wrapper)).toEqual(["A new link"]));
+    expect(api.posts).toEqual([{ url: "https://example.com/new" }]);
+    expect(wrapper.find("[data-slot=pending-link]").exists()).toBe(false);
+    expect(field(wrapper).element.value).toBe("");
+    expect(wrapper.find("[data-slot=link-row][data-state=selected]").text()).toContain(
+      "A new link",
+    );
+  });
+
+  it("shows the pending row at once, before the api answers the save", async () => {
+    const save = latch();
+    const api = saving({ respond: save.wait });
+    const { wrapper } = await mountAt("/links", api.routes, { field: true });
+
+    await type(wrapper, "example.com/new");
+    await enter(wrapper);
     expect(wrapper.find("[data-slot=pending-link]").text()).toContain("https://example.com/new");
     expect(wrapper.find("[data-slot=start-saving]").exists()).toBe(false);
 
-    answer();
-    await settle();
+    save.open();
     await vi.waitFor(() => expect(titles(wrapper)).toEqual(["A new link"]));
     expect(wrapper.find("[data-slot=pending-link]").exists()).toBe(false);
   });
 
-  it("assumes https for a bare host", async () => {
-    const api = saving();
-    const { wrapper } = await mountAt("/links", api.routes);
+  it("waits for the lookup when ↵ comes first, and saves once however often ↵ is pressed", async () => {
+    const lookup = latch();
+    const api = saving({ lookedUp: lookup.wait });
+    const { wrapper } = await mountAt("/links", api.routes, { field: true });
 
-    await submit(wrapper, "  example.com/new ");
-    await settle();
+    // ↵ at once: the URL goes out without waiting for the pause, and the lookup is still running.
+    await field(wrapper).setValue("https://example.com/new");
+    await enter(wrapper);
+    await enter(wrapper);
+    expect(api.lookups).toEqual(["https://example.com/new"]);
+    expect(api.posts).toEqual([]);
+    expect(option(wrapper).exists()).toBe(false);
+
+    lookup.open();
+    await vi.waitFor(() => expect(titles(wrapper)).toEqual(["A new link"]));
+    await enter(wrapper);
     expect(api.posts).toEqual([{ url: "https://example.com/new" }]);
   });
 
-  it.each(["localhost:3000/a", "example.com:8080/a"])(
-    "reads %s as a host and port",
+  it("shows a saved link alone, with the day it was saved, and opens it with ↵", async () => {
+    const stored = Fixtures.link("a", {
+      url: "https://example.com/kept",
+      createdAt: "2026-03-04T12:00:00.000Z",
+    });
+    const api = saving({ stored: [stored, Fixtures.link("b")] });
+    const { wrapper, router } = await mountAt("/links", api.routes, { field: true });
+
+    await type(wrapper, "https://example.com/kept");
+    expect(titles(wrapper)).toEqual(["Example article a"]);
+    expect(wrapper.find("[data-slot=saved-line]").text()).toBe("Saved Mar 4, 2026");
+    expect(wrapper.find("[data-slot=search-bar]").exists()).toBe(false);
+    expect(option(wrapper).attributes("aria-label")).toBe("Already saved: Example article a");
+    expect(api.searches).toEqual([]);
+
+    await enter(wrapper);
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/links/a"));
+    expect(api.posts).toEqual([]);
+  });
+
+  it("searches for a link that isn't saved, as text", async () => {
+    const api = saving();
+    const { wrapper } = await mountAt("/links", api.routes, { field: true });
+
+    await type(wrapper, "example.com/new");
+    await vi.waitFor(() => expect(api.searches).toEqual(["example.com/new"]));
+    expect(wrapper.find("[data-slot=search-bar]").exists()).toBe(true);
+  });
+
+  it.each(["rust async", "https://example.com/a https://example.com/b", "rust"])(
+    "searches for %s, with nothing to save",
     async (text) => {
       const api = saving();
-      const { wrapper } = await mountAt("/links", api.routes);
+      const { wrapper } = await mountAt("/links", api.routes, { field: true });
 
-      await submit(wrapper, text);
-      await settle();
-      expect(api.posts).toEqual([{ url: `https://${text}` }]);
+      await type(wrapper, text);
+      await enter(wrapper);
+      expect(api.lookups).toEqual([]);
+      expect(api.posts).toEqual([]);
+      expect(api.searches).toEqual([text]);
+      expect(option(wrapper).exists()).toBe(false);
     },
   );
 
-  it.each(["not a link", "mailto:someone@example.com"])("refuses %s", async (text) => {
-    const api = saving();
-    const { wrapper } = await mountAt("/links", api.routes);
-
-    await submit(wrapper, text);
-    await settle();
-    expect(api.posts).toEqual([]);
-  });
-
-  it("refuses what isn't a link without calling the api", async () => {
-    const api = saving();
-    const { wrapper } = await mountAt("/links", api.routes);
-
-    await submit(wrapper, "not a link");
-    await settle();
-    expect(api.posts).toEqual([]);
-    expect(wrapper.find("[data-slot=save-link] [role=alert]").exists()).toBe(true);
-    expect(field(wrapper).element.value).toBe("not a link");
-  });
-
   it("takes the row back and keeps the link in the field when saving fails", async () => {
-    const { wrapper } = await mountAt("/links", {
-      ...saving().routes,
-      "POST /links": () => new Response("oops", { status: 500 }),
-    });
+    const { wrapper } = await mountAt(
+      "/links",
+      { ...saving().routes, "POST /links": () => new Response("oops", { status: 500 }) },
+      { field: true },
+    );
 
-    await submit(wrapper, "https://example.com/new");
-    await settle();
+    await type(wrapper, "https://example.com/new");
+    await enter(wrapper);
     await vi.waitFor(() =>
-      expect(wrapper.find("[data-slot=save-link] [role=alert]").text()).toContain("Couldn't save"),
+      expect(wrapper.find("[data-slot=search-box] [role=alert]").text()).toContain("Couldn't save"),
     );
     expect(wrapper.find("[data-slot=pending-link]").exists()).toBe(false);
     expect(field(wrapper).element.value).toBe("https://example.com/new");
@@ -681,10 +756,10 @@ describe("save a link", () => {
 
   it("drops a saved link the filtered feed won't show", async () => {
     const api = saving();
-    const { wrapper, registry } = await mountAt("/links?type=video", api.routes);
+    const { wrapper, registry } = await mountAt("/links?type=video", api.routes, { field: true });
 
-    await submit(wrapper, "https://example.com/new");
-    await settle();
+    await type(wrapper, "https://example.com/new");
+    await enter(wrapper);
     expect(wrapper.find("[data-slot=pending-link]").exists()).toBe(false);
     await vi.waitFor(() => expect(registry.get(LinksAtoms.pending)).toEqual([]));
   });

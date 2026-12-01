@@ -228,16 +228,6 @@ export const saveLink = ApiAtoms.mutation(["links"], (client, url: Link.Url) =>
   client.links.save({ payload: { url } }),
 );
 
-const isUrl = Schema.is(Link.Url);
-
-/** The URL in what was typed, assuming `https://` when it has no scheme. */
-export const parseUrl = (text: string): Link.Url | undefined => {
-  const trimmed = text.trim();
-  // A colon before digits is a port (`localhost:3000`), not the end of a scheme.
-  const url = /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return isUrl(url) && URL.canParse(url) ? url : undefined;
-};
-
 /** A link on its way into the feed. `saved` once the api has it. */
 export interface PendingLink {
   readonly key: number;
@@ -265,6 +255,17 @@ export const markSaved = (registry: AtomRegistry.AtomRegistry, key: number): voi
 
 export const dropPending = (registry: AtomRegistry.AtomRegistry, key: number): void =>
   registry.update(pending, (all) => all.filter((entry) => entry.key !== key));
+
+/**
+ * The link the Inbox selects once its list holds it: the one just saved from the header's field.
+ * The Inbox takes it (and clears it) when the row is there.
+ */
+export const toSelect: Atom.Writable<Link.LinkId | undefined> = Atom.make<Link.LinkId | undefined>(
+  undefined,
+).pipe(Atom.keepAlive);
+
+export const selectWhenListed = (registry: AtomRegistry.AtomRegistry, id: Link.LinkId): void =>
+  registry.set(toSelect, id);
 
 /** Drops the links the api has, once the feed has finished loading. */
 export const settlePending = (registry: AtomRegistry.AtomRegistry): void => {

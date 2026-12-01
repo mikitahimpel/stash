@@ -79,7 +79,8 @@ Feature behavior is tested in `packages/web/*`.
 - `src/main.ts`, `src/app-router.ts`, `src/app-layout.vue` (the kit's `AppFrame` and `AppMain`),
   `src/app-header.vue` (the kit's `AppBar`: the logo,
   nav as text tabs (Inbox, Open now), the compact search field (`@stash/web-search/search-box`
-  in `AppBarSearch`, the only search entry point; 300px, 480px while focused) and the account menu from
+  in `AppBarSearch`, the only search entry point and the only place to type a link to save, with
+  `save` from `@stash/web-links/save-typed-link`; 300px, 480px while focused) and the account menu from
   `@stash/web-auth/account-menu`, which holds the name of who is signed in
   (`@stash/web-settings/members-atoms`), Settings, the theme switch and the sync status). On phones the
   nav is a bottom bar and the search field a full-width line under the header row. See "Layout rules" in

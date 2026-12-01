@@ -46,6 +46,7 @@ const mountBox = async (path: string, searched: ReadonlyArray<string> = []) => {
   await router.push(path);
   const wrapper = mount(SearchBox, {
     attachTo: "body",
+    props: { save: () => Promise.resolve(true) },
     global: { plugins: [router], provide: { [AtomVue.registryKey]: registry } },
   });
   await flushPromises();
@@ -71,7 +72,9 @@ describe("SearchBox", () => {
     const { wrapper, input } = await mountBox("/settings");
     expect(wrapper.find("form[role=search]").exists()).toBe(true);
     expect(wrapper.findAll("input")).toHaveLength(1);
-    expect(input.attributes("aria-label")).toBe("Search links");
+    expect(input.attributes("aria-label")).toBe("Search or save a link");
+    expect(input.attributes("role")).toBe("combobox");
+    expect(input.attributes("aria-expanded")).toBe("false");
     expect(input.element.value).toBe("");
   });
 
@@ -161,8 +164,13 @@ describe("SearchBox", () => {
     await input.trigger("focus");
     await flushPromises();
     expect(suggestions()).toEqual(["economics", "rust"]);
-    expect(wrapper.find("[data-slot=field-popup-panel]").attributes("aria-label")).toBe(
-      "Recent searches",
+    const list = wrapper.find("[data-slot=field-popup-panel] [role=listbox]");
+    expect(list.attributes("aria-label")).toBe("Recent searches");
+    expect(input.attributes("aria-controls")).toBe(list.attributes("id"));
+    expect(wrapper.findAll("[role=option]")).toHaveLength(2);
+    await input.trigger("keydown", { key: "ArrowDown" });
+    expect(input.attributes("aria-activedescendant")).toBe(
+      wrapper.find("[data-recent=economics]").attributes("id"),
     );
     await type("r");
     expect(suggestions()).toEqual([]);

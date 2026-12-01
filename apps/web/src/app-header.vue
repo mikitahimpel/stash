@@ -2,6 +2,7 @@
 import { Monitor, Moon, Settings, Sun } from "@lucide/vue";
 import AccountMenu from "@stash/web-auth/account-menu";
 import * as Theme from "@stash/web-platform/theme";
+import { useSaveTypedLink } from "@stash/web-links/save-typed-link";
 import SearchBox from "@stash/web-search/search-box";
 import AppBar from "@stash/web-ui/app-bar";
 import AppBarSearch from "@stash/web-ui/app-bar-search";
@@ -27,6 +28,8 @@ import * as ThemeAtoms from "@stash/web-settings/theme-atoms";
 
 const route = useRoute();
 const router = useRouter();
+// The header's one field searches, and saves a pasted link the way the Inbox shows a save.
+const saveTypedLink = useSaveTypedLink();
 
 // Search is not a tab: its field sits in the bar on every page. Settings is not one either: it
 // opens from the account menu.
@@ -136,7 +139,7 @@ const pickTheme = (value: unknown) => {
       </RouterLink>
     </NavBar>
 
-    <AppBarSearch><SearchBox /></AppBarSearch>
+    <AppBarSearch><SearchBox :save="saveTypedLink" /></AppBarSearch>
 
     <div class="flex shrink-0 items-center">
       <!-- The status lives in the menu; the button only speaks up when the device is offline. -->
