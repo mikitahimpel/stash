@@ -13,6 +13,16 @@ const zen: Device.Device = {
   id: Device.DeviceId.make("device-zen"),
   name: "Synthetic Zen",
   kind: "zen",
+  mode: "control",
+  createdAt: Testing.now,
+};
+
+/** A Zen whose user keeps Stash out of its browser. */
+const viewZen: Device.Device = {
+  id: Device.DeviceId.make("device-view-zen"),
+  name: "Synthetic view Zen",
+  kind: "zen",
+  mode: "view",
   createdAt: Testing.now,
 };
 
@@ -20,6 +30,7 @@ const phone: Device.Device = {
   id: Device.DeviceId.make("device-ios"),
   name: "Synthetic Phone",
   kind: "ios",
+  mode: "view",
   createdAt: Testing.now,
 };
 
@@ -60,6 +71,7 @@ describe("list_open_tabs", () => {
             deviceId: "device-zen",
             name: "Synthetic Zen",
             kind: "zen",
+            mode: "control",
             reportedAt: "2026-01-02T03:04:05.000Z",
             tabs: [{ url: "https://example.com/open", title: "Open", openedAt: null }],
           },
@@ -67,6 +79,7 @@ describe("list_open_tabs", () => {
             deviceId: "device-ios",
             name: "Synthetic Phone",
             kind: "ios",
+            mode: "view",
             reportedAt: null,
             tabs: [],
           },
@@ -110,6 +123,20 @@ describe("archive_tab", () => {
         [[zen.id, { kind: "close-tab", url: openTab.url }]],
       );
     }).pipe(Effect.provide(layer(seed))),
+  );
+
+  it.effect("only saves the link as done on a view-only device, and closes nothing", () =>
+    Effect.gen(function* () {
+      const result = yield* call("archive_tab", {
+        deviceId: viewZen.id,
+        url: "https://example.com/open",
+      });
+      assert.isFalse(result.isFailure);
+      assert.isNull((result.encodedResult as { command: unknown }).command);
+      const test = yield* Testing.TestApi;
+      assert.strictEqual((yield* test.links)[0]?.status, "done");
+      assert.strictEqual((yield* test.commands).length, 0);
+    }).pipe(Effect.provide(layer({ devices: [viewZen] }))),
   );
 
   it.effect("fails with NotFound for an unknown device", () =>
@@ -156,6 +183,18 @@ describe("close_tab_on_device", () => {
       assert.strictEqual((yield* test.links).length, 0);
       assert.strictEqual((yield* test.commands).length, 1);
     }).pipe(Effect.provide(layer(seed))),
+  );
+
+  it.effect("fails with Conflict on a view-only device, and queues nothing", () =>
+    Effect.gen(function* () {
+      const error = yield* call("close_tab_on_device", {
+        deviceId: viewZen.id,
+        url: "https://example.com/open",
+      }).pipe(Effect.flip);
+      assert.instanceOf(error, Errors.Conflict);
+      const test = yield* Testing.TestApi;
+      assert.strictEqual((yield* test.commands).length, 0);
+    }).pipe(Effect.provide(layer({ devices: [viewZen] }))),
   );
 
   it.effect("fails with NotFound for an unknown device", () =>

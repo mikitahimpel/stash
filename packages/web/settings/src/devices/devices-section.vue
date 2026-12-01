@@ -8,6 +8,8 @@ import ErrorState from "@stash/web-ui/error-state";
 import ListRow from "@stash/web-ui/list-row";
 import ListRowSkeleton from "@stash/web-ui/list-row-skeleton";
 import ListRowTitle from "@stash/web-ui/list-row-title";
+import SegmentedControl from "@stash/web-ui/segmented-control";
+import Skeleton from "@stash/web-ui/skeleton";
 import SectionHeader from "@stash/web-ui/section-header";
 import { useDelayedLoading } from "@stash/web-ui/use-delayed-loading";
 import * as DateTime from "effect/DateTime";
@@ -20,7 +22,8 @@ import * as SettingsAtoms from "../settings-atoms.ts";
 import * as SettingsRows from "../settings-rows.ts";
 
 // Settings → Devices & connections: the sources with their guides (from `@stash/web-connect`),
-// then the devices they registered, each with New token.
+// then the devices they registered, each with its mode (View only or Control browser, #196) and
+// New token.
 defineProps<{
   /** The guide open in place (`/settings/devices?guide=iphone`), if any. */
   guide?: ConnectStatus.Source | undefined;
@@ -56,6 +59,24 @@ const created = computed(() =>
 );
 const newToken = (deviceId: Device.DeviceId) => issue({ _tag: "ExistingDevice", deviceId });
 
+// The mode a device is being switched to shows at once; the api's answer then confirms it (the
+// list is asked again), or the old mode comes back with a line that says it failed.
+const changeMode = useAtomSet(() => SettingsAtoms.setMode, { mode: "promiseExit" });
+const switching = ref<ReadonlyMap<Device.DeviceId, Device.DeviceMode>>(new Map());
+const modeError = ref<Device.DeviceId | undefined>(undefined);
+const modeOf = (device: Device.Device): Device.DeviceMode =>
+  switching.value.get(device.id) ?? device.mode;
+const setMode = async (device: Device.Device, mode: Device.DeviceMode) => {
+  if (mode === modeOf(device)) return;
+  modeError.value = undefined;
+  switching.value = new Map(switching.value).set(device.id, mode);
+  const exit = await changeMode({ deviceId: device.id, mode });
+  const rest = new Map(switching.value);
+  rest.delete(device.id);
+  switching.value = rest;
+  if (Exit.isFailure(exit)) modeError.value = device.id;
+};
+
 const copy = useAtomSet(() => SettingsAtoms.copyToken, { mode: "promiseExit" });
 const copyState = ref<"idle" | "copied" | "failed">("idle");
 const copyCreated = async () => {
@@ -84,7 +105,16 @@ const dismissCreated = () => {
       :data-state="loading ? 'loading' : undefined"
       :class="loading ? undefined : 'invisible'"
     >
-      <ListRowSkeleton v-for="n in 2" :key="n" as="li" trailing />
+      <ListRowSkeleton v-for="n in 2" :key="n" as="li" trailing>
+        <!-- The mode's control and its hint, which wraps to two lines on a phone. -->
+        <div class="flex flex-col items-start gap-2">
+          <Skeleton shape="chip" class="w-56" />
+          <div>
+            <Skeleton class="w-64" />
+            <Skeleton class="w-40 sm:hidden" />
+          </div>
+        </div>
+      </ListRowSkeleton>
     </ul>
     <ErrorState
       v-else-if="AsyncResult.isFailure(rows)"
@@ -107,6 +137,26 @@ const dismissCreated = () => {
             {{ SettingsRows.formatLastSeen(row.lastSeen, now) }}
           </span>
         </template>
+        <div v-if="SettingsRows.hasMode(row.device.kind)" class="flex flex-col items-start gap-2">
+          <SegmentedControl
+            size="sm"
+            :label="`What Stash may do in ${row.device.name}`"
+            :options="SettingsRows.modeOptions"
+            :model-value="modeOf(row.device)"
+            data-test="device-mode"
+            @update:model-value="(mode) => setMode(row.device, mode)"
+          />
+          <span
+            v-if="modeError === row.device.id"
+            role="alert"
+            class="text-meta text-destructive"
+            data-test="device-mode-error"
+            >Couldn't change it. Try again.</span
+          >
+          <span v-else class="text-meta text-muted-foreground" data-test="device-mode-hint">{{
+            SettingsRows.modeHints[modeOf(row.device)]
+          }}</span>
+        </div>
         <template #trailing>
           <Button as-child variant="ghost" size="sm">
             <button

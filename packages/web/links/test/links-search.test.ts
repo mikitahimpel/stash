@@ -11,7 +11,13 @@ enableAutoUnmount(afterEach);
 const body = (wrapper: VueWrapper) => new DOMWrapper(wrapper.element.ownerDocument.body);
 
 const devices = [
-  { id: "device-1", name: "Laptop", kind: "zen", createdAt: "2026-01-01T00:00:00.000Z" },
+  {
+    id: "device-1",
+    name: "Laptop",
+    kind: "zen",
+    mode: "control",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
 ];
 
 const hits = (...links: ReadonlyArray<ReturnType<typeof Fixtures.link>>) =>

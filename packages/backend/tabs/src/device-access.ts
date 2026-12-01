@@ -35,3 +35,12 @@ export const authorizeCommandsAccess = (
   principal.kind === "user" || principal.deviceId === deviceId
     ? Effect.void
     : Effect.fail(forbidden("A device may only read its own commands"));
+
+/** Succeeds if the principal may change the device (its mode). */
+export const authorizeDeviceUpdate = (
+  principal: Security.Principal,
+  deviceId: Device.DeviceId,
+): Effect.Effect<void, Errors.Forbidden> =>
+  principal.kind === "user" || principal.deviceId === deviceId
+    ? Effect.void
+    : Effect.fail(forbidden("A device may only change itself"));

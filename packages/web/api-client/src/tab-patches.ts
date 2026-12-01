@@ -10,13 +10,23 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 // replaces its snapshot in place, so Open now shows a tab opened on another device without asking
 // again. Of two sets of one device the one taken later wins, so a fresher answer of the api is
 // never undone by an older event, and a device the answer no longer lists (deleted, or removed
-// with its member) stays away unless its event came after the answer.
+// with its member) stays away unless its event came after the answer. A device whose mode changed
+// (`device.updated`, #196) shows its new mode the same way, so Open now hides or shows its close
+// actions at once.
 
 /** The newest `tabs.updated` of each device, by device id. */
 export type Patches = ReadonlyMap<Device.DeviceId, LinkEvent.TabsUpdated>;
 
 /** The patches of a registry. */
 export const state: Atom.Writable<Patches> = Atom.make<Patches>(new Map()).pipe(Atom.keepAlive);
+
+/** The newest `device.updated` of each device, by device id. */
+export type DevicePatches = ReadonlyMap<Device.DeviceId, LinkEvent.DeviceUpdated>;
+
+/** The device patches of a registry. */
+export const devices: Atom.Writable<DevicePatches> = Atom.make<DevicePatches>(new Map()).pipe(
+  Atom.keepAlive,
+);
 
 /**
  * Counts the gaps of the stream: each time it opened again after it had been open, or the window
@@ -36,6 +46,18 @@ export const record = (registry: AtomRegistry.AtomRegistry, event: LinkEvent.Tab
   registry.update(state, (patches) => new Map(patches).set(event.device.id, event));
 };
 
+/** Keeps a device's change unless a later one is known already. */
+export const recordDevice = (
+  registry: AtomRegistry.AtomRegistry,
+  event: LinkEvent.DeviceUpdated,
+): void => {
+  const known = registry.get(devices).get(event.device.id);
+  if (known !== undefined && DateTime.toEpochMillis(known.at) >= DateTime.toEpochMillis(event.at)) {
+    return;
+  }
+  registry.update(devices, (patches) => new Map(patches).set(event.device.id, event));
+};
+
 /** Notes a gap of the stream: the tabs may have changed unseen. */
 export const markGap = (registry: AtomRegistry.AtomRegistry): void =>
   registry.update(gaps, (count) => count + 1);
@@ -45,8 +67,26 @@ export const markGap = (registry: AtomRegistry.AtomRegistry): void =>
  * connected since. One from before it is of a device that is gone. An answer without `at` keeps
  * every patch.
  */
-const isAfter = (patch: LinkEvent.TabsUpdated, all: TabsGroup.AllTabs): boolean =>
+const isAfter = (patch: { readonly at: DateTime.Utc }, all: TabsGroup.AllTabs): boolean =>
   all.at === undefined || DateTime.toEpochMillis(patch.at) > DateTime.toEpochMillis(all.at);
+
+/**
+ * The entry with its device as the newest of the stream said: a `device.updated` replaces the
+ * device when it came after both the answer and the tab set the entry has from the stream.
+ */
+const withDevice = (
+  entry: TabsGroup.DeviceTabs,
+  setAt: DateTime.Utc | undefined,
+  all: TabsGroup.AllTabs,
+  devicePatches: DevicePatches,
+): TabsGroup.DeviceTabs => {
+  const patch = devicePatches.get(entry.device.id);
+  if (patch === undefined || !isAfter(patch, all)) return entry;
+  if (setAt !== undefined && DateTime.toEpochMillis(setAt) >= DateTime.toEpochMillis(patch.at)) {
+    return entry;
+  }
+  return { ...entry, device: patch.device };
+};
 
 /**
  * `all` with every device's newer set laid over it. A device the answer does not list is added at
@@ -54,21 +94,34 @@ const isAfter = (patch: LinkEvent.TabsUpdated, all: TabsGroup.AllTabs): boolean 
  * (one connected since); a patch from before it is of a device that is gone, and is left out.
  * Returns `all` itself when nothing changes, and the devices without a patch as they are.
  */
-export const apply = (all: TabsGroup.AllTabs, patches: Patches): TabsGroup.AllTabs => {
-  if (patches.size === 0) return all;
+export const apply = (
+  all: TabsGroup.AllTabs,
+  patches: Patches,
+  devicePatches: DevicePatches = new Map(),
+): TabsGroup.AllTabs => {
+  if (patches.size === 0 && devicePatches.size === 0) return all;
   let changed = false;
   const listed = new Set<string>();
-  const devices = all.devices.map((entry) => {
+  const laid = (entry: TabsGroup.DeviceTabs, setAt: DateTime.Utc | undefined) => {
+    const next = withDevice(entry, setAt, all, devicePatches);
+    if (next !== entry) changed = true;
+    return next;
+  };
+  const entries = all.devices.map((entry) => {
     listed.add(entry.device.id);
     const patch = patches.get(entry.device.id);
-    if (patch === undefined || takenAt(patch.snapshot) <= takenAt(entry.snapshot)) return entry;
+    if (patch === undefined || takenAt(patch.snapshot) <= takenAt(entry.snapshot)) {
+      return laid(entry, undefined);
+    }
     changed = true;
-    return { device: patch.device, snapshot: patch.snapshot, saved: patch.saved };
+    return laid({ device: patch.device, snapshot: patch.snapshot, saved: patch.saved }, patch.at);
   });
   for (const patch of patches.values()) {
     if (listed.has(patch.device.id) || !isAfter(patch, all)) continue;
     changed = true;
-    devices.push({ device: patch.device, snapshot: patch.snapshot, saved: patch.saved });
+    entries.push(
+      laid({ device: patch.device, snapshot: patch.snapshot, saved: patch.saved }, patch.at),
+    );
   }
-  return changed ? { ...all, devices } : all;
+  return changed ? { ...all, devices: entries } : all;
 };

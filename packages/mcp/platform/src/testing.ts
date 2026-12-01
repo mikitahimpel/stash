@@ -270,7 +270,8 @@ const groups = (state: State) => {
           })),
         })),
       )
-      // Like the api: the tab's link is done (a stored one keeps `seen`), and the tab closes.
+      // Like the api: the tab's link is done (a stored one keeps `seen`), and the tab closes when
+      // its device lets Stash control its browser.
       .handle("archive", ({ payload }) =>
         Effect.map(findIn(state.devices, "device", payload.deviceId), (device) => {
           const saved = save(
@@ -280,7 +281,10 @@ const groups = (state: State) => {
           );
           return {
             link: saved.status === "new" ? store({ ...saved, status: "done" }) : saved,
-            command: queue(device.id, { kind: "close-tab", url: payload.url }),
+            command:
+              device.mode === "control"
+                ? queue(device.id, { kind: "close-tab", url: payload.url })
+                : null,
           };
         }),
       ),
@@ -291,9 +295,13 @@ const groups = (state: State) => {
       .handle("list", () => Effect.sync(() => [...state.devices.values()]))
       .handle("activity", () => unsupported("devices.activity"))
       .handle("register", () => unsupported("devices.register"))
+      .handle("update", () => unsupported("devices.update"))
+      // Like the api: a view-only device takes no command.
       .handle("sendCommand", ({ params, payload }) =>
-        Effect.map(findIn(state.devices, "device", params.id), (device) =>
-          queue(device.id, payload),
+        Effect.flatMap(findIn(state.devices, "device", params.id), (device) =>
+          device.mode === "control"
+            ? Effect.succeed(queue(device.id, payload))
+            : Effect.fail(new Errors.Conflict({ message: `${device.name} is view only` })),
         ),
       )
       .handle("listCommands", ({ params, query }) =>

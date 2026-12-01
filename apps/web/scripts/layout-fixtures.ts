@@ -13,9 +13,9 @@ interface Fixtures {
 }
 
 const devices = [
-  { id: "seed-device-laptop", name: "Work laptop", kind: "zen" },
-  { id: "seed-device-desktop", name: "Home desktop", kind: "zen" },
-  { id: "seed-device-phone", name: "iPhone", kind: "ios" },
+  { id: "seed-device-laptop", name: "Work laptop", kind: "zen", mode: "control" },
+  { id: "seed-device-desktop", name: "Home desktop", kind: "zen", mode: "view" },
+  { id: "seed-device-phone", name: "iPhone", kind: "ios", mode: "view" },
 ] as const;
 
 type Seed = readonly [
@@ -791,6 +791,7 @@ interface Created {
   readonly id: string;
   readonly name: string;
   readonly kind: string;
+  readonly mode: "view";
   readonly createdAt: string;
 }
 
@@ -810,7 +811,14 @@ export const connectable = (now: number) => {
   const tokens: Array<Record<string, unknown>> = [];
   const read = (path: string) => base.answer("GET", new URL(`http://localhost/api${path}`));
   const register = (name: string, kind: string) => {
-    const device = { id: `walk-device-${created.length + 1}`, name, kind, createdAt: iso(now) };
+    // Like the api, a new device starts view only.
+    const device = {
+      id: `walk-device-${created.length + 1}`,
+      name,
+      kind,
+      mode: "view" as const,
+      createdAt: iso(now),
+    };
     created.push(device);
     return device;
   };

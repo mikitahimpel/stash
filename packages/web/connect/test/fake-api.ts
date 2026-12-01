@@ -11,6 +11,7 @@ export interface DeviceJson {
   readonly id: string;
   readonly name: string;
   readonly kind: string;
+  readonly mode: string;
   readonly createdAt: string;
 }
 
@@ -36,6 +37,7 @@ export const fakeApi = (mcpUrl: string | null = "https://mcp.example.com/mcp") =
         id: `device-${devices.length + 1}`,
         name: payload.name,
         kind: payload.kind,
+        mode: "view",
         createdAt: "2026-01-01T00:00:00.000Z",
       };
       devices.push(device);
@@ -69,6 +71,7 @@ export const fakeApi = (mcpUrl: string | null = "https://mcp.example.com/mcp") =
         id: `device-${devices.length + 1}`,
         name,
         kind: "zen",
+        mode: "view",
         createdAt: "2026-01-01T00:00:00.000Z",
       };
       devices.push(device);

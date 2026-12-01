@@ -13,6 +13,7 @@ const zen: Device.Device = {
   id: Device.DeviceId.make("device-zen"),
   name: "Synthetic Zen",
   kind: "zen",
+  mode: "control",
   createdAt: Testing.now,
 };
 

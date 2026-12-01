@@ -43,6 +43,8 @@ export const mountSection = async (
     readonly tokens?: Array<ReturnType<typeof Fixtures.token>>;
     readonly props?: Record<string, unknown>;
     readonly empty?: boolean;
+    /** `PATCH /devices/:id` answers this status instead of the changed device. */
+    readonly failUpdate?: number;
   } = {},
 ): Promise<Mounted> => {
   const calls: Array<string> = [];
@@ -64,6 +66,16 @@ export const mountSection = async (
         calls.push(`create token ${deviceId}`);
         tokens.push(Fixtures.token("t2", deviceId));
         return ApiTesting.json(Fixtures.created("t2", deviceId), 201);
+      },
+      "PATCH /devices/:id": (request, { id }) => {
+        const { mode } = Fixtures.body(request) as { mode: string };
+        calls.push(`set ${id} ${mode}`);
+        if (options.failUpdate !== undefined) {
+          return ApiTesting.json({ _tag: "NotFound", resource: "device", id }, options.failUpdate);
+        }
+        const index = devices.findIndex((device) => device.id === id);
+        devices[index] = { ...devices[index]!, mode };
+        return ApiTesting.json(devices[index]);
       },
       "DELETE /tokens/:id": (_, { id }) => {
         calls.push(`revoke ${id}`);

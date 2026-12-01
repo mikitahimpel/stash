@@ -92,3 +92,11 @@ describe("SettingsRows.formatLastSeen", () => {
     expect(SettingsRows.formatLastSeen(lastSeen, now)).toBe(label);
   });
 });
+
+describe("hasMode", () => {
+  it("offers a mode for browsers and the Mac agent, never for an iPhone (#196)", () => {
+    expect(SettingsRows.hasMode("zen")).toBe(true);
+    expect(SettingsRows.hasMode("mac-agent")).toBe(true);
+    expect(SettingsRows.hasMode("ios")).toBe(false);
+  });
+});

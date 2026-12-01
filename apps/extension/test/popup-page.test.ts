@@ -30,6 +30,7 @@ const link: PopupLink.PopupLink = {
   savedAt: Date.now(),
   enriched: true,
   post: null,
+  space: null,
 };
 
 const connection: PopupView.Connection = {

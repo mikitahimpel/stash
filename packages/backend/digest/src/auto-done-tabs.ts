@@ -17,7 +17,8 @@ import * as Effect from "effect/Effect";
 const openedAt = (tab: Tab.OpenTab): DateTime.Utc => tab.openedAt ?? tab.lastSeenAt;
 
 /**
- * Marks done the current user's tabs open on `zen` devices for longer than `archiveAfterDays`
+ * Marks done the current user's tabs open on `zen` devices that let Stash control their browser
+ * (`Device.mode`; a view-only device is left alone, #196) for longer than `archiveAfterDays`
  * (the name of the setting is older than #193, when this was "auto-archive"): each becomes a
  * `done` link (a link that was already saved and is still `new` becomes `done` too; one the user
  * has already seen keeps its status) and gets a `close-tab` command for its device. Returns how
@@ -31,7 +32,8 @@ export const autoDoneTabs = Effect.fn("autoDoneTabs")(function* () {
 
   let closed = 0;
   for (const { device, snapshot } of yield* openTabs.listAll) {
-    if (device.kind !== "zen" || snapshot === null) continue;
+    if (device.kind !== "zen" || !EnqueueCommand.takesCommands(device)) continue;
+    if (snapshot === null) continue;
     const closing = new Set(
       (yield* commands.listByDevice(device.id, "pending")).flatMap((command) =>
         command.payload.kind === "close-tab" ? [command.payload.url] : [],
@@ -64,7 +66,7 @@ export const autoDoneTabs = Effect.fn("autoDoneTabs")(function* () {
       }
     }
     for (const tab of tabs) {
-      yield* EnqueueCommand.enqueueCommand(device.id, { kind: "close-tab", url: tab.url });
+      yield* EnqueueCommand.enqueueIfControlled(device, { kind: "close-tab", url: tab.url });
     }
     closed += tabs.length;
   }

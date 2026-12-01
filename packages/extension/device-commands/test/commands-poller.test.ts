@@ -9,6 +9,7 @@ import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as CommandsPoller from "../src/commands-poller.ts";
+import * as DeviceMode from "../src/device-mode.ts";
 
 // Synthetic placeholders, not real tokens.
 const config = { apiBaseUrl: "https://api.example.com", deviceToken: "synthetic-token" };
@@ -25,12 +26,16 @@ const command = (id: string, payload: unknown) => ({
   completedAt: null,
 });
 
-/** A fake API: `/auth/me` answers `principal`, the pending list answers `pending`. */
+/**
+ * A fake API: `/auth/me` answers `principal`, the device list has `device-1` in `mode` (control
+ * unless a test says so), the pending list answers `pending`.
+ */
 const fakeApi = (
   options: {
     readonly pending?: ReadonlyArray<unknown>;
     readonly principal?: unknown;
     readonly ackStatus?: number;
+    readonly mode?: "view" | "control";
   } = {},
 ) => {
   const requests: Array<string> = [];
@@ -41,6 +46,17 @@ const fakeApi = (
       requests.push(`${request.method} ${url.pathname}`);
       if (url.pathname === "/auth/me") {
         return Response.json(options.principal ?? { kind: "device", deviceId: "device-1" });
+      }
+      if (request.method === "GET" && url.pathname === "/devices") {
+        return Response.json([
+          {
+            id: "device-1",
+            name: "Synthetic Zen",
+            kind: "zen",
+            mode: options.mode ?? "control",
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ]);
       }
       if (request.method === "GET" && url.pathname === "/devices/device-1/commands") {
         return Response.json(options.pending ?? []);
@@ -89,11 +105,46 @@ describe("pollOnce", () => {
       expect(yield* openTabIds).toEqual([2, 4]);
       expect(api.requests).toEqual([
         "GET /auth/me",
+        "GET /devices",
         "GET /devices/device-1/commands",
         "POST /commands/command-1/ack",
       ]);
       expect(api.acks).toEqual([{ id: "command-1", status: "done" }]);
     }).pipe(Effect.provide(Testing.make({ config, tabs, handler: api.handler })));
+  });
+
+  it.effect("refuses every command in view mode: acks failed, closes nothing (#196)", () => {
+    const api = fakeApi({
+      mode: "view",
+      pending: [command("command-1", { kind: "close-tab", url: "https://example.com/read-later" })],
+    });
+    return Effect.gen(function* () {
+      expect(yield* CommandsPoller.pollOnce).toEqual([{ id: "command-1", status: "failed" }]);
+      expect(yield* openTabIds).toEqual([1, 2, 3, 4]);
+      expect(yield* DeviceMode.stored).toBe("view");
+    }).pipe(Effect.provide(Testing.make({ config, tabs, handler: api.handler })));
+  });
+
+  it.effect("keeps the mode it read, and uses the kept one when the list fails", () => {
+    const api = fakeApi({
+      pending: [command("command-1", { kind: "close-tab", url: "https://example.com/read-later" })],
+    });
+    const handler = (request: HttpClientRequest.HttpClientRequest) =>
+      new URL(request.url).pathname === "/devices"
+        ? Effect.succeed(new Response(null, { status: 503 }))
+        : api.handler(request);
+    return Effect.gen(function* () {
+      expect(yield* CommandsPoller.pollOnce).toEqual([{ id: "command-1", status: "failed" }]);
+    }).pipe(
+      Effect.provide(
+        Testing.make({
+          config,
+          tabs,
+          handler,
+          storage: { [DeviceMode.storageKey]: "view" },
+        }),
+      ),
+    );
   });
 
   it.effect("asks for pending commands only", () => {
@@ -242,7 +293,7 @@ describe("layer", () => {
     return Effect.gen(function* () {
       yield* Layer.build(CommandsPoller.layer);
       yield* settle;
-      expect(api.requests.filter((it) => it.startsWith("GET /devices"))).toHaveLength(1);
+      expect(api.requests.filter((it) => it.endsWith("/commands"))).toHaveLength(1);
 
       const alarms = yield* (yield* Alarms.Alarms).list;
       expect(alarms).toEqual([

@@ -9,13 +9,15 @@ import { Tool } from "effect/ai";
 export const tool = Tool.make("close_tab_on_device", {
   description:
     "Close every tab with this URL on a device, without saving it. Use archive_tab to keep it. " +
-    "The device closes the tab the next time it checks for commands.",
+    "The device closes the tab the next time it checks for commands. Only a device whose mode " +
+    "is control (see list_open_tabs) takes commands: a view-only one answers Conflict, and " +
+    "Stash changes nothing in it; only its user can switch it, in Settings.",
   parameters: Schema.Struct({
     deviceId: Device.DeviceId.annotate({ description: "The device the tab is open on." }),
     url: Link.Url.annotate({ description: "The tab's URL, as listed by list_open_tabs." }),
   }),
   success: Command.Command,
-  failure: Errors.NotFound,
+  failure: Schema.Union([Errors.NotFound, Errors.Conflict]),
 })
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, false);

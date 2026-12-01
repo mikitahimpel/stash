@@ -109,6 +109,7 @@ describe("group", () => {
         key: "laptop#https://example.com/a#0",
         deviceId: "laptop",
         deviceName: "Device laptop",
+        controlled: true,
         url: "https://example.com/a",
         host: "example.com",
         title: "Example a",
@@ -122,6 +123,7 @@ describe("group", () => {
         key: "laptop#https://example.com/b#0",
         deviceId: "laptop",
         deviceName: "Device laptop",
+        controlled: true,
         url: "https://example.com/b",
         host: "example.com",
         title: null,
@@ -133,6 +135,18 @@ describe("group", () => {
       },
     ]);
     expect(groups[1]).toMatchObject({ reportedAt: null, tabs: [] });
+  });
+
+  it("lets only a device in control mode offer its close actions (#196)", () => {
+    const view = Fixtures.allTabs(
+      Fixtures.viewOnly(Fixtures.deviceTabs("laptop", [Fixtures.tab("a")])),
+      Fixtures.deviceTabs("desktop", [Fixtures.tab("b")]),
+    );
+    const groups = OpenTabsView.group(decode(view), opts());
+    expect(groups.map((group) => group.tabs.map((tab) => tab.controlled))).toEqual([
+      [false],
+      [true],
+    ]);
   });
 
   it("marks a tab saved as the api says, exactly by url, unless the link was deleted since", () => {

@@ -20,11 +20,24 @@ export const windowTab = (
   ...(lastActiveAt === undefined ? {} : { lastActiveAt }),
 });
 
-export const device = (id: string, name = `Device ${id}`) => ({
+export const device = (
+  id: string,
+  name = `Device ${id}`,
+  mode: "view" | "control" = "control",
+) => ({
   id,
   name,
   kind: "zen",
+  mode,
   createdAt: "2026-01-01T00:00:00.000Z",
+});
+
+/** The entry of a device whose user keeps Stash out of its browser (`mode: "view"`, #196). */
+export const viewOnly = <A extends { readonly device: ReturnType<typeof device> }>(
+  entry: A,
+): A => ({
+  ...entry,
+  device: { ...entry.device, mode: "view" },
 });
 
 export const deviceTabs = (

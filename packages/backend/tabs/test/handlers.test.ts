@@ -231,6 +231,78 @@ describe("tabs and devices handlers", () => {
     }).pipe(Effect.provide(server)),
   );
 
+  it.effect("starts a new device view only, and its user switches it (#196)", () =>
+    Effect.gen(function* () {
+      const owner = yield* clientAs("token-owner");
+      const registered = yield* owner.devices.register({
+        payload: { name: "Synthetic laptop", kind: "zen" },
+      });
+      expect(registered.mode).toBe("view");
+
+      const control = yield* owner.devices.update({
+        params: { id: registered.id },
+        payload: { mode: "control" },
+      });
+      expect(control).toEqual({ ...registered, mode: "control" });
+      const listed = yield* owner.devices.list();
+      expect(listed.find((device) => device.id === registered.id)?.mode).toBe("control");
+      const events = yield* Testing.TestLinkEvents.use((it) => it.publishedTo(Testing.owner.id));
+      expect(events.at(-1)).toMatchObject({ type: "device.updated", device: control });
+
+      // A device token changes its own device, never another one.
+      const asA = yield* clientAs("token-zen-a");
+      const own = yield* asA.devices.update({
+        params: { id: TabsTestLayer.zenA },
+        payload: { mode: "view" },
+      });
+      expect(own.mode).toBe("view");
+      const other = yield* asA.devices
+        .update({ params: { id: TabsTestLayer.zenB }, payload: { mode: "view" } })
+        .pipe(Effect.flip);
+      expect(other).toBeInstanceOf(Errors.Forbidden);
+
+      // Another user's device does not exist.
+      const member = yield* clientAs("token-member");
+      const missing = yield* member.devices
+        .update({ params: { id: TabsTestLayer.zenB }, payload: { mode: "view" } })
+        .pipe(Effect.flip);
+      expect(missing).toBeInstanceOf(Errors.NotFound);
+      expect((yield* owner.devices.list()).find((d) => d.id === TabsTestLayer.zenB)?.mode).toBe(
+        "control",
+      );
+    }).pipe(Effect.provide(server)),
+  );
+
+  it.effect("queues nothing for a view-only device: 409, and Done only saves (#196)", () =>
+    Effect.gen(function* () {
+      const owner = yield* clientAs("token-owner");
+      yield* owner.devices.update({
+        params: { id: TabsTestLayer.zenB },
+        payload: { mode: "view" },
+      });
+
+      const refused = yield* owner.devices
+        .sendCommand({
+          params: { id: TabsTestLayer.zenB },
+          payload: { kind: "close-tab", url: url("https://example.com/a") },
+        })
+        .pipe(Effect.flip);
+      expect(refused).toBeInstanceOf(Errors.Conflict);
+      expect(refused).toMatchObject({
+        message: expect.stringContaining("Synthetic Zen B is view only"),
+      });
+
+      const archived = yield* owner.tabs.archive({
+        payload: { deviceId: TabsTestLayer.zenB, url: url("https://example.com/b") },
+      });
+      expect(archived.link.status).toBe("done");
+      expect(archived.command).toBeNull();
+      expect(
+        yield* owner.devices.listCommands({ params: { id: TabsTestLayer.zenB }, query: {} }),
+      ).toEqual([]);
+    }).pipe(Effect.provide(server)),
+  );
+
   it.effect("reports each device's activity: token use, tabs snapshot and last save", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse("2026-03-01T00:00:00.000Z"));

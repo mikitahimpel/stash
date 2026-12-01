@@ -1,7 +1,7 @@
 import { enableAutoUnmount, RouterLinkStub } from "@vue/test-utils";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import DevicesSection from "../src/devices/devices-section.vue";
 import * as SettingsAtoms from "../src/settings-atoms.ts";
 import * as Fixtures from "./fixtures.ts";
@@ -90,6 +90,38 @@ describe("Settings → Devices & connections", () => {
     await click("[data-test=copy-token]");
     expect(copied).toEqual([Fixtures.plaintext("t2")]);
     expect(body.find("[data-test=copy-token]").text()).toBe("Copied");
+  });
+
+  it("switches a device between View only and Control browser (#196)", async () => {
+    const { body, calls, click } = await mountDevices();
+    const selected = () => body.find("[data-test=device-mode] [aria-checked=true]").text();
+    expect(selected()).toBe("View only");
+    expect(body.find("[data-test=device-mode-hint]").text()).toContain("changes nothing");
+
+    const control = body
+      .findAll("[data-test=device-mode] [role=radio]")
+      .find((segment) => segment.text() === "Control browser");
+    await control!.trigger("click");
+    await settle();
+    expect(calls).toEqual(["set d1 control"]);
+    await vi.waitFor(() => expect(selected()).toBe("Control browser"));
+    expect(body.find("[data-test=device-mode-hint]").text()).toContain("close its tabs");
+
+    // Choosing the mode it has already sends nothing.
+    await click("[data-test=device-mode] [aria-checked=true]");
+    expect(calls).toEqual(["set d1 control"]);
+  });
+
+  it("brings the old mode back and says so when the change fails", async () => {
+    const { body, calls } = await mountDevices({ failUpdate: 404 });
+    const segments = body.findAll("[data-test=device-mode] [role=radio]");
+    await segments[1]!.trigger("click");
+    await settle();
+    expect(calls).toEqual(["set d1 control"]);
+    await vi.waitFor(() =>
+      expect(body.find("[data-test=device-mode-error]").text()).toContain("Couldn't change it"),
+    );
+    expect(body.find("[data-test=device-mode] [aria-checked=true]").text()).toBe("View only");
   });
 
   it("says so when there are no devices", async () => {

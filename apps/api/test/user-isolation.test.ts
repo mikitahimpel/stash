@@ -63,8 +63,9 @@ const seed = (w: World) =>
     const sessionId = yield* SessionToken.hash(Redacted.make(w.session));
     const u = w.user.id;
     yield* db.batch([
-      D1Database.sql`INSERT INTO devices (id, user_id, name, kind, tabs_taken_at)
-        VALUES (${w.device}, ${u}, ${`${w.mark} Zen`}, 'zen', '2026-01-01T00:00:00.000Z')`,
+      D1Database.sql`INSERT INTO devices (id, user_id, name, kind, mode, tabs_taken_at)
+        VALUES (${w.device}, ${u}, ${`${w.mark} Zen`}, 'zen', 'control',
+          '2026-01-01T00:00:00.000Z')`,
       D1Database.sql`INSERT INTO api_tokens (id, user_id, device_id, hash)
         VALUES (${w.token}, ${u}, ${w.device}, ${hash})`,
       D1Database.sql`INSERT INTO sessions (id, user_id, method, expires_at)
@@ -314,6 +315,12 @@ const cases: Record<string, Case> = {
     kind: "own",
     input: () => ({ body: { name: "Attacker phone", kind: "ios" } }),
     status: [201],
+  },
+  // Only the device's own user changes its mode: the victim's device stays as it was.
+  "devices.update": {
+    kind: "resource",
+    input: (v) => ({ params: { id: v.device }, body: { mode: "view" } }),
+    status: 404,
   },
   "devices.sendCommand": {
     kind: "resource",

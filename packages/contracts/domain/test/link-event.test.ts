@@ -28,6 +28,7 @@ const tabsUpdated = {
     id: "device-1",
     name: "Synthetic Zen",
     kind: "zen",
+    mode: "control",
     createdAt: "2026-01-01T00:00:00.000Z",
   },
   snapshot: {
@@ -85,5 +86,14 @@ describe("LinkEvent", () => {
     const decoded = Schema.decodeUnknownSync(LinkEvent.LinkEvent)(tabsUpdated);
     expect(decoded.type === "tabs.updated" && decoded.snapshot.tabs[0]?.window?.name).toBe("Work");
     expect(decoded.type === "tabs.updated" && decoded.saved[0]?.linkId).toBe("link-1");
+  });
+
+  it("carries a device's new mode", () => {
+    const decoded = Schema.decodeUnknownSync(LinkEvent.LinkEvent)({
+      type: "device.updated",
+      at,
+      device: { ...tabsUpdated.device, mode: "view" },
+    });
+    expect(decoded.type === "device.updated" && decoded.device.mode).toBe("view");
   });
 });

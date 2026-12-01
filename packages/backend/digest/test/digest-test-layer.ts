@@ -16,17 +16,20 @@ export const iphone = Device.DeviceId.make("device-iphone");
 /** A Zen of the second user (`Testing.member`). */
 export const memberZen = Device.DeviceId.make("device-member-zen");
 
-/** A fresh in-memory D1 with the schema, the testing users and the synthetic devices. */
+/**
+ * A fresh in-memory D1 with the schema, the testing users and the synthetic devices, which let
+ * Stash control their browser (`Device.mode`).
+ */
 export const layerDatabase: Layer.Layer<D1Database.Database> = Layer.effectDiscard(
   Effect.gen(function* () {
     const db = yield* D1Database.Database;
     yield* db.batch([
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind)
-        VALUES ('owner', ${zen}, 'Synthetic Zen', 'zen')`,
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind)
-        VALUES ('owner', ${iphone}, 'Synthetic iPhone', 'ios')`,
-      D1Database.sql`INSERT INTO devices (user_id, id, name, kind)
-        VALUES (${Testing.member.id}, ${memberZen}, 'Synthetic member Zen', 'zen')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode)
+        VALUES ('owner', ${zen}, 'Synthetic Zen', 'zen', 'control')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode)
+        VALUES ('owner', ${iphone}, 'Synthetic iPhone', 'ios', 'control')`,
+      D1Database.sql`INSERT INTO devices (user_id, id, name, kind, mode)
+        VALUES (${Testing.member.id}, ${memberZen}, 'Synthetic member Zen', 'zen', 'control')`,
     ]);
   }).pipe(Effect.orDie),
 ).pipe(Layer.provideMerge(Testing.layerDatabase));

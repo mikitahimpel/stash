@@ -1,4 +1,5 @@
 import type * as Link from "@stash/contracts-domain/link";
+import type * as Space from "@stash/contracts-domain/space";
 import * as DateTime from "effect/DateTime";
 
 /** A saved link as the popup shows it: plain values, ready for a template. */
@@ -17,6 +18,8 @@ export interface PopupLink {
   readonly enriched: boolean;
   /** The post on X the link points to, when it is one (`Link.post`); `null` for any other link. */
   readonly post: PopupPost | null;
+  /** The browser space the link was saved from, where Open puts it back; `null` for none. */
+  readonly space: Space.Space | null;
 }
 
 /** A post on X as its row shows it: the author's line, then the post's words. */
@@ -86,6 +89,7 @@ export const fromLink = (link: Link.Link): PopupLink => ({
   savedAt: DateTime.toEpochMillis(link.createdAt),
   enriched: link.enrichedAt !== null,
   post: link.post === undefined ? null : fromPost(link.post),
+  space: link.space ?? null,
 });
 
 const minute = 60_000;

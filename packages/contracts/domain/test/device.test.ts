@@ -6,6 +6,7 @@ const device = {
   id: "device-1",
   name: "Work laptop",
   kind: "zen",
+  mode: "view",
   createdAt: "2026-01-02T03:04:05.000Z",
 };
 
@@ -18,6 +19,14 @@ describe("DeviceKind", () => {
   });
 });
 
+describe("DeviceMode", () => {
+  it("accepts view and control only", () => {
+    expect(Schema.is(Device.DeviceMode)("view")).toBe(true);
+    expect(Schema.is(Device.DeviceMode)("control")).toBe(true);
+    expect(Schema.is(Device.DeviceMode)("manage")).toBe(false);
+  });
+});
+
 describe("Device", () => {
   it("round-trips", () => {
     const decoded = Schema.decodeUnknownSync(Device.Device)(device);
@@ -26,6 +35,7 @@ describe("Device", () => {
 
   it.each([
     ["an unknown kind", { kind: "android" }],
+    ["an unknown mode", { mode: "manage" }],
     ["an empty name", { name: "" }],
     ["an empty id", { id: "" }],
   ])("rejects %s", (_, patch) => {

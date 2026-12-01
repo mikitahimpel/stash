@@ -17,6 +17,7 @@ const views = {
     _tag: "Paired",
     webOrigin,
     deviceName: "Zen on the desk",
+    mode: "view",
     lastSave: {
       title: "Small tools that earn their place on a crowded toolbar",
       at: Date.now() - 12 * minute,
@@ -41,6 +42,7 @@ export const actions = (state: State): OptionsActions.Actions => ({
   },
   saveToken: async () => ({ _tag: "Failed", message: "The preview saves nothing." }),
   openStash: async () => {},
+  setMode: async () => ({ _tag: "Failed", message: "The preview changes nothing." }),
   syncTabs: async () => ({ _tag: "Synced" }),
   disconnect: async () => {},
 });

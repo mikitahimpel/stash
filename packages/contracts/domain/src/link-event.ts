@@ -3,8 +3,8 @@ import * as Device from "./device.ts";
 import * as Link from "./link.ts";
 import * as Tab from "./tab.ts";
 
-// What the live stream (`GET /events`, a WebSocket) carries: changes of links, and the open tabs
-// that a device reported. The server sends each event as one
+// What the live stream (`GET /events`, a WebSocket) carries: changes of links, the open tabs
+// that a device reported, and changes of a device. The server sends each event as one
 // text message holding its JSON. `at` is the server's clock, so a client that keeps the `at` of the
 // last event it saw can ask for what it missed (`GET /links?updatedSince=<at>`) whatever its own
 // clock says.
@@ -41,6 +41,17 @@ export const TabsUpdated = Schema.Struct({
 });
 export type TabsUpdated = typeof TabsUpdated.Type;
 
+/**
+ * A device changed (its mode, #196): the whole device as it is now, so Open now and Settings show
+ * the actions it allows without asking again.
+ */
+export const DeviceUpdated = Schema.Struct({
+  type: Schema.Literal("device.updated"),
+  at: Schema.DateTimeUtcFromString,
+  device: Device.Device,
+});
+export type DeviceUpdated = typeof DeviceUpdated.Type;
+
 /** The first message of every stream: it is open, and this is the server's time. */
 export const StreamReady = Schema.Struct({
   type: Schema.Literal("stream.ready"),
@@ -49,7 +60,13 @@ export const StreamReady = Schema.Struct({
 export type StreamReady = typeof StreamReady.Type;
 
 /** One message of the live stream, discriminated by `type`. */
-export const LinkEvent = Schema.Union([LinkUpdated, LinkDeleted, TabsUpdated, StreamReady]);
+export const LinkEvent = Schema.Union([
+  LinkUpdated,
+  LinkDeleted,
+  TabsUpdated,
+  DeviceUpdated,
+  StreamReady,
+]);
 export type LinkEvent = typeof LinkEvent.Type;
 
 /** A `LinkEvent` as the text of one stream message. */

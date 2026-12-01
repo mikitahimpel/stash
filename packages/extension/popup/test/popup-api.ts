@@ -78,12 +78,14 @@ export const make = (
             id: "device-0",
             name: "Old laptop",
             kind: "zen",
+            mode: "control",
             createdAt: "2026-01-01T00:00:00.000Z",
           },
           {
             id: "device-1",
             name: "Zen on desk",
             kind: "zen",
+            mode: "control",
             createdAt: "2026-01-01T00:00:00.000Z",
           },
         ]);

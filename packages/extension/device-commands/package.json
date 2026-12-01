@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     "./commands-poller": "./src/commands-poller.ts",
-    "./execute-command": "./src/execute-command.ts"
+    "./execute-command": "./src/execute-command.ts",
+    "./device-mode": "./src/device-mode.ts"
   },
   "scripts": {
     "lint": "oxlint .",

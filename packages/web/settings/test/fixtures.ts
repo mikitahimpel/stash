@@ -2,10 +2,11 @@ import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 // Synthetic devices and tokens in their wire (JSON) form.
 
-export const device = (id: string, name = `Device ${id}`, kind = "zen") => ({
+export const device = (id: string, name = `Device ${id}`, kind = "zen", mode = "view") => ({
   id,
   name,
   kind,
+  mode,
   createdAt: "2026-01-01T00:00:00.000Z",
 });
 

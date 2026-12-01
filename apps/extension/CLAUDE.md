@@ -38,7 +38,8 @@ platform services. WXT-generated code is the only exception.
   one-time code, `/connect/extension?code=…`, then `pairings.claim`). The normal path is one
   button, **Connect to Stash**, with nothing to type. Another address sits behind "Use a different
   Stash", and the token by hand behind that. The token is stored with the platform `storage`
-  service.
+  service. Once connected, a segmented control sets what Stash may do in this
+  browser (View only or Control browser, #196) through the device's own `PATCH /devices/:id`.
 - The options page, like the popup, only shows state (`options-view.ts`) and calls its `actions`
   (`options-actions.ts`). It uses no default browser controls: every button and field takes the
   tactile classes of `assets/tokens.css`. Disconnecting asks first.
@@ -99,7 +100,7 @@ page decides: the focus and the confirmation before a delete. The options page h
 `build` (Firefox zip in `.output/`), `package:xpi <out.xpi>` (the `.xpi` the web app serves,
 signed when the AMO key is in env, `scripts/package-xpi.ts`), `icons` (the toolbar and add-on icons into `public/icon/`, `scripts/icons.ts`), `screenshots` (the popup in both
 themes into `docs/screenshots/extension-popup-*.png`, `scripts/popup-screenshots.ts`),
-`screenshots:options` (the options page, `docs/screenshots/extension-options-*.png`,
+`screenshots:options` (the options page, `docs/screenshots/extension-options-*.png`, the connected one also narrow,
 `scripts/options-screenshots.ts`) and `dev`
 (WXT dev server on `0.0.0.0`). See [README.md](README.md).
 

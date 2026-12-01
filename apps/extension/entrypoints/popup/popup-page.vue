@@ -304,7 +304,7 @@ const openStash = () => {
             v-if="link.post?.state === 'available'"
             class="row link post"
             :href="link.url"
-            @click.prevent="props.actions.openLink(link.url)"
+            @click.prevent="props.actions.openLink(link)"
           >
             <span class="thumb small">
               <img
@@ -364,12 +364,7 @@ const openStash = () => {
               <span class="post-text">{{ link.post.text }}</span>
             </span>
           </a>
-          <a
-            v-else
-            class="row link"
-            :href="link.url"
-            @click.prevent="props.actions.openLink(link.url)"
-          >
+          <a v-else class="row link" :href="link.url" @click.prevent="props.actions.openLink(link)">
             <span class="thumb small">
               <img
                 v-if="usable(link.imageUrl)"

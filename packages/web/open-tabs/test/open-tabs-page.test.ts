@@ -658,6 +658,51 @@ describe("open-tabs-page", () => {
     );
   });
 
+  it("on a view-only device W closes nothing, and E only saves: the row stays (#196)", async () => {
+    const calls: Array<string> = [];
+    const { wrapper, press } = await mountPage({
+      "GET /tabs": () =>
+        ApiTesting.json(
+          Fixtures.allTabs(
+            Fixtures.viewOnly(Fixtures.deviceTabs("laptop", [Fixtures.tab("a", daysAgo(1))])),
+          ),
+        ),
+      "POST /devices/:id/commands": (_, { id }) => {
+        calls.push(`close ${id}`);
+        return ApiTesting.json(Fixtures.command(id ?? "", "https://example.com/a"), 201);
+      },
+      "POST /tabs/archive": () => {
+        calls.push("archive");
+        return ApiTesting.json(
+          { ...Fixtures.markedDone("laptop", "https://example.com/a", null), command: null },
+          201,
+        );
+      },
+    });
+    await press("ArrowDown");
+    expect(await press("w")).toBe(true);
+    expect(titles(wrapper)).toEqual(["Example a"]);
+    await press("e");
+    expect(titles(wrapper)).toEqual(["Example a"]);
+    await eventually(() => expect(calls).toEqual(["archive"]));
+  });
+
+  it("shows why the api refused a close: the device is view only (#196)", async () => {
+    const { wrapper, press } = await mountPage({
+      "GET /tabs": () => ApiTesting.json(laptopAndPhone()),
+      "POST /devices/:id/commands": () =>
+        ApiTesting.json({ _tag: "Conflict", message: "Device laptop is view only" }, 409),
+    });
+    await press("ArrowDown");
+    await press("w");
+    await eventually(() =>
+      expect(wrapper.element.ownerDocument.body.textContent).toContain(
+        "Device laptop is view only",
+      ),
+    );
+    expect(titles(wrapper)).toHaveLength(4);
+  });
+
   it("brings a tab back and shows a toast when closing it fails", async () => {
     let respond: () => void = () => {};
     const responded = new Promise<void>((resolve) => (respond = resolve));

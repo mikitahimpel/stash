@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as LinksRepo from "@stash/backend-links/links-repo";
 import * as SaveLinksBatch from "@stash/backend-links/save-links-batch";
 import * as CommandsRepo from "@stash/backend-tabs/commands-repo";
+import * as D1Database from "@stash/backend-platform/d1-database";
 import * as OpenTabsRepo from "@stash/backend-tabs/open-tabs-repo";
 import type * as Device from "@stash/contracts-domain/device";
 import * as Link from "@stash/contracts-domain/link";
@@ -93,6 +94,20 @@ describe("autoDoneTabs", () => {
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 365 * day);
       expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
       expect(yield* pendingUrls(DigestTestLayer.iphone)).toEqual([]);
+    }).pipe(Effect.provide(DigestTestLayer.layer())),
+  );
+
+  it.effect("leaves a view-only device alone: nothing done, nothing closed (#196)", () =>
+    Effect.gen(function* () {
+      const db = yield* D1Database.Database;
+      yield* db.run(
+        D1Database.sql`UPDATE devices SET mode = 'view' WHERE id = ${DigestTestLayer.zen}`,
+      );
+      yield* report(DigestTestLayer.zen, [{ url: "https://example.com/old", openedAt }]);
+      yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 365 * day);
+      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
+      expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([]);
+      expect(yield* linkStatuses).toEqual({});
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
 

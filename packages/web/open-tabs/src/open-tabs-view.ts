@@ -39,6 +39,11 @@ export interface TabRow {
   readonly key: string;
   readonly deviceId: Device.DeviceId;
   readonly deviceName: string;
+  /**
+   * Its device lets Stash act in its browser (`Device.mode` is `control`, #196): Close on device
+   * and Done's close are offered only then.
+   */
+  readonly controlled: boolean;
   readonly url: Link.Url;
   /** The url's host without `www.`, or the whole url when it has none. */
   readonly host: string;
@@ -271,6 +276,7 @@ export const group = (
                 key: `${device.id}#${tab.url}#${nth}`,
                 deviceId: device.id,
                 deviceName: device.name,
+                controlled: device.mode === "control",
                 url: tab.url,
                 host: host(tab.url),
                 title: tab.title,

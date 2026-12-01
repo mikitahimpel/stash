@@ -20,6 +20,7 @@ const routes = [
   ["devices", "list", "GET", "/devices"],
   ["devices", "activity", "GET", "/devices/activity"],
   ["devices", "register", "POST", "/devices"],
+  ["devices", "update", "PATCH", "/devices/:id"],
   ["devices", "sendCommand", "POST", "/devices/:id/commands"],
   ["devices", "listCommands", "GET", "/devices/:id/commands"],
   ["devices", "ackCommand", "POST", "/commands/:id/ack"],

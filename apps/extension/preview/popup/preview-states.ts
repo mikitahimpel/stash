@@ -78,6 +78,7 @@ const link = (
   savedAt: now - minutesAgo * minute,
   enriched: true,
   post,
+  space: null,
 });
 
 /** A round picture for a made-up author: a coloured disc with an initial. */

@@ -26,6 +26,7 @@ export const approvePairing = Effect.fn("approvePairing")(function* (
     id: Device.DeviceId.make(crypto.randomUUID()),
     name,
     kind: "zen",
+    mode: "view",
     createdAt: now,
   };
   const approved = yield* pairings.approve({

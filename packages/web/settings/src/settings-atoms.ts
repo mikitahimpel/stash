@@ -56,6 +56,20 @@ export const issueToken = ApiAtoms.mutation(["devices", "tokens"], (client, issu
   ),
 );
 
+/** What a device's mode is set to, and on which device. */
+export interface SetMode {
+  readonly deviceId: Device.DeviceId;
+  readonly mode: Device.DeviceMode;
+}
+
+/**
+ * Sets a device's mode (#196). Open now's tabs are asked again too, so its rows offer the close
+ * actions the device now allows; other pages hear it from the live stream.
+ */
+export const setMode = ApiAtoms.mutation(["devices", "tabs"], (client, input: SetMode) =>
+  client.devices.update({ params: { id: input.deviceId }, payload: { mode: input.mode } }),
+);
+
 /** Revokes a token. It stays listed, with `revokedAt` set. */
 export const revokeToken = ApiAtoms.mutation(["tokens"], (client, id: ApiToken.ApiTokenId) =>
   client.tokens.revoke({ params: { id } }),

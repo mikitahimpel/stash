@@ -4,6 +4,27 @@ import type * as Device from "@stash/contracts-domain/device";
 import * as DateTime from "effect/DateTime";
 
 /** One row of the Devices section. */
+/** The two modes of a device (#196), as the segmented control in its row offers them. */
+export const modeOptions: ReadonlyArray<{
+  readonly value: Device.DeviceMode;
+  readonly label: string;
+}> = [
+  { value: "view", label: "View only" },
+  { value: "control", label: "Control browser" },
+];
+
+/**
+ * Whether the device has a mode to choose. An iPhone's tabs come through the Mac agent, and
+ * nothing on the iPhone could act on a command, so it has none to offer.
+ */
+export const hasMode = (kind: Device.DeviceKind): boolean => kind !== "ios";
+
+/** What each mode lets Stash do, in one line under the device. */
+export const modeHints: Readonly<Record<Device.DeviceMode, string>> = {
+  view: "Shows its tabs. Stash changes nothing in it.",
+  control: "Stash may close its tabs and open saved links in their spaces.",
+};
+
 export interface DeviceRow {
   readonly device: Device.Device;
   /**
