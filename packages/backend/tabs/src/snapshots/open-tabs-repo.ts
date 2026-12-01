@@ -81,7 +81,6 @@ const TabRow = Schema.Struct({
   spaceColor: Schema.NullOr(Schema.String),
 });
 
-/** The stored space of a tab, or none: a row from another version may hold what this one can't. */
 // The optional keys stay away when the device did not report them, as in the contract.
 const toOpenTab = (row: typeof TabRow.Type): Tab.OpenTab => ({
   url: row.url,

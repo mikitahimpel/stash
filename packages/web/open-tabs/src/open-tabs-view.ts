@@ -43,8 +43,9 @@ export interface TabRow {
   readonly deviceId: Device.DeviceId;
   readonly deviceName: string;
   /**
-   * Its device lets Stash act in its browser (`Device.mode` is `control`, #196): Close on device
-   * and Done's close are offered only then.
+   * Its device lets Stash act in its browser: a browser with the extension, the only kind that
+   * polls commands, whose `Device.mode` is `control` (#196). Close on device and Done's close are
+   * offered only then; a Mac agent's device left in `control` by migration 0029 is not.
    */
   readonly controlled: boolean;
   /**
@@ -155,6 +156,13 @@ export const synced = (reportedAt: DateTime.Utc | null, now: DateTime.Utc): stri
   const ago = span(since(reportedAt, now));
   return ago === null ? "synced just now" : `synced ${ago} ago`;
 };
+
+/**
+ * Whether Stash may act in the device's browser: only a browser with the extension asks for
+ * commands (the Mac agent only reports tabs), and only in `control` mode.
+ */
+const takesCommands = (device: Device.Device): boolean =>
+  device.kind === "zen" && device.mode === "control";
 
 const kindNames: Readonly<Record<Device.DeviceKind, string | null>> = {
   zen: "Zen",
@@ -300,7 +308,7 @@ export const group = (
                 key: `${device.id}#${tab.url}#${nth}`,
                 deviceId: device.id,
                 deviceName: device.name,
-                controlled: device.mode === "control",
+                controlled: takesCommands(device),
                 silent: isSilent,
                 url: tab.url,
                 host: host(tab.url),
@@ -438,9 +446,8 @@ export const windowParts = (
 
 /**
  * The page's groups: one per device with its tabs by part, in the browser's own order inside a
- * part, then `Stale`, the
- * tabs of every device open longer than `staleAfterDays`, oldest first. A group without tabs is
- * left out.
+ * part, then `Stale`, the tabs of every device open longer than `staleAfterDays`, oldest first.
+ * A group without tabs is left out.
  */
 export const sections = (
   groups: ReadonlyArray<DeviceGroup>,

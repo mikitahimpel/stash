@@ -63,5 +63,15 @@ const debugging = "about:debugging#/runtime/this-firefox";
         </p>
       </Step>
     </StepList>
+    <!-- What Zen lets an extension see (#197): no workspaces, only the tabs on screen. -->
+    <div class="flex min-w-0 flex-col gap-2" data-test="zen-spaces">
+      <p class="text-label">Spaces in Zen</p>
+      <p class="text-body text-muted-foreground">
+        Zen doesn't show extensions which workspace a tab is in, so Stash names a tab's space after
+        its folder. A tab in no folder takes the name of its container, such as the default
+        container of its workspace. Zen also reports only the tabs of the workspace on screen, so
+        Open now shows that workspace's tabs.
+      </p>
+    </div>
   </div>
 </template>

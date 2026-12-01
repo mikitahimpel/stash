@@ -13,7 +13,8 @@ export interface Workspace {
  * Zen workspaces.
  *
  * Limits: Zen keeps workspaces in browser chrome code and exposes no WebExtension API for them,
- * and Firefox and Safari have no workspaces at all. The live service therefore always answers
+ * and Firefox and Safari have no workspaces at all. Zen's `tabs.query` also returns only the tabs
+ * of the workspace on screen (zen-browser/desktop#11210), and its tab groups are its folders. The live service therefore always answers
  * `None`, and features fall back to the window (`Tabs.query({ currentWindow: true })`). When a
  * browser adds an API, only this module changes.
  */

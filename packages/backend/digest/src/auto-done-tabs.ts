@@ -38,7 +38,7 @@ export const autoDoneTabs = Effect.fn("autoDoneTabs")(function* () {
 
   let closed = 0;
   for (const { device, snapshot } of yield* openTabs.listAll) {
-    if (device.kind !== "zen" || !EnqueueCommand.takesCommands(device)) continue;
+    if (!EnqueueCommand.takesCommands(device)) continue;
     if (snapshot === null) continue;
     const silent = DeviceSilence.isSilent({
       kind: device.kind,

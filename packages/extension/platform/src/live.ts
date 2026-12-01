@@ -15,12 +15,13 @@ import * as Workspaces from "./browser-workspaces.ts";
 
 /**
  * Every extension platform service, provided by the browser. `apps/extension` provides this
- * layer in each entrypoint. The manifest needs the `tabs`, `storage` and `alarms` permissions,
- * host permission for the API origin and a toolbar button (`browser_action`).
+ * layer in each entrypoint. The manifest needs the `tabs`, `storage`, `alarms` and
+ * `contextualIdentities` permissions, host permission for the API origin and a toolbar button (`browser_action`).
  *
- * - `Tabs`, `Windows`, `Storage`, `Alarms`, `Commands`, `Workspaces`, `TabGroups`,
- *   `ToolbarAction`, `ExtensionPages`: `browser.*` (`tabGroups` is feature-detected).
- * - `SpaceOf`: built on `Workspaces` and `TabGroups`; `OpenInSpace`: on `Tabs` and `TabGroups`.
+ * - `Tabs`, `Windows`, `Storage`, `Alarms`, `Commands`, `Workspaces`, `TabGroups`, `Containers`,
+ *   `ToolbarAction`, `ExtensionPages`: `browser.*` (`tabGroups` and `contextualIdentities` are
+ *   feature-detected).
+ * - `SpaceOf`: built on `Workspaces`, `TabGroups` and `Containers`; `OpenInSpace`: on `Tabs` and `TabGroups`.
  * - `HttpClient` (`effect/http/HttpClient`): backed by `fetch`.
  * - `ExtensionConfig`, `StashApiClient`: built on `Storage` and `HttpClient`.
  */
@@ -32,6 +33,7 @@ export type Services =
   | Commands.Commands
   | Workspaces.Workspaces
   | Spaces.TabGroups
+  | Spaces.Containers
   | Spaces.SpaceOf
   | Spaces.OpenInSpace
   | ToolbarAction.ToolbarAction
@@ -50,6 +52,7 @@ const browserLayer = Layer.mergeAll(
   Commands.layer,
   Workspaces.layer,
   Spaces.layerTabGroups,
+  Spaces.layerContainers,
   ToolbarAction.layer,
   ExtensionPages.layer,
   layerHttpClient,

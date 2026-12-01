@@ -61,8 +61,18 @@ const fakeBrowser = () => {
       active: true,
       pinned: false,
       groupId: -1,
+      cookieStoreId: "firefox-container-3",
     },
-    { id: 2, windowId: 1, active: false, pinned: true, hidden: true, lastAccessed: 5, groupId: 4 },
+    {
+      id: 2,
+      windowId: 1,
+      active: false,
+      pinned: true,
+      hidden: true,
+      lastAccessed: 5,
+      groupId: 4,
+      cookieStoreId: "firefox-default",
+    },
     { id: -1, windowId: 1, active: false, pinned: false },
   ];
   const groupEvents = { onUpdated: event<[unknown]>(), onRemoved: event<[unknown, unknown]>() };
@@ -73,6 +83,14 @@ const fakeBrowser = () => {
         return { id, title: "Learning", color: "pink", collapsed: false, windowId: 1 };
       },
       ...groupEvents,
+    },
+    contextualIdentities: {
+      get: async (cookieStoreId: string) => {
+        if (cookieStoreId !== "firefox-container-3") throw new Error("No identity");
+        return { cookieStoreId, name: "Shopping", color: "orange", icon: "cart" };
+      },
+      onUpdated: event<[unknown]>(),
+      onRemoved: event<[unknown]>(),
     },
     tabs: {
       TAB_ID_NONE: -1,
@@ -186,6 +204,7 @@ describe("live layer", () => {
           incognito: false,
           lastAccessed: null,
           groupId: null,
+          containerId: "firefox-container-3",
         },
         {
           id: 2,
@@ -199,12 +218,20 @@ describe("live layer", () => {
           incognito: false,
           lastAccessed: 5,
           groupId: 4,
+          containerId: null,
         },
       ]);
       // The tab group is the space; a group that is gone is none.
       const grouped = yield* tabs.query({ currentWindow: true });
       const byTab = yield* (yield* Spaces.SpaceOf).spaces(grouped);
-      expect([...byTab]).toEqual([[2, { name: "Learning", color: "pink" }]]);
+      // Tab 1 is in no group, so its container names its space.
+      expect([...byTab]).toEqual([
+        [1, { name: "Shopping", color: "orange" }],
+        [2, { name: "Learning", color: "pink" }],
+      ]);
+      expect(yield* (yield* Spaces.Containers).get(["firefox-container-3", "gone"])).toEqual([
+        { id: "firefox-container-3", name: "Shopping", color: "orange" },
+      ]);
       expect(yield* (yield* Spaces.TabGroups).get([4, 99])).toEqual([
         { id: 4, title: "Learning", color: "pink" },
       ]);

@@ -15,6 +15,14 @@ export interface TabGroup {
   readonly color: string | null;
 }
 
+/** A container (Firefox's contextual identity) as the browser keeps it. */
+export interface Container {
+  /** Its cookie store id, which `Tab.containerId` holds. */
+  readonly id: string;
+  readonly name: string;
+  readonly color: string | null;
+}
+
 /** Where `TabGroups.openIn` puts a new tab: a group that exists, or a new one for a space. */
 export type GroupTarget =
   | { readonly _tag: "Existing"; readonly groupId: number }
@@ -41,6 +49,20 @@ export class TabGroups extends Context.Service<
     readonly openIn: (url: string, target: GroupTarget) => Effect.Effect<void, BrowserError>;
   }
 >()("@stash/ext-platform/TabGroups") {}
+
+/**
+ * The browser's containers: `browser.contextualIdentities` in Firefox and Zen (needs the
+ * `contextualIdentities` permission). A Zen workspace with a default container opens its tabs in
+ * that container, and Zen lets no extension see the workspace itself, so the container is how a
+ * tab in no folder still has a space. A browser without containers answers none.
+ */
+export class Containers extends Context.Service<
+  Containers,
+  {
+    /** The containers with these ids that still exist. A container that is gone is left out. */
+    readonly get: (ids: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<Container>>;
+  }
+>()("@stash/ext-platform/Containers") {}
 
 /**
  * Opens a saved link in its space (#196): the tab group of that name, created when the window has
@@ -86,55 +108,82 @@ export const toSpace = (name: string | null, color: string | null): Option.Optio
     isColor(color) ? { name: spaceName, color } : { name: spaceName },
   );
 
+// Containers share the tab-group palette but for these: turquoise is the groups' cyan, and
+// `toolbar` (the toolbar's own color) has no match, so it is no color.
+const containerColors: Readonly<Record<string, string>> = { turquoise: "cyan" };
+
+/** A container's color as a tab group's, when it has one. */
+const containerColor = (color: string | null): string | null =>
+  color === null ? null : (containerColors[color] ?? color);
+
 /**
- * The space of `tab`: the Zen workspace it is in, else its tab group (Firefox, Chrome), else
- * none. A workspace has no color; a group without a title is no space.
+ * The space of `tab`: the Zen workspace it is in, else its tab group (a Zen folder, a Firefox or
+ * Chrome group), else its container, else none. A workspace has no color; a group without a
+ * title is no space.
  */
 export const resolve = (
   tab: Tabs.Tab,
   workspace: Option.Option<ShownWorkspace>,
   groups: ReadonlyMap<number, TabGroup>,
+  containers: ReadonlyMap<string, Container>,
 ): Option.Option<Space.Space> => {
   const inWorkspace = Option.filter(workspace, (shown) => shown.tabIds.has(tab.id));
   if (Option.isSome(inWorkspace)) return toSpace(inWorkspace.value.name, null);
   const group = tab.groupId === null ? undefined : groups.get(tab.groupId);
-  return group === undefined ? Option.none() : toSpace(group.title, group.color);
+  if (group !== undefined) return toSpace(group.title, group.color);
+  const container = tab.containerId === null ? undefined : containers.get(tab.containerId);
+  if (container === undefined) return Option.none();
+  return toSpace(container.name, containerColor(container.color));
 };
 
-/** `SpaceOf` over the shown workspace and the tab groups. */
-export const layer: Layer.Layer<SpaceOf, never, Workspaces.Workspaces | TabGroups> = Layer.effect(
-  SpaceOf,
-  Effect.gen(function* () {
-    const workspaces = yield* Workspaces.Workspaces;
-    const tabGroups = yield* TabGroups;
+/** The distinct non-null values of `pick` over `tabs`. */
+const distinct = <A>(tabs: ReadonlyArray<Tabs.Tab>, pick: (tab: Tabs.Tab) => A | null) => [
+  ...new Set(
+    tabs.flatMap((tab) => {
+      const value = pick(tab);
+      return value === null ? [] : [value];
+    }),
+  ),
+];
 
-    const shownWorkspace = Effect.gen(function* () {
-      const current = yield* workspaces.current;
-      if (Option.isNone(current)) return Option.none<ShownWorkspace>();
-      const tabIds = new Set(yield* workspaces.tabIds(current.value));
-      return Option.some({ name: current.value.name, tabIds });
-    });
+/** `SpaceOf` over the shown workspace, the tab groups and the containers. */
+export const layer: Layer.Layer<SpaceOf, never, Workspaces.Workspaces | TabGroups | Containers> =
+  Layer.effect(
+    SpaceOf,
+    Effect.gen(function* () {
+      const workspaces = yield* Workspaces.Workspaces;
+      const tabGroups = yield* TabGroups;
+      const browserContainers = yield* Containers;
 
-    const spaces = Effect.fnUntraced(function* (tabs: ReadonlyArray<Tabs.Tab>) {
-      const workspace = yield* shownWorkspace;
-      const groupIds = [
-        ...new Set(tabs.flatMap((tab) => (tab.groupId === null ? [] : [tab.groupId]))),
-      ];
-      const groups = new Map((yield* tabGroups.get(groupIds)).map((group) => [group.id, group]));
-      const byTab = new Map<number, Space.Space>();
-      for (const tab of tabs) {
-        const space = resolve(tab, workspace, groups);
-        if (Option.isSome(space)) byTab.set(tab.id, space.value);
-      }
-      return byTab;
-    });
+      const shownWorkspace = Effect.gen(function* () {
+        const current = yield* workspaces.current;
+        if (Option.isNone(current)) return Option.none<ShownWorkspace>();
+        const tabIds = new Set(yield* workspaces.tabIds(current.value));
+        return Option.some({ name: current.value.name, tabIds });
+      });
 
-    return SpaceOf.of({
-      spaces,
-      of: (tab) => Effect.map(spaces([tab]), (byTab) => Option.fromUndefinedOr(byTab.get(tab.id))),
-    });
-  }),
-);
+      const spaces = Effect.fnUntraced(function* (tabs: ReadonlyArray<Tabs.Tab>) {
+        const workspace = yield* shownWorkspace;
+        const groupIds = distinct(tabs, (tab) => tab.groupId);
+        const groups = new Map((yield* tabGroups.get(groupIds)).map((group) => [group.id, group]));
+        const containerIds = distinct(tabs, (tab) => tab.containerId);
+        const found = yield* browserContainers.get(containerIds);
+        const containers = new Map(found.map((container) => [container.id, container]));
+        const byTab = new Map<number, Space.Space>();
+        for (const tab of tabs) {
+          const space = resolve(tab, workspace, groups, containers);
+          if (Option.isSome(space)) byTab.set(tab.id, space.value);
+        }
+        return byTab;
+      });
+
+      return SpaceOf.of({
+        spaces,
+        of: (tab) =>
+          Effect.map(spaces([tab]), (byTab) => Option.fromUndefinedOr(byTab.get(tab.id))),
+      });
+    }),
+  );
 
 /** `OpenInSpace` over `Tabs` and `TabGroups`. */
 export const layerOpenInSpace: Layer.Layer<OpenInSpace, never, Tabs.Tabs | TabGroups> =
@@ -211,6 +260,29 @@ export const layerTabGroups: Layer.Layer<TabGroups> = Layer.succeed(TabGroups)({
       tryCall("tabGroups.get", () => api.get(id)).pipe(
         Effect.map((group) => [
           { id: group.id, title: group.title ?? null, color: group.color ?? null },
+        ]),
+        Effect.orElseSucceed(() => []),
+      ),
+    ).pipe(Effect.map((found) => found.flat()));
+  },
+});
+
+/** `browser.contextualIdentities`, when this browser has it and containers are on. */
+const browserContainers = (): typeof browser.contextualIdentities | undefined =>
+  typeof browser === "object" && "contextualIdentities" in browser
+    ? browser.contextualIdentities
+    : undefined;
+
+/** The live `Containers` over `browser.contextualIdentities`, feature-detected. */
+export const layerContainers: Layer.Layer<Containers> = Layer.succeed(Containers)({
+  get: (ids) => {
+    const api = browserContainers();
+    if (api === undefined || ids.length === 0) return Effect.succeed([]);
+    // A container removed meanwhile, or containers turned off, rejects; it is no space.
+    return Effect.forEach(ids, (id) =>
+      tryCall("contextualIdentities.get", () => api.get(id)).pipe(
+        Effect.map((container) => [
+          { id: container.cookieStoreId, name: container.name, color: container.color ?? null },
         ]),
         Effect.orElseSucceed(() => []),
       ),

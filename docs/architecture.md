@@ -153,10 +153,22 @@ A Stash has one **owner** and any number of **members** the owner invited (#177)
 ## Spaces
 
 A space is what the user named in the browser to keep tabs apart: the Zen workspace a tab is in,
-else its Firefox tab group (`browser.tabGroups`, feature-detected), else none. The extension's
-`SpaceOf` service resolves it, and saves (hotkey, popup, "Save all & close") and tab reports send
-it. Zen exposes no WebExtension API for its workspaces yet, so today the space comes from tab
-groups; the workspace path is ready for when it does.
+else its tab group (`browser.tabGroups`, feature-detected), else its container
+(`browser.contextualIdentities`, feature-detected), else none. The extension's `SpaceOf` service
+resolves it, and saves (hotkey, popup, "Save all & close") and tab reports send it. The workspace
+path is ready for when Zen gives extensions an API for it.
+
+**Zen today** (researched in #197):
+
+- Extensions cannot read a tab's Zen workspace, so no space comes from a workspace yet.
+- Zen's tab groups are its **folders**: a tab in a folder has the folder's name as its space.
+- A tab in no folder takes its container's name when it has one. A Zen workspace with a default
+  container opens its tabs in that container, so naming that container after the workspace
+  (`contextualIdentities.get(cookieStoreId)`) gives its tabs the workspace's space. Container
+  colors map onto the tab-group palette (turquoise is cyan; `toolbar` is no color).
+- `tabs.query` returns only the tabs of the workspace on screen (zen-browser/desktop#11210), so a
+  Zen tab report covers that workspace: tabs of other workspaces leave Open now while another one
+  is shown. Settings → Devices & connections says so in the Zen guide.
 
 - `Space` (`@stash/contracts-domain/space`) is `{ name, color? }`: the name trimmed, at most 200
   characters; the color one of the tab-group palette. Two names are one space when they match
@@ -183,8 +195,11 @@ Each device (a browser with the extension, the Mac agent) has a mode (#196), `De
   extension's popup opens a saved link in its space: the tab group of that name in the current
   window, created with the space's color when there is none (`OpenInSpace` in
   `@stash/ext-platform/browser-spaces`, over the same `TabGroups` as `SpaceOf`, so a Chrome build
-  only plugs in `chrome.tabGroups`; Zen workspaces have no API yet and are reached as their group).
+  only plugs in `chrome.tabGroups`; Zen workspaces have no API yet and are reached as their group, a Zen folder).
 - Migration 0029 made every device that existed before it `control`, so they keep working as before.
+  Only a `zen` device asks for commands, so only it takes them (`takesCommands` in
+  `@stash/backend-tabs`, `controlled` in Open now): a Mac agent's device left in `control` is
+  refused like a view-only one and offers no Close on device.
 - `PATCH /devices/:id` with `{ mode }` changes it: the signed-in user for any of their devices
   (Settings → Devices & connections, a segmented control per browser; an iPhone and the Mac agent
   have none, since neither asks for commands), a device token only for itself (the extension's
