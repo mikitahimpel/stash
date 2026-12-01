@@ -177,7 +177,9 @@ const connected: PopupView.Connection = {
 };
 
 const views = {
-  "not-paired": { connection: { _tag: "NotPaired" }, saved: null, recent: [] },
+  "not-paired": { connection: { _tag: "NotPaired", rejected: false }, saved: null, recent: [] },
+  // The token was revoked or the device removed in Stash (#224).
+  rejected: { connection: { _tag: "NotPaired", rejected: true }, saved: null, recent: [] },
   paired: { connection: connected, saved: null, recent },
   saved: { connection: connected, saved: savedPage, recent: [savedPage, ...recent.slice(0, 4)] },
 } satisfies Record<string, PopupView.View>;

@@ -184,8 +184,9 @@ const optimistic = <A, E>(
 /**
  * Done on a tab: saves it as a done link and, when its device lets Stash control its browser,
  * queues a `close-tab` command for it (the api's `POST /tabs/archive`, whose path keeps its older
- * name). On a view-only device the tab stays open there, and the row leaves Open now's list until
- * the device reports again.
+ * name). The row of a controlled device's tab leaves Open now at once, until the device reports
+ * again. On a view-only device the tab stays open there, and so does its row, which shows Saved
+ * once the api answers.
  */
 export const markDone = optimistic("Couldn't mark the tab done", ["tabs", "links"], (client, tab) =>
   client.tabs.archive({

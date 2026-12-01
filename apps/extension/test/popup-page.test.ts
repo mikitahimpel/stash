@@ -43,11 +43,12 @@ const mountPopup = async (options: {
   saved: PopupLink.PopupLink | null;
   created?: boolean;
   recent?: ReadonlyArray<PopupLink.PopupLink>;
+  connection?: PopupView.Connection;
 }) => {
   const actions = {
     page: vi.fn(async () => page),
     load: vi.fn(async () => ({
-      connection,
+      connection: options.connection ?? connection,
       saved: options.saved,
       recent: options.recent ?? (options.saved === null ? [] : [options.saved]),
     })),
@@ -92,6 +93,18 @@ describe("popup page", () => {
     await pressEnter();
     expect(actions.save).toHaveBeenCalledTimes(1);
     expect(actions.undo).not.toHaveBeenCalled();
+  });
+
+  it("says Not connected when Stash rejects the token, with a one-click Reconnect (#224)", async () => {
+    const { wrapper, actions } = await mountPopup({
+      saved: null,
+      connection: { _tag: "NotPaired", rejected: true },
+    });
+    expect(wrapper.text()).toContain("Not connected");
+    expect(wrapper.text()).toContain("Stash no longer accepts this browser");
+    const reconnect = wrapper.findAll("button").find((button) => button.text() === "Reconnect");
+    await reconnect!.trigger("click");
+    expect(actions.connect).toHaveBeenCalledOnce();
   });
 
   it("does not let a held Enter run on into the search", async () => {

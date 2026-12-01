@@ -12,6 +12,8 @@
     "./devices-repo": "./src/devices/devices-repo.ts",
     "./register-device": "./src/devices/register-device.ts",
     "./update-device": "./src/devices/update-device.ts",
+    "./remove-device": "./src/devices/remove-device.ts",
+    "./device-silence": "./src/devices/device-silence.ts",
     "./list-devices": "./src/devices/list-devices.ts",
     "./devices-activity": "./src/devices/devices-activity.ts",
     "./open-tabs-repo": "./src/snapshots/open-tabs-repo.ts",

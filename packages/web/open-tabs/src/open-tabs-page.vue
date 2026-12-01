@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import * as AtomVue from "@effect/atom-vue";
+import { CloudOff } from "@lucide/vue";
 import StartSavingCard from "@stash/web-settings/start-saving-card";
 import ActionBar from "@stash/web-ui/action-bar";
 import Button from "@stash/web-ui/button";
@@ -10,6 +11,7 @@ import EmptyState from "@stash/web-ui/empty-state";
 import ErrorState from "@stash/web-ui/error-state";
 import GroupHeader from "@stash/web-ui/group-header";
 import Kbd from "@stash/web-ui/kbd";
+import Notice from "@stash/web-ui/notice";
 import PageHeader from "@stash/web-ui/page-header";
 import SearchField from "@stash/web-ui/search-field";
 import Skeleton from "@stash/web-ui/skeleton";
@@ -222,6 +224,8 @@ const run = (command: OpenTabsKeys.Command) => {
   if (command === "pick") return pick(tab.key);
   if (command === "save") return save([tab]);
   if (command === "copy") return copy(tab.url);
+  // A silent device's tabs may be closed there already (#224): E and W do nothing on them.
+  if (tab.silent) return;
   if (command === "done") return act(tab, markDone);
   // A view-only device offers no Close on device, so W does nothing there either.
   if (tab.controlled) act(tab, closeOnDevice);
@@ -345,6 +349,20 @@ onMounted(() => listen({ enabled: () => !confirming.value, run }));
               </Button>
             </template>
           </GroupHeader>
+          <!-- A device that stopped reporting (#224): its tabs stay, under a quiet banner. -->
+          <Notice v-if="section.banner !== null && isOpen(section.id)" data-slot="silent-device">
+            <template #icon><CloudOff /></template>
+            {{ section.banner }}
+            <template #action>
+              <Button as-child variant="ghost" size="sm">
+                <RouterLink
+                  :to="{ name: 'settings-devices', query: { guide: 'extension' } }"
+                  data-action="reconnect"
+                  >Reconnect</RouterLink
+                >
+              </Button>
+            </template>
+          </Notice>
           <ul v-if="isOpen(section.id)" class="flex flex-col">
             <template v-for="part in section.windows" :key="part.id">
               <!-- Which parts are named: see `WindowPart.labeled`. -->

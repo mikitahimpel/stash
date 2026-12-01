@@ -23,7 +23,11 @@ const paired: OptionsView.View = {
 
 const mountPage = async (
   initial: OptionsView.View,
-  modeResult: OptionsActions.ModeResult = { _tag: "Set", mode: "control" },
+  modeResult: OptionsActions.ModeResult | (() => Promise<OptionsActions.ModeResult>) = {
+    _tag: "Set",
+    mode: "control",
+  },
+  connectRequested = false,
 ) => {
   let view = initial;
   let approve = (_result: { _tag: "Connected"; webOrigin: string }) => {};
@@ -39,11 +43,14 @@ const mountPage = async (
     ),
     saveToken: vi.fn(async () => ({ _tag: "Failed" as const, message: "no" })),
     openStash: vi.fn(async () => {}),
-    setMode: vi.fn(async (_mode: "view" | "control") => modeResult),
+    setMode: vi.fn(async (_mode: "view" | "control") =>
+      typeof modeResult === "function" ? modeResult() : modeResult,
+    ),
     syncTabs: vi.fn(async () => ({ _tag: "Synced" as const })),
     disconnect: vi.fn(async () => {
       view = { _tag: "NotPaired", webOrigin };
     }),
+    takeConnectRequest: vi.fn(async () => connectRequested),
   } satisfies OptionsActions.Actions;
   const wrapper = mount(OptionsPage, { props: { actions }, attachTo: "body" });
   await flushPromises();
@@ -149,6 +156,34 @@ describe("options page", () => {
     await group.find("[name=mode-control]").trigger("keydown", { key: "ArrowRight" });
     await flushPromises();
     expect(actions.setMode).toHaveBeenLastCalledWith("view");
+  });
+
+  it("starts pairing at once when the popup's Connect opened it (#224)", async () => {
+    const { wrapper, actions } = await mountPage({ _tag: "NotPaired", webOrigin }, undefined, true);
+    expect(actions.connect).toHaveBeenCalledOnce();
+    expect(actions.connect.mock.calls[0]?.[0]).toBe(webOrigin);
+    expect(wrapper.find(".code").text()).toBe("k3Xf");
+  });
+
+  it("waits for Stash's answer before the mode changes again, and shows that answer", async () => {
+    let answer = (_result: OptionsActions.ModeResult) => {};
+    const { wrapper, actions } = await mountPage(
+      paired,
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    await wrapper.find("[name=mode-control]").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[name=mode-view]").attributes("aria-disabled")).toBe("true");
+    // A second change while the first runs is not sent.
+    await wrapper.find("[name=mode-view]").trigger("click");
+    await flushPromises();
+    expect(actions.setMode).toHaveBeenCalledOnce();
+
+    // Stash answers with the mode it keeps, which is what shows.
+    answer({ _tag: "Set", mode: "view" });
+    await flushPromises();
+    expect(wrapper.find("[aria-checked=true]").text()).toBe("View only");
+    expect(wrapper.find("[name=mode-view]").attributes("aria-disabled")).toBe("false");
   });
 
   it("brings the old mode back and says why when the change fails", async () => {

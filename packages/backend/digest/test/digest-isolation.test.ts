@@ -43,6 +43,8 @@ describe("cron jobs of two users", () => {
       yield* report(DigestTestLayer.zen, "https://example.com/owner-old");
       yield* report(DigestTestLayer.memberZen, "https://example.com/member-old").pipe(asMember);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
+      yield* DigestTestLayer.inTouch(DigestTestLayer.zen);
+      yield* DigestTestLayer.inTouch(DigestTestLayer.memberZen, Testing.member.id);
 
       expect(yield* AutoDoneTabs.autoDoneTabs().pipe(asMember)).toBe(1);
       expect(yield* pendingUrls(DigestTestLayer.memberZen).pipe(asMember)).toEqual([

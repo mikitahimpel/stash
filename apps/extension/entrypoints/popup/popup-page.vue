@@ -27,6 +27,9 @@ const now = Date.now();
 
 const connection = computed(() => view.value?.connection ?? null);
 const paired = computed(() => connection.value !== null && connection.value._tag !== "NotPaired");
+const rejected = computed(
+  () => connection.value?._tag === "NotPaired" && connection.value.rejected,
+);
 const webOrigin = computed(() =>
   connection.value === null || connection.value._tag === "NotPaired"
     ? null
@@ -214,14 +217,21 @@ const openStash = () => {
         <button class="button tactile-primary wide" type="button" disabled>Save</button>
       </template>
       <template v-else-if="!paired">
-        <p class="meta">Connect this browser to save pages and see your recent links here.</p>
+        <!-- A rejected token: Stash revoked it or removed the device (#224). Its tabs stop
+             reaching Stash, so the popup says so plainly. -->
+        <p v-if="rejected" class="meta">
+          Stash no longer accepts this browser. Reconnect to keep saving pages and sending its tabs.
+        </p>
+        <p v-else class="meta">
+          Connect this browser to save pages and see your recent links here.
+        </p>
         <button
           ref="primary"
           class="button tactile-primary wide"
           type="button"
           @click="props.actions.connect()"
         >
-          Connect this browser
+          {{ rejected ? "Reconnect" : "Connect this browser" }}
         </button>
       </template>
       <div v-else-if="saved && confirming" class="saved-row" role="group" aria-labelledby="ask">

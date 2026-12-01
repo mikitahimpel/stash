@@ -21,7 +21,10 @@ export interface Age {
   readonly label: string | null;
   /** How long in milliseconds, `null` when unknown. */
   readonly ms: number | null;
-  /** Open longer than `staleAfterDays`: the cron marks it done and closes it soon. */
+  /**
+   * Open longer than `staleAfterDays`: the cron marks it done and closes it soon. Never on a
+   * silent device: its snapshot may be out of date, so its tabs only look old.
+   */
   readonly stale: boolean;
 }
 
@@ -44,6 +47,11 @@ export interface TabRow {
    * and Done's close are offered only then.
    */
   readonly controlled: boolean;
+  /**
+   * Its device stopped reporting (`DeviceGroup.silentSince`): the tab may be closed there already,
+   * so Done and Close on device are off. Save still works.
+   */
+  readonly silent: boolean;
   readonly url: Link.Url;
   /** The url's host without `www.`, or the whole url when it has none. */
   readonly host: string;
@@ -92,6 +100,11 @@ export interface DeviceGroup {
   readonly windows: ReadonlyArray<WindowInfo>;
   /** When the device last reported, or `null` if it never did. */
   readonly reportedAt: DateTime.Utc | null;
+  /**
+   * Since when the device has not been in touch, when the api calls it silent (#224); `null`
+   * while it reports.
+   */
+  readonly silentSince: DateTime.Utc | null;
   readonly tabs: ReadonlyArray<TabRow>;
 }
 
@@ -149,6 +162,14 @@ const kindNames: Readonly<Record<Device.DeviceKind, string | null>> = {
   ios: null,
   "mac-agent": null,
 };
+
+/** `22 Nov`: a day this year or last, in UTC like the api's times. */
+export const shortDate = (at: DateTime.Utc): string =>
+  DateTime.format(at, { locale: "en-GB", day: "numeric", month: "short" });
+
+/** The banner over a silent device's tabs: what is wrong with them, and since when. */
+export const silenceBanner = (device: Device.Device, since: DateTime.Utc): string =>
+  `${deviceTitle(device)} hasn't reported since ${shortDate(since)}. Its tabs may be out of date.`;
 
 /** A device as a group's title: `Zen on Work laptop`, or its name when that already says it. */
 export const deviceTitle = (device: Device.Device): string => {
@@ -249,7 +270,9 @@ export const group = (
   },
 ): ReadonlyArray<DeviceGroup> => {
   const overlay = options.saved ?? noOverlay;
-  return all.devices.map(({ device, snapshot, saved }) => {
+  return all.devices.map(({ device, snapshot, saved, lastSeenAt, silent }) => {
+    const silentSince = silent === true ? (lastSeenAt ?? snapshot?.takenAt ?? null) : null;
+    const isSilent = silent === true;
     const byUrl = new Map<string, SavedMark>(
       (saved ?? []).map((tab) => [tab.url, { id: tab.linkId, imageUrl: tab.imageUrl }]),
     );
@@ -262,6 +285,7 @@ export const group = (
       device,
       windows: snapshot === null ? [] : windowsOf(snapshot.tabs),
       reportedAt: snapshot?.takenAt ?? null,
+      silentSince,
       tabs:
         snapshot === null
           ? []
@@ -277,10 +301,13 @@ export const group = (
                 deviceId: device.id,
                 deviceName: device.name,
                 controlled: device.mode === "control",
+                silent: isSilent,
                 url: tab.url,
                 host: host(tab.url),
                 title: tab.title,
-                age: age(tab.openedAt, options.now),
+                age: isSilent
+                  ? { ...age(tab.openedAt, options.now), stale: false }
+                  : age(tab.openedAt, options.now),
                 active: active(tab.lastActiveAt, options.now),
                 windowId: partOf(tab)?.id ?? null,
                 space: tab.space ?? null,
@@ -336,6 +363,11 @@ export interface Section {
   readonly count: string;
   /** Once per group: `synced just now` for a device, what stale means for the stale tabs. */
   readonly note: string;
+  /**
+   * The quiet banner over a silent device's tabs (`silenceBanner`), `null` for a device that
+   * reports and for the stale tabs.
+   */
+  readonly banner: string | null;
   /** The tabs in the order the page draws them: part after part. What the arrow keys walk. */
   readonly tabs: ReadonlyArray<TabRow>;
   /**
@@ -430,6 +462,7 @@ export const sections = (
         title: deviceTitle(group.device),
         count: plural(tabs.length, "tab", "tabs"),
         note: synced(group.reportedAt, now),
+        banner: group.silentSince === null ? null : silenceBanner(group.device, group.silentSince),
         tabs,
         windows: parts,
       };
@@ -440,6 +473,7 @@ export const sections = (
       title: "Stale",
       count: plural(stale.length, "tab", "tabs"),
       note: `open longer than ${staleAfterDays} days`,
+      banner: null,
       tabs: stale,
       windows: one(staleId, stale),
     },

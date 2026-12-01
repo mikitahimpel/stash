@@ -45,6 +45,8 @@ export const mountSection = async (
     readonly empty?: boolean;
     /** `PATCH /devices/:id` answers this status instead of the changed device. */
     readonly failUpdate?: number;
+    /** The api calls `d1` silent (#224): last in touch on 22 Nov 2025. */
+    readonly silent?: boolean;
   } = {},
 ): Promise<Mounted> => {
   const calls: Array<string> = [];
@@ -57,10 +59,23 @@ export const mountSection = async (
       "GET /tokens": () => ApiTesting.json(tokens),
       "GET /devices/activity": () => ApiTesting.json([]),
       "GET /connect/info": () => ApiTesting.json(connectInfo),
-      "GET /tabs": () =>
-        ApiTesting.json(
-          options.empty ? { devices: [] } : Fixtures.reports([["d1", "2026-01-05T00:00:00.000Z"]]),
-        ),
+      "GET /tabs": () => {
+        if (options.empty) return ApiTesting.json({ devices: [] });
+        const answer = Fixtures.reports([["d1", "2026-01-05T00:00:00.000Z"]]);
+        if (!options.silent) return ApiTesting.json(answer);
+        const silent = { silent: true, lastSeenAt: "2025-11-22T09:00:00.000Z" };
+        return ApiTesting.json({
+          devices: answer.devices.map((entry) => ({ ...entry, ...silent })),
+        });
+      },
+      "DELETE /devices/:id": (_, { id }) => {
+        calls.push(`remove ${id}`);
+        devices.splice(
+          devices.findIndex((device) => device.id === id),
+          1,
+        );
+        return new Response(null, { status: 204 });
+      },
       "POST /tokens": (request) => {
         const { deviceId } = Fixtures.body(request) as { deviceId: string };
         calls.push(`create token ${deviceId}`);

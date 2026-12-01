@@ -17,13 +17,16 @@ import * as Exit from "effect/Exit";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { computed, ref } from "vue";
+import { RouterLink } from "vue-router";
+import ConfirmDialog from "../members/confirm-dialog.vue";
 import NewTokenDialog from "../new-token-dialog.vue";
 import * as SettingsAtoms from "../settings-atoms.ts";
 import * as SettingsRows from "../settings-rows.ts";
 
 // Settings → Devices & connections: the sources with their guides (from `@stash/web-connect`),
 // then the devices they registered, each with its mode (View only or Control browser, #196) and
-// New token.
+// New token. A device that stopped reporting (#224) says since when, with Reconnect (the
+// extension's guide) and Remove instead.
 defineProps<{
   /** The guide open in place (`/settings/devices?guide=iphone`), if any. */
   guide?: ConnectStatus.Source | undefined;
@@ -75,6 +78,31 @@ const setMode = async (device: Device.Device, mode: Device.DeviceMode) => {
   rest.delete(device.id);
   switching.value = rest;
   if (Exit.isFailure(exit)) modeError.value = device.id;
+};
+
+// Removing a device asks first: its tokens and open tabs go with it.
+const remove = useAtomSet(() => SettingsAtoms.removeDevice, { mode: "promiseExit" });
+const removing = ref<Device.Device | undefined>(undefined);
+const removePending = ref(false);
+const removeError = ref<string | undefined>(undefined);
+const askToRemove = (device: Device.Device) => {
+  removeError.value = undefined;
+  removing.value = device;
+};
+const cancelRemove = () => {
+  if (!removePending.value) removing.value = undefined;
+};
+const confirmRemove = async () => {
+  const device = removing.value;
+  if (device === undefined) return;
+  removePending.value = true;
+  const exit = await remove(device.id);
+  removePending.value = false;
+  if (Exit.isFailure(exit)) {
+    removeError.value = "Couldn't remove the device. Try again.";
+    return;
+  }
+  removing.value = undefined;
 };
 
 const copy = useAtomSet(() => SettingsAtoms.copyToken, { mode: "promiseExit" });
@@ -133,7 +161,14 @@ const dismissCreated = () => {
         </template>
         <template #meta>
           <span>{{ SettingsRows.kindLabels[row.device.kind] }}</span>
-          <span :title="row.lastSeen ? SettingsRows.formatDate(row.lastSeen) : undefined">
+          <span
+            v-if="row.silentSince !== null"
+            class="text-signal"
+            :title="SettingsRows.formatDate(row.silentSince)"
+            data-test="device-silent"
+            >{{ SettingsRows.notReporting(row.silentSince) }}</span
+          >
+          <span v-else :title="row.lastSeen ? SettingsRows.formatDate(row.lastSeen) : undefined">
             {{ SettingsRows.formatLastSeen(row.lastSeen, now) }}
           </span>
         </template>
@@ -157,7 +192,21 @@ const dismissCreated = () => {
             SettingsRows.modeHints[modeOf(row.device)]
           }}</span>
         </div>
-        <template #trailing>
+        <template v-if="row.silentSince !== null" #trailing>
+          <Button as-child variant="ghost" size="sm">
+            <RouterLink
+              :to="{ name: 'settings-devices', query: { guide: 'extension' } }"
+              data-test="reconnect"
+              >Reconnect</RouterLink
+            >
+          </Button>
+          <Button as-child variant="ghost" size="sm">
+            <button type="button" data-test="remove-device" @click="askToRemove(row.device)">
+              Remove
+            </button>
+          </Button>
+        </template>
+        <template v-else #trailing>
           <Button as-child variant="ghost" size="sm">
             <button
               type="button"
@@ -172,6 +221,17 @@ const dismissCreated = () => {
       </ListRow>
     </ul>
 
+    <ConfirmDialog
+      :open="removing !== undefined"
+      :title="`Remove ${removing?.name ?? 'the device'}?`"
+      description="Its tokens and open tabs are removed from Stash. The links it saved stay. To use it again, connect it anew."
+      action="Remove"
+      pending-action="Removing…"
+      :pending="removePending"
+      :error="removeError"
+      @confirm="confirmRemove"
+      @cancel="cancelRemove"
+    />
     <NewTokenDialog
       :token="created"
       :device-name="

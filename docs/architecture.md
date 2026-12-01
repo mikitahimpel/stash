@@ -9,11 +9,11 @@ Stash collects links and open tabs from every device into one searchable, AI-org
 
 | Client | What it does |
 |---|---|
-| Zen / Firefox extension | A toolbar popup saves the current page (or shows it is saved, with Undo), opens Stash and its search, and lists the latest saves (a post on X as the author's line and the post's words). A hotkey saves the current tab without it. "Save all & close" saves a whole window or workspace. Every save and tab report carries the tab's space (see [Spaces](#spaces)). Reports its open tabs on every tab change (debounced 1.5 s, only when they changed, private windows left out) and executes remote commands (e.g. close a tab) when its [mode](#device-mode) lets Stash control it; its options page switches the mode. |
+| Zen / Firefox extension | A toolbar popup saves the current page (or shows it is saved, with Undo), opens Stash and its search, and lists the latest saves (a post on X as the author's line and the post's words). A hotkey saves the current tab without it. "Save all & close" saves a whole window or workspace. Every save and tab report carries the tab's space (see [Spaces](#spaces)). Reports its open tabs on every tab change (debounced 1.5 s, only when they changed, private windows left out) and executes remote commands (e.g. close a tab) when its [mode](#device-mode) lets Stash control it; its options page switches the mode. The popup says Not connected when Stash rejects its token, with a one-click Reconnect. |
 | iPhone | An Apple Shortcut in the Safari share sheet POSTs the link to the API. Open iPhone tabs are read on a Mac from Safari's iCloud Tabs database by `mac-agent`, which watches the database (FSEvents) and posts a change within seconds, with a slow poll as the fallback. |
-| Web app | One field in the header (⌘K, #204): text filters the Inbox in place (semantic + keyword, filtered by type, device and date); one URL alone is looked up with `GET /links?url=` (canonical URL), so a saved link shows alone in the Inbox under the day it was saved (↵ opens it) and a new one is offered as "Save <site/path>" (↵ saves it, idempotent, with a pending row that turns into the selected link). The Inbox has no save field of its own; the `/save` page (Shortcut, extension) stays. Also tag, type and space filters, the Inbox (links not done) and "New", "Seen" and "Done" filters, one Done action with Undo (a link becomes seen by itself when it is opened), and an "Open now" view of tabs on all devices, grouped by device and, inside one, by space, else by window, and updated live, with actions (save, copy link, open, done: save and close, close on device; on a view-only device Done only saves, and nothing closes) and bulk save. Settings opens from the account menu (with the name of who is signed in, the theme, the sync status and Sign out) and has one address per section (`/settings/<section>`): Account (name, AI summaries today, sign-in methods and passkeys), Devices & connections (the setup guides of the extension, the Mac agent, the iPhone Shortcut and the Claude connector, then the devices, each with its [mode](#device-mode)), Members (owner only) and Developer (API tokens). Installable to the iPhone home screen. |
+| Web app | One field in the header (⌘K, #204): text filters the Inbox in place (semantic + keyword, filtered by type, device and date); one URL alone is looked up with `GET /links?url=` (canonical URL), so a saved link shows alone in the Inbox under the day it was saved (↵ opens it) and a new one is offered as "Save <site/path>" (↵ saves it, idempotent, with a pending row that turns into the selected link). The Inbox has no save field of its own; the `/save` page (Shortcut, extension) stays. Also tag, type and space filters, the Inbox (links not done) and "New", "Seen" and "Done" filters, one Done action with Undo (a link becomes seen by itself when it is opened), and an "Open now" view of tabs on all devices, grouped by device and, inside one, by space, else by window, and updated live (a device that stopped reporting under a banner, see [Silent devices](#silent-devices)), with actions (save, copy link, open, done: save and close, close on device; on a view-only device Done only saves, and nothing closes) and bulk save. Settings opens from the account menu (with the name of who is signed in, the theme, the sync status and Sign out) and has one address per section (`/settings/<section>`): Account (name, AI summaries today, sign-in methods and passkeys), Devices & connections (the setup guides of the extension, the Mac agent, the iPhone Shortcut and the Claude connector, then the devices, each with its [mode](#device-mode), and a silent one with Reconnect and Remove), Members (owner only) and Developer (API tokens). Installable to the iPhone home screen. |
 | Claude (MCP) | Remote MCP server added as a custom connector. Its link tools filter by space, and `list_spaces` lists them. `list_open_tabs` gives each device's mode; a tool that acts on a view-only device says it does not (`close_tab_on_device` answers Conflict, `archive_tab` only saves). It works in claude.ai, desktop, the iOS app and Claude Code. |
-| Cron | Marks Zen tabs older than N days done (auto-done: saved as done links, closed through the extension), on devices in control mode only. Builds a weekly digest. Hourly, re-queues links still waiting for enrichment and backfills the preview image and author of links enriched before those fields existed. |
+| Cron | Marks Zen tabs older than N days done (auto-done: saved as done links, closed through the extension), on devices in control mode only that are not [silent](#silent-devices). Builds a weekly digest. Hourly, re-queues links still waiting for enrichment and backfills the preview image and author of links enriched before those fields existed. |
 
 ## Runtime topology
 
@@ -186,11 +186,37 @@ Each device (a browser with the extension, the Mac agent) has a mode (#196), `De
   only plugs in `chrome.tabGroups`; Zen workspaces have no API yet and are reached as their group).
 - Migration 0029 made every device that existed before it `control`, so they keep working as before.
 - `PATCH /devices/:id` with `{ mode }` changes it: the signed-in user for any of their devices
-  (Settings → Devices & connections, a segmented control per device; an iPhone has none, since
-  nothing on it could act on a command), a device token only for itself (the extension's options
-  page). Another user's device is 404. The api then sends `device.updated` on the live stream,
-  which Open now lays over its cached tabs; the extension reads its mode back on every command poll
+  (Settings → Devices & connections, a segmented control per browser; an iPhone and the Mac agent
+  have none, since neither asks for commands), a device token only for itself (the extension's
+  options page, which waits for the api's answer before the mode can change again). Another user's
+  device is 404. The api then sends `device.updated` on the live stream, which Open now and
+  Settings lay over their cached answers; the extension reads its mode back on every command poll
   (once a minute) and keeps it in storage for the popup.
+
+## Silent devices
+
+A browser that stops reporting (#224: an unsigned extension gone after a restart, a revoked
+token) must not pass its last snapshot off as live.
+
+- **The rule lives in the api** (`device-silence.ts` in `@stash/backend-tabs`). A device is in
+  touch when its token is used (written at most once a minute), it saves, or it reports tabs; the
+  latest of those is its `lastSeenAt`. The extension's heartbeat is its slowest repeating alarm,
+  tab-sync's 5-minute safety net (it also asks for commands every minute, in either mode). A `zen`
+  device that has reported tabs and has not been in touch for longer than 3 heartbeats (15
+  minutes) is **silent**. An iPhone and the Mac agent's devices are never silent: the Mac agent
+  posts an iCloud device's tabs only when they change, so a quiet one looks like a dead one.
+- `GET /tabs` gives each device its `lastSeenAt` and `silent`. A `tabs.updated` of a device means
+  it is in touch again, so clients lay it over the answer as not silent.
+- **Open now** keeps a silent device's tabs under the device with a quiet banner ("Zen on Work
+  laptop hasn't reported since 22 Nov. Its tabs may be out of date.") and Reconnect (Settings →
+  Devices & connections, the extension's guide). Its tabs are never Stale, and Done and Close on
+  device are off for them; Save works. Auto-done leaves a silent device alone.
+- **Settings → Devices** says "Not reporting since 22 Nov" for it, with Reconnect and Remove
+  (`DELETE /devices/:id`, the signed-in user only: the device goes with its tokens, open tabs and
+  commands, and its saved links stay).
+- **The extension's popup** says Not connected when the api rejects its token ("Stash no longer
+  accepts this browser") with Reconnect, which opens the options page with pairing already
+  started (one click).
 
 ## Data model (initial)
 

@@ -18,11 +18,18 @@ export type ReportTabs = typeof ReportTabs.Type;
 /**
  * A device with its latest snapshot, or `null` if it never reported one. `saved` names the tabs
  * whose page is a stored link (matched by canonical url); the api always sends it.
+ *
+ * `lastSeenAt` is when the device was last in touch (as `Device.DeviceActivity.lastSeenAt`), and
+ * `silent` says it stopped reporting (#224): it reports its tabs and keeps in touch, but has not
+ * for longer than the api allows, so its snapshot may be out of date. The api decides `silent`
+ * and always sends both; a newer snapshot from the stream means the device is reporting again.
  */
 export const DeviceTabs = Schema.Struct({
   device: Device.Device,
   snapshot: Schema.NullOr(Tab.TabsSnapshot),
   saved: Schema.optionalKey(Schema.Array(Tab.SavedTab)),
+  lastSeenAt: Schema.optionalKey(Schema.NullOr(Schema.DateTimeUtcFromString)),
+  silent: Schema.optionalKey(Schema.Boolean),
 });
 export type DeviceTabs = typeof DeviceTabs.Type;
 

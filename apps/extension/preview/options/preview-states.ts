@@ -45,4 +45,5 @@ export const actions = (state: State): OptionsActions.Actions => ({
   setMode: async () => ({ _tag: "Failed", message: "The preview changes nothing." }),
   syncTabs: async () => ({ _tag: "Synced" }),
   disconnect: async () => {},
+  takeConnectRequest: async () => false,
 });

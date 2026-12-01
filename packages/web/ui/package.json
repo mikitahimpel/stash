@@ -42,6 +42,7 @@
     "./toaster": "./src/toast/toaster.vue",
     "./skeleton": "./src/skeleton/skeleton.vue",
     "./empty-state": "./src/empty-state/empty-state.vue",
+    "./notice": "./src/notice/notice.vue",
     "./error-state": "./src/error-state/error-state.vue",
     "./use-delayed-loading": "./src/delayed-loading/use-delayed-loading.ts",
     "./filter-menu": "./src/filter-menu/filter-menu.vue",

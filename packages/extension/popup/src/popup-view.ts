@@ -35,13 +35,15 @@ export interface Page {
 
 /**
  * How the extension stands with Stash:
- * - `NotPaired`: no device token yet, or the api rejected it. The popup offers to connect.
+ * - `NotPaired`: no device token yet, or the api rejected it (`rejected`: the token was revoked,
+ *   or its device removed in Stash). The popup says it is not connected and offers to connect,
+ *   in one click.
  * - `Connected`: the api answered. `deviceName` is the device this browser acts as, or `null`
  *   for a token that belongs to no device (one entered by hand).
  * - `Unreachable`: there is a token, but the api did not answer.
  */
 export type Connection =
-  | { readonly _tag: "NotPaired" }
+  | { readonly _tag: "NotPaired"; readonly rejected: boolean }
   | { readonly _tag: "Connected"; readonly deviceName: string | null; readonly webOrigin: string }
   | { readonly _tag: "Unreachable"; readonly webOrigin: string };
 
@@ -82,7 +84,11 @@ export const currentPage: Effect.Effect<Page | null, never, Tabs.Tabs> = Effect.
  */
 export const webOrigin = (apiBaseUrl: URL): string => apiBaseUrl.origin;
 
-const notPaired: View = { connection: { _tag: "NotPaired" }, saved: null, recent: [] };
+const notPaired = (rejected: boolean): View => ({
+  connection: { _tag: "NotPaired", rejected },
+  saved: null,
+  recent: [],
+});
 
 // The device this token belongs to, by name. Only a rejected token fails: anything else that goes
 // wrong here just leaves the name out.
@@ -137,12 +143,12 @@ export const load: Effect.Effect<
     Effect.catch((error) =>
       Effect.succeed<View>(
         error._tag === "Unauthorized" || error._tag === "ConfigError"
-          ? notPaired
+          ? notPaired(error._tag === "Unauthorized")
           : { connection: { _tag: "Unreachable", webOrigin: origin }, saved: null, recent: [] },
       ),
     ),
   );
-}).pipe(Effect.orElseSucceed(() => notPaired));
+}).pipe(Effect.orElseSucceed(() => notPaired(false)));
 
 /**
  * Brings the listed links that enrichment had not reached up to date while the popup is open: the

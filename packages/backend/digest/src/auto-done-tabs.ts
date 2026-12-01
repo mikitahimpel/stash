@@ -2,6 +2,8 @@ import * as SaveLinksBatch from "@stash/backend-links/save-links-batch";
 import * as UpdateLink from "@stash/backend-links/update-link";
 import * as StashConfig from "@stash/backend-platform/stash-config";
 import * as CommandsRepo from "@stash/backend-tabs/commands-repo";
+import * as DeviceSilence from "@stash/backend-tabs/device-silence";
+import * as DevicesRepo from "@stash/backend-tabs/devices-repo";
 import * as EnqueueCommand from "@stash/backend-tabs/enqueue-command";
 import * as OpenTabsRepo from "@stash/backend-tabs/open-tabs-repo";
 import type * as Tab from "@stash/contracts-domain/tab";
@@ -21,19 +23,30 @@ const openedAt = (tab: Tab.OpenTab): DateTime.Utc => tab.openedAt ?? tab.lastSee
  * (`Device.mode`; a view-only device is left alone, #196) for longer than `archiveAfterDays`
  * (the name of the setting is older than #193, when this was "auto-archive"): each becomes a
  * `done` link (a link that was already saved and is still `new` becomes `done` too; one the user
- * has already seen keeps its status) and gets a `close-tab` command for its device. Returns how
- * many tabs it closed.
+ * has already seen keeps its status) and gets a `close-tab` command for its device. A silent
+ * device (`DeviceSilence`, #224) is left alone too: its snapshot may be out of date, and every tab
+ * in it only grows older. Returns how many tabs it closed.
  */
 export const autoDoneTabs = Effect.fn("autoDoneTabs")(function* () {
   const config = yield* StashConfig.StashConfig;
   const openTabs = yield* OpenTabsRepo.OpenTabsRepo;
   const commands = yield* CommandsRepo.CommandsRepo;
-  const cutoff = DateTime.subtract(yield* DateTime.now, { days: config.archiveAfterDays });
+  const now = yield* DateTime.now;
+  const cutoff = DateTime.subtract(now, { days: config.archiveAfterDays });
+  const contacts = yield* DevicesRepo.DevicesRepo.use((repo) => repo.activity);
+  const lastSeenAt = new Map(contacts.map((contact) => [contact.deviceId, contact.lastSeenAt]));
 
   let closed = 0;
   for (const { device, snapshot } of yield* openTabs.listAll) {
     if (device.kind !== "zen" || !EnqueueCommand.takesCommands(device)) continue;
     if (snapshot === null) continue;
+    const silent = DeviceSilence.isSilent({
+      kind: device.kind,
+      tabsTakenAt: snapshot.takenAt,
+      lastSeenAt: lastSeenAt.get(device.id) ?? null,
+      now,
+    });
+    if (silent) continue;
     const closing = new Set(
       (yield* commands.listByDevice(device.id, "pending")).flatMap((command) =>
         command.payload.kind === "close-tab" ? [command.payload.url] : [],

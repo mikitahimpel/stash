@@ -180,12 +180,18 @@ const onTitleClick = (event: MouseEvent) => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <!-- A view-only device is never changed: Done only saves, and nothing closes there. -->
-          <DropdownMenuItem data-action="done" @select="emit('done')">
+          <!-- A view-only device is never changed: Done only saves, and nothing closes there. A
+               silent device's tab may be gone there already: neither is offered (#224). -->
+          <DropdownMenuItem data-action="done" :disabled="tab.silent" @select="emit('done')">
             <span class="flex-1">{{ tab.controlled ? "Done: save and close" : "Done: save" }}</span
             ><Kbd>E</Kbd>
           </DropdownMenuItem>
-          <DropdownMenuItem v-if="tab.controlled" data-action="close" @select="emit('close')">
+          <DropdownMenuItem
+            v-if="tab.controlled"
+            data-action="close"
+            :disabled="tab.silent"
+            @select="emit('close')"
+          >
             <span class="flex-1">Close on {{ tab.deviceName }}</span
             ><Kbd>W</Kbd>
           </DropdownMenuItem>

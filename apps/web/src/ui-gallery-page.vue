@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAtomSet, useAtomValue } from "@effect/atom-vue";
-import { Check, ExternalLink, MoreHorizontal, Plus } from "@lucide/vue";
+import { Check, CloudOff, ExternalLink, MoreHorizontal, Plus } from "@lucide/vue";
 import type { ControlSize } from "@stash/web-ui/control-variants";
 import type * as Theme from "@stash/web-platform/theme";
 import AppFrame from "@stash/web-ui/app-frame";
@@ -29,6 +29,7 @@ import DropdownMenuRadioItem from "@stash/web-ui/dropdown-menu-radio-item";
 import DropdownMenuSeparator from "@stash/web-ui/dropdown-menu-separator";
 import DropdownMenuTrigger from "@stash/web-ui/dropdown-menu-trigger";
 import EmptyState from "@stash/web-ui/empty-state";
+import Notice from "@stash/web-ui/notice";
 import ErrorState from "@stash/web-ui/error-state";
 import Input from "@stash/web-ui/input";
 import Kbd from "@stash/web-ui/kbd";
@@ -659,7 +660,14 @@ const swatches = [
         </section>
 
         <section class="flex flex-col gap-3">
-          <SectionHeader title="Empty · Error · Loading" />
+          <SectionHeader title="Notice · Empty · Error · Loading" />
+          <Notice>
+            <template #icon><CloudOff /></template>
+            Zen hasn't reported since 22 Nov. Its tabs may be out of date.
+            <template #action>
+              <Button variant="ghost" size="sm">Reconnect</Button>
+            </template>
+          </Notice>
           <EmptyState title="Nothing open" description="No device reported open tabs." />
           <ErrorState title="Couldn't load open tabs" @retry="toast('default')" />
           <div class="flex flex-col gap-2" aria-busy="true">

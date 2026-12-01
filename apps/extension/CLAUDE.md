@@ -46,7 +46,8 @@ platform services. WXT-generated code is the only exception.
 - A fresh install opens the options page (`firstRun` in `entrypoints/background.ts`).
 - The toolbar popup (`entrypoints/popup/`) only shows state and calls its `actions`
   (`popup-actions.ts`, which run `@stash/ext-popup` effects). It pairs nothing itself: "Connect
-  this browser" opens the options page, because a popup closes as soon as another tab opens.
+  this browser" (or "Reconnect", when Stash rejected the token, #224) opens the options page,
+  which starts pairing at once, because a popup closes as soon as another tab opens.
 - A post on X (`link.post`) is a recent row in a post's order, as in the web Inbox ("Media rows"
   in [docs/design.md](../../docs/design.md)): the author's line (16px picture, name, verified
   mark, @handle, age) first, then the post's words on two lines; the preview is its first photo or

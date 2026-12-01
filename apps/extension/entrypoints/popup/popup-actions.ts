@@ -25,7 +25,7 @@ export interface Actions {
   readonly search: (webOrigin: string, query: string) => Promise<void>;
   /** Opens a recent link; in its space when Stash controls this browser. */
   readonly openLink: (link: PopupLink.PopupLink) => Promise<void>;
-  /** Opens the options page, where pairing runs. */
+  /** Opens the options page, which starts pairing at once. */
   readonly connect: () => Promise<void>;
 }
 

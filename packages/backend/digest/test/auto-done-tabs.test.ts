@@ -45,6 +45,10 @@ const linkStatuses = LinksRepo.LinksRepo.use((repo) => repo.list({ limit: 100 })
   ),
 );
 
+/** Auto-done as the cron runs it, with the Zen in touch (not silent) at the time it runs. */
+const autoDone = () =>
+  Effect.andThen(DigestTestLayer.inTouch(DigestTestLayer.zen), AutoDoneTabs.autoDoneTabs());
+
 describe("autoDoneTabs", () => {
   it.effect("marks Zen tabs done only once they are older than archiveAfterDays", () =>
     Effect.gen(function* () {
@@ -55,18 +59,18 @@ describe("autoDoneTabs", () => {
 
       // Exactly 30 days old is not older than 30 days.
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 30 * day);
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
+      expect(yield* autoDone()).toBe(0);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([]);
       expect(yield* linkStatuses).toEqual({});
 
       yield* TestClock.adjust("1 millis");
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
+      expect(yield* autoDone()).toBe(1);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual(["https://example.com/old"]);
       expect(yield* linkStatuses).toEqual({ "https://example.com/old": "done" });
 
       // A day later the second tab is stale too. The first still waits for its device to close it.
       yield* TestClock.adjust("1 day");
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
+      expect(yield* autoDone()).toBe(1);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([
         "https://example.com/old",
         "https://example.com/newer",
@@ -82,9 +86,9 @@ describe("autoDoneTabs", () => {
     Effect.gen(function* () {
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/week", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 7 * day);
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
+      expect(yield* autoDone()).toBe(0);
       yield* TestClock.adjust("1 second");
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
+      expect(yield* autoDone()).toBe(1);
     }).pipe(Effect.provide(DigestTestLayer.layer({ archiveAfterDays: 7 }))),
   );
 
@@ -92,7 +96,7 @@ describe("autoDoneTabs", () => {
     Effect.gen(function* () {
       yield* report(DigestTestLayer.iphone, [{ url: "https://example.com/phone", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 365 * day);
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
+      expect(yield* autoDone()).toBe(0);
       expect(yield* pendingUrls(DigestTestLayer.iphone)).toEqual([]);
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
@@ -105,6 +109,19 @@ describe("autoDoneTabs", () => {
       );
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/old", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 365 * day);
+      expect(yield* autoDone()).toBe(0);
+      expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([]);
+      expect(yield* linkStatuses).toEqual({});
+    }).pipe(Effect.provide(DigestTestLayer.layer())),
+  );
+
+  it.effect("leaves a silent device alone: its snapshot may be out of date (#224)", () =>
+    Effect.gen(function* () {
+      yield* report(DigestTestLayer.zen, [{ url: "https://example.com/old", openedAt }]);
+      yield* TestClock.setTime(DateTime.toEpochMillis(openedAt));
+      yield* DigestTestLayer.inTouch(DigestTestLayer.zen);
+      // Not in touch for 31 days: the Zen is silent.
+      yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
       expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(0);
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual([]);
       expect(yield* linkStatuses).toEqual({});
@@ -115,7 +132,7 @@ describe("autoDoneTabs", () => {
     Effect.gen(function* () {
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/unknown", openedAt: null }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
+      expect(yield* autoDone()).toBe(1);
     }).pipe(Effect.provide(DigestTestLayer.layer())),
   );
 
@@ -128,7 +145,7 @@ describe("autoDoneTabs", () => {
       yield* report(DigestTestLayer.zen, [{ url: "https://example.com/read", openedAt }]);
       yield* TestClock.setTime(DateTime.toEpochMillis(openedAt) + 31 * day);
 
-      expect(yield* AutoDoneTabs.autoDoneTabs()).toBe(1);
+      expect(yield* autoDone()).toBe(1);
       expect(yield* linkStatuses).toEqual({ "https://example.com/read": "seen" });
       expect(yield* pendingUrls(DigestTestLayer.zen)).toEqual(["https://example.com/read"]);
     }).pipe(Effect.provide(DigestTestLayer.layer())),

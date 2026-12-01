@@ -2,6 +2,9 @@ import { enableAutoUnmount, RouterLinkStub } from "@vue/test-utils";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as LinkEvent from "@stash/contracts-domain/link-event";
+import * as TabPatches from "@stash/web-api-client/tab-patches";
+import * as Schema from "effect/Schema";
 import DevicesSection from "../src/devices/devices-section.vue";
 import * as SettingsAtoms from "../src/settings-atoms.ts";
 import * as Fixtures from "./fixtures.ts";
@@ -122,6 +125,42 @@ describe("Settings → Devices & connections", () => {
       expect(body.find("[data-test=device-mode-error]").text()).toContain("Couldn't change it"),
     );
     expect(body.find("[data-test=device-mode] [aria-checked=true]").text()).toBe("View only");
+  });
+
+  it("says since when a silent device has not reported, with Reconnect and Remove (#224)", async () => {
+    const { body, calls, click } = await mountDevices({ silent: true });
+    const row = body.find("[data-test=device]");
+    expect(row.find("[data-test=device-silent]").text()).toBe("Not reporting since 22 Nov");
+    expect(row.find("[data-test=new-token]").exists()).toBe(false);
+    expect(
+      row
+        .findAllComponents(RouterLinkStub)
+        .map((link: { props: (name: string) => unknown }) => link.props("to"))
+        .at(-1),
+    ).toEqual({ name: "settings-devices", query: { guide: "extension" } });
+
+    await click("[data-test=remove-device]");
+    expect(body.find("[role=alertdialog]").text()).toContain("Remove Work laptop?");
+    expect(calls).toEqual([]);
+    await click("[data-test=confirm]");
+    expect(calls).toEqual(["remove d1"]);
+    await vi.waitFor(() => expect(body.find("[data-test=no-devices]").exists()).toBe(true));
+  });
+
+  it("shows a mode changed elsewhere at once, from the live stream", async () => {
+    const { body, registry } = await mountDevices();
+    const selected = () => body.find("[data-test=device-mode] [aria-checked=true]").text();
+    expect(selected()).toBe("View only");
+    TabPatches.recordDevice(
+      registry,
+      Schema.decodeUnknownSync(LinkEvent.DeviceUpdated)({
+        type: "device.updated",
+        at: "2026-01-06T00:00:00.000Z",
+        device: Fixtures.device("d1", "Work laptop", "zen", "control"),
+      }),
+    );
+    await settle();
+    expect(selected()).toBe("Control browser");
   });
 
   it("says so when there are no devices", async () => {

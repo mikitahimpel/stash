@@ -282,6 +282,11 @@ Open tabs are scanned, not read, so the page is a compact list:
   While a row's menu (or a dialog) is open the page takes no keys: the platform reports an open
   `[role=menu]` as `modal`, and opening a row's menu selects that row, so the key hints in the
   menu and the selection always mean the same tab.
+- **A silent device (#224)**, one the api says stopped reporting, keeps its tabs under its header
+  with a quiet `Notice` between the header and the rows: a `CloudOff` icon, "Zen on Home desktop
+  hasn't reported since 9 Jun. Its tabs may be out of date." and `Reconnect` (`ghost` `sm`, to the
+  extension's guide in Settings). Its tabs are never in Stale, and their menu has Done and Close
+  on device off; Save works.
 - Close on device is undoable: the tab leaves the list at once and a toast ("Closing on Work
   laptop", `Undo`) waits 5 s before the command is sent. A sent command can't be taken back.
   A toast's one action is `ToastMessage.action`; the `<Toaster>` emits `action` with its id.
@@ -438,7 +443,8 @@ section, `/settings/<section>`, in this order:
    daily cap (a quiet line), then **Sign-in methods** (passkeys, linked Google accounts).
 2. **Devices & connections** (`/settings/devices`): one row per source (iPhone / iPad, Zen, Mac,
    Claude) with its status and a guide that opens in place (`/settings/devices?guide=iphone`), then
-   the devices they registered, each with New token. `/connect/extension?code=…` is still the page
+   the devices they registered, each with New token; a silent one (#224) says `Not reporting
+   since 9 Jun` in the signal color, with Reconnect and Remove (after a confirm) instead. `/connect/extension?code=…` is still the page
    the extension opens to be approved.
 3. **Members** (`/settings/members`), owner only: people and invite links. A member has no such
    item, and the address leads them to `/settings`.
@@ -581,7 +587,8 @@ both themes.
 `vite preview` and opens every page in headless Chromium, one at a time: Inbox, Open now and
 Settings → Devices & connections, each seeded and as a first-run user, the Settings list and each
 of its sections (Developer also with no tokens), Inbox and Open now with a selected row, Open now
-with tabs picked, with one long list and with two devices, the Inbox
+with tabs picked, with one long list, with two devices and with a silent device, Settings →
+Devices with a silent device, the Inbox
 while searching, the search field's recent searches, Settings with each guide open, the
 extension's approve page, `/save`, a link's page (a YouTube video, an article with an image, a
 link with none, a YouTube Short, an article with a portrait image), a post of each kind (among
@@ -659,6 +666,7 @@ extracted locally and put on `LD_LIBRARY_PATH`).
 | MediaFit | `media-fit` (`src`, `aspect`, `box`, `fit`: a remote picture in a box of any shape, filling it from the upper third or whole over its blurred copy; the default slot is drawn in the picture's frame), `media-shape` (ratios, the 1.3–2.1 limits, the height cap); used by `media-thumb`, `media-hero` and `post-media`, never an `<img>` with `object-fit` of its own |
 | Post | `post-card` (the surface; `nested` for a quoted post), `post-byline` (`row` / `card` / `quote`: picture, name, verified mark, @handle, a `meta` slot; `href`), `post-text` (words with their links; `prose` / `body`; `post-text-parts` cuts them), `post-media` (1–4 photos and videos in one box, a lightbox for photos, a video that plays in a `no-referrer` frame; `compact`; `post-media-items` has the types and the player's document), `avatar` (a round picture, 16 / 24 / 40 / 48, the initial without one); `media-row` `meta-first` and `media-row-title` `:lines="2"` for a post's row, `media-thumb` `avatar` for its cover |
 | MetaLine | `meta-line`: the dot-separated meta line outside a row |
+| Notice | `notice` (slots `icon`, default, `action`): a quiet banner over the content it is about, on `card` with a hairline, muted text, one `ghost` `sm` action at its end |
 | ActionBar | `action-bar` (`label`): an item's actions, a bottom bar on phones |
 | ScrollRow | `scroll-row`: a row of controls that wraps from `sm` up and is one sideways-scrolling line on phones, running off both screen edges |
 | GroupHeader | `group-header` (`title`, `count`, `meta`, `#actions`): 13/600 uppercase with a rule, above a group of rows; `collapsible` with `v-model:open` folds the group from its title, `sticky` keeps it under the app header |

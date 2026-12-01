@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Testing from "@stash/ext-platform/testing";
 import * as Effect from "effect/Effect";
+import * as TestClock from "effect/testing/TestClock";
 import * as DeviceMode from "@stash/ext-device-commands/device-mode";
 import * as OpenStash from "../src/open-stash.ts";
 
@@ -87,6 +88,19 @@ describe("openLink and connect", () => {
         closed: 2,
         optionsOpened: 1,
       });
+    }).pipe(Effect.provide(Testing.make())),
+  );
+
+  it.effect("asks the options page to pair, once and only for a minute", () =>
+    Effect.gen(function* () {
+      expect(yield* OpenStash.takeConnectRequest).toBe(false);
+      yield* OpenStash.connect;
+      expect(yield* OpenStash.takeConnectRequest).toBe(true);
+      expect(yield* OpenStash.takeConnectRequest).toBe(false);
+
+      yield* OpenStash.connect;
+      yield* TestClock.adjust(OpenStash.connectRequestMillis);
+      expect(yield* OpenStash.takeConnectRequest).toBe(false);
     }).pipe(Effect.provide(Testing.make())),
   );
 

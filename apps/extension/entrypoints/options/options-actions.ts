@@ -1,5 +1,6 @@
 import type * as Device from "@stash/contracts-domain/device";
 import * as DeviceMode from "@stash/ext-device-commands/device-mode";
+import * as OpenStash from "@stash/ext-popup/open-stash";
 import * as Tabs from "@stash/ext-platform/browser-tabs";
 import * as ExtensionConfig from "@stash/ext-platform/extension-config";
 import type * as Live from "@stash/ext-platform/live";
@@ -43,6 +44,8 @@ export interface Actions {
   readonly syncTabs: () => Promise<SyncResult>;
   /** Forgets the device token. The device stays listed in Stash until it is removed there. */
   readonly disconnect: () => Promise<void>;
+  /** Whether the popup's Connect just opened this page: then pairing starts by itself. */
+  readonly takeConnectRequest: () => Promise<boolean>;
 }
 
 const isAt = (origin: string) => (tab: Tabs.Tab) =>
@@ -98,4 +101,5 @@ export const make = (
   setMode: (mode) => runtime.runPromise(setMode(mode)),
   syncTabs: () => runtime.runPromise(syncTabs),
   disconnect: () => runtime.runPromise(disconnect),
+  takeConnectRequest: () => runtime.runPromise(OpenStash.takeConnectRequest),
 });
