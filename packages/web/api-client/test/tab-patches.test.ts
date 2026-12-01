@@ -53,6 +53,19 @@ describe("TabPatches.apply", () => {
     expect(next.devices[1]).toBe(all.devices[1]);
   });
 
+  it("makes a silent device that reports again live (#224)", () => {
+    const all = answer("2026-01-01T00:00:00.000Z");
+    const silent: TabsGroup.AllTabs = {
+      devices: all.devices.map((entry) => ({ ...entry, silent: true })),
+    };
+    const next = TabPatches.apply(
+      silent,
+      patches(event("device-a", "2026-01-09T00:00:00.000Z", ["https://example.com/new"])),
+    );
+    expect(next.devices.map((entry) => entry.silent)).toEqual([false, true]);
+    expect(next.devices[0]?.lastSeenAt).toEqual(DateTime.makeUnsafe("2026-01-09T00:00:00.000Z"));
+  });
+
   it("fills a device that had never reported", () => {
     const next = TabPatches.apply(
       answer(null),

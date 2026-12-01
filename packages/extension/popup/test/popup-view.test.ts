@@ -61,7 +61,7 @@ describe("load", () => {
     const api = PopupApi.make();
     return Effect.gen(function* () {
       expect(yield* PopupView.load).toEqual({
-        connection: { _tag: "NotPaired" },
+        connection: { _tag: "NotPaired", rejected: false },
         saved: null,
         recent: [],
       });
@@ -69,10 +69,10 @@ describe("load", () => {
     }).pipe(Effect.provide(Testing.make({ tabs, handler: api.handler })));
   });
 
-  it.effect("is not paired when the api rejects the token", () => {
+  it.effect("is not paired, and says the token was rejected, when the api rejects it", () => {
     const api = PopupApi.make({ status: 401 });
     return Effect.gen(function* () {
-      expect((yield* PopupView.load).connection).toEqual({ _tag: "NotPaired" });
+      expect((yield* PopupView.load).connection).toEqual({ _tag: "NotPaired", rejected: true });
     }).pipe(Effect.provide(Testing.make({ tabs, config: PopupApi.config, handler: api.handler })));
   });
 

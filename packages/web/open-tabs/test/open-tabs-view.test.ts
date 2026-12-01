@@ -110,6 +110,7 @@ describe("group", () => {
         deviceId: "laptop",
         deviceName: "Device laptop",
         controlled: true,
+        silent: false,
         url: "https://example.com/a",
         host: "example.com",
         title: "Example a",
@@ -124,6 +125,7 @@ describe("group", () => {
         deviceId: "laptop",
         deviceName: "Device laptop",
         controlled: true,
+        silent: false,
         url: "https://example.com/b",
         host: "example.com",
         title: null,
@@ -147,6 +149,30 @@ describe("group", () => {
       [false],
       [true],
     ]);
+  });
+
+  it("keeps a silent device's tabs out of Stale and under a banner (#224)", () => {
+    const old = "2025-12-01T12:00:00.000Z";
+    const view = decode(
+      Fixtures.allTabs(
+        Fixtures.silent(Fixtures.deviceTabs("laptop", [Fixtures.tab("a", old)])),
+        Fixtures.deviceTabs("desktop", [Fixtures.tab("b", old)]),
+      ),
+    );
+    const groups = OpenTabsView.group(view, opts());
+    expect(groups[0]).toMatchObject({ silentSince: at("2025-11-22T09:00:00.000Z") });
+    expect(groups[0]?.tabs.map((tab) => [tab.silent, tab.age.stale, tab.age.label])).toEqual([
+      [true, false, "open 40 d"],
+    ]);
+    expect(groups[1]).toMatchObject({ silentSince: null });
+    expect(groups[1]?.tabs.map((tab) => [tab.silent, tab.age.stale])).toEqual([[false, true]]);
+
+    const sections = OpenTabsView.sections(groups, now);
+    expect(sections.map((section) => [section.id, section.banner])).toEqual([
+      ["laptop", "Zen on Device laptop hasn't reported since 22 Nov. Its tabs may be out of date."],
+      ["stale", null],
+    ]);
+    expect(OpenTabsView.summary(groups)).toBe("2 tabs open · 1 older than a week");
   });
 
   it("marks a tab saved as the api says, exactly by url, unless the link was deleted since", () => {

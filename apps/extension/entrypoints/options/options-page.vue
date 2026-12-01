@@ -46,7 +46,16 @@ const reload = async () => {
   now.value = Date.now();
 };
 
-onMounted(reload);
+// The popup's Connect (or Reconnect) opened this page: pairing starts at once, so it is one click
+// there. Only a page that knows its Stash and has no working token pairs by itself.
+onMounted(async () => {
+  const asked = await props.actions.takeConnectRequest();
+  await reload();
+  const shown = view.value;
+  if (asked && shown?._tag === "NotPaired" && shown.webOrigin !== "") {
+    await connect(shown.webOrigin);
+  }
+});
 
 const connect = async (origin: string) => {
   const controller = new AbortController();
@@ -136,8 +145,9 @@ const ago = (at: number) => {
 };
 const tabCount = (count: number) => (count === 1 ? "1 tab" : `${count} tabs`);
 
-// What Stash may do in this browser (#196). The segment the user picked shows at once; a failed
-// change brings the old one back with the reason.
+// What Stash may do in this browser (#196). The segment the user picked shows at once and the
+// control is off until the api answers, so two changes never race; then the api's answer shows,
+// or a failed change brings the old one back with the reason.
 const modes: ReadonlyArray<{ readonly value: Device.DeviceMode; readonly label: string }> = [
   { value: "view", label: "View only" },
   { value: "control", label: "Control browser" },
@@ -147,16 +157,28 @@ const modeHints: Readonly<Record<Device.DeviceMode, string>> = {
   control: "Stash may close tabs here and open saved links in their spaces.",
 };
 const modeError = ref<string | null>(null);
+const modeBusy = ref(false);
 const segments = ref<Array<HTMLButtonElement>>([]);
 const setMode = async (mode: Device.DeviceMode) => {
   const shown = view.value;
+  if (modeBusy.value) return;
   if (shown?._tag !== "Paired" || shown.mode === null || shown.mode === mode) return;
   modeError.value = null;
+  modeBusy.value = true;
   view.value = { ...shown, mode };
-  const result = await props.actions.setMode(mode);
-  if (result._tag === "Failed") {
-    modeError.value = result.message;
-    view.value = { ...shown };
+  try {
+    const result = await props.actions.setMode(mode);
+    // The page may have reloaded meanwhile: the answer goes on what it shows now.
+    const current = view.value;
+    if (current?._tag !== "Paired") return;
+    if (result._tag === "Failed") {
+      modeError.value = result.message;
+      view.value = { ...current, mode: shown.mode };
+      return;
+    }
+    view.value = { ...current, mode: result.mode };
+  } finally {
+    modeBusy.value = false;
   }
 };
 // A radio group: arrow keys move the choice, wrapping around, as in the web app's control.
@@ -221,6 +243,7 @@ const onModeKey = async (event: KeyboardEvent, index: number) => {
                 class="segmented tactile-sunken"
                 role="radiogroup"
                 aria-label="What Stash may do in this browser"
+                :aria-busy="modeBusy"
               >
                 <button
                   v-for="(option, index) in modes"
@@ -233,6 +256,7 @@ const onModeKey = async (event: KeyboardEvent, index: number) => {
                   :name="`mode-${option.value}`"
                   :aria-checked="view.mode === option.value"
                   :tabindex="view.mode === option.value ? 0 : -1"
+                  :aria-disabled="modeBusy"
                   @click="setMode(option.value)"
                   @keydown="onModeKey($event, index)"
                 >
@@ -610,6 +634,10 @@ dd > .clip {
 }
 .segment:hover {
   color: var(--foreground);
+}
+/* A change is on its way to Stash: the control waits for the answer. */
+.segment[aria-disabled="true"] {
+  cursor: progress;
 }
 .segment.on {
   color: var(--foreground);

@@ -12,7 +12,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 // never undone by an older event, and a device the answer no longer lists (deleted, or removed
 // with its member) stays away unless its event came after the answer. A device whose mode changed
 // (`device.updated`, #196) shows its new mode the same way, so Open now hides or shows its close
-// actions at once.
+// actions at once. A device that reports is in touch again: a silent one (#224) stops being so.
 
 /** The newest `tabs.updated` of each device, by device id. */
 export type Patches = ReadonlyMap<Device.DeviceId, LinkEvent.TabsUpdated>;
@@ -89,6 +89,18 @@ const withDevice = (
 };
 
 /**
+ * A device's entry from its newest set: a device that just reported is in touch, so it is not
+ * silent (`DeviceTabs.silent`, #224), whatever the answer said before.
+ */
+const fromPatch = (patch: LinkEvent.TabsUpdated): TabsGroup.DeviceTabs => ({
+  device: patch.device,
+  snapshot: patch.snapshot,
+  saved: patch.saved,
+  lastSeenAt: patch.at,
+  silent: false,
+});
+
+/**
  * `all` with every device's newer set laid over it. A device the answer does not list is added at
  * the end, as the api lists devices oldest first, but only when its patch came after the answer
  * (one connected since); a patch from before it is of a device that is gone, and is left out.
@@ -114,14 +126,12 @@ export const apply = (
       return laid(entry, undefined);
     }
     changed = true;
-    return laid({ device: patch.device, snapshot: patch.snapshot, saved: patch.saved }, patch.at);
+    return laid(fromPatch(patch), patch.at);
   });
   for (const patch of patches.values()) {
     if (listed.has(patch.device.id) || !isAfter(patch, all)) continue;
     changed = true;
-    entries.push(
-      laid({ device: patch.device, snapshot: patch.snapshot, saved: patch.saved }, patch.at),
-    );
+    entries.push(laid(fromPatch(patch), patch.at));
   }
   return changed ? { ...all, devices: entries } : all;
 };

@@ -64,6 +64,34 @@ describe("SettingsRows.make", () => {
     ]);
   });
 
+  it("takes the api's last contact and silence (#224)", () => {
+    const answer = Fixtures.reports([
+      ["a", "2025-11-20T00:00:00.000Z"],
+      ["b", "2026-01-05T00:00:00.000Z"],
+    ]);
+    const [a, b] = answer.devices;
+    const rows = SettingsRows.make(
+      devices([Fixtures.device("a"), Fixtures.device("b")]),
+      [],
+      reports({
+        devices: [
+          { ...a!, lastSeenAt: "2025-11-22T09:00:00.000Z", silent: true },
+          { ...b!, silent: false },
+        ],
+      }).devices,
+    );
+    expect(
+      rows.devices.map((row) => [
+        row.lastSeen && DateTime.formatIso(row.lastSeen),
+        row.silentSince && SettingsRows.notReporting(row.silentSince),
+        row.device.mode,
+      ]),
+    ).toEqual([
+      ["2025-11-22T09:00:00.000Z", "Not reporting since 22 Nov", "view"],
+      ["2026-01-05T00:00:00.000Z", null, "view"],
+    ]);
+  });
+
   it("leaves last seen unknown until the reports load", () => {
     const rows = SettingsRows.make(devices([Fixtures.device("a")]), [], undefined);
     expect(rows.devices[0]?.lastSeen).toBeUndefined();
@@ -94,9 +122,9 @@ describe("SettingsRows.formatLastSeen", () => {
 });
 
 describe("hasMode", () => {
-  it("offers a mode for browsers and the Mac agent, never for an iPhone (#196)", () => {
+  it("offers a mode only for a browser with the extension (#196)", () => {
     expect(SettingsRows.hasMode("zen")).toBe(true);
-    expect(SettingsRows.hasMode("mac-agent")).toBe(true);
+    expect(SettingsRows.hasMode("mac-agent")).toBe(false);
     expect(SettingsRows.hasMode("ios")).toBe(false);
   });
 });

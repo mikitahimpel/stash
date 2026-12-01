@@ -1,9 +1,9 @@
 import type * as TabsGroup from "@stash/contracts-api/tabs";
 import type * as ApiToken from "@stash/contracts-domain/api-token";
 import type * as Device from "@stash/contracts-domain/device";
+import type * as LinkEvent from "@stash/contracts-domain/link-event";
 import * as DateTime from "effect/DateTime";
 
-/** One row of the Devices section. */
 /** The two modes of a device (#196), as the segmented control in its row offers them. */
 export const modeOptions: ReadonlyArray<{
   readonly value: Device.DeviceMode;
@@ -14,10 +14,11 @@ export const modeOptions: ReadonlyArray<{
 ];
 
 /**
- * Whether the device has a mode to choose. An iPhone's tabs come through the Mac agent, and
- * nothing on the iPhone could act on a command, so it has none to offer.
+ * Whether the device has a mode to choose: only a browser with the extension, which asks for its
+ * commands. An iPhone's tabs come through the Mac agent, and the Mac agent only reports tabs and
+ * never asks for a command, so Control browser would promise what neither can do.
  */
-export const hasMode = (kind: Device.DeviceKind): boolean => kind !== "ios";
+export const hasMode = (kind: Device.DeviceKind): boolean => kind === "zen";
 
 /** What each mode lets Stash do, in one line under the device. */
 export const modeHints: Readonly<Record<Device.DeviceMode, string>> = {
@@ -25,13 +26,19 @@ export const modeHints: Readonly<Record<Device.DeviceMode, string>> = {
   control: "Stash may close its tabs and open saved links in their spaces.",
 };
 
+/** One row of the Devices section. */
 export interface DeviceRow {
   readonly device: Device.Device;
   /**
-   * When the device last reported its tabs: `null` if it never did, `undefined` while that isn't
-   * known (the tabs haven't loaded).
+   * When the device was last in touch (its tabs, a save, its token): `null` if it never was,
+   * `undefined` while that isn't known (the tabs haven't loaded).
    */
   readonly lastSeen: DateTime.Utc | null | undefined;
+  /**
+   * The device stopped reporting (#224): since when, as the api's `silent` says. `null` while it
+   * reports or isn't known.
+   */
+  readonly silentSince: DateTime.Utc | null;
 }
 
 /** One row of the API tokens section. */
@@ -54,20 +61,49 @@ const byActiveThenNewest = (a: ApiToken.ApiTokenInfo, b: ApiToken.ApiTokenInfo):
   DateTime.toEpochMillis(b.createdAt) - DateTime.toEpochMillis(a.createdAt);
 
 /**
+ * The devices with the modes the live stream reported since `answeredAt` (`device.updated`,
+ * #196): a mode changed in the extension or another tab shows at once. A change from before the
+ * answer is in it already. Without `answeredAt` every change counts.
+ */
+export const withLiveModes = (
+  devices: ReadonlyArray<Device.Device>,
+  patches: ReadonlyMap<Device.DeviceId, LinkEvent.DeviceUpdated>,
+  answeredAt: DateTime.Utc | undefined,
+): ReadonlyArray<Device.Device> =>
+  devices.map((device) => {
+    const patch = patches.get(device.id);
+    if (patch === undefined) return device;
+    if (answeredAt !== undefined && !DateTime.isGreaterThan(patch.at, answeredAt)) return device;
+    return patch.device;
+  });
+
+/** A device's row from its entry in `GET /tabs`: when it was last in touch, and if it is silent. */
+const deviceRow = (
+  device: Device.Device,
+  reports: ReadonlyArray<TabsGroup.DeviceTabs> | undefined,
+): DeviceRow => {
+  if (reports === undefined) return { device, lastSeen: undefined, silentSince: null };
+  const report = reports.find((entry) => entry.device.id === device.id);
+  const lastSeen = report?.lastSeenAt ?? report?.snapshot?.takenAt ?? null;
+  return {
+    device,
+    lastSeen,
+    silentSince: report?.silent === true ? lastSeen : null,
+  };
+};
+
+/**
  * The rows of the settings page. Devices keep the api's order; tokens list active ones first,
- * newest first. `reports` (`GET /tabs`) gives each device's last report, when it has loaded.
+ * newest first. `reports` (`GET /tabs`, with the live stream laid over it) gives each device's
+ * last contact and whether it went silent, when it has loaded.
  */
 export const make = (
   devices: ReadonlyArray<Device.Device>,
   tokens: ReadonlyArray<ApiToken.ApiTokenInfo>,
   reports: ReadonlyArray<TabsGroup.DeviceTabs> | undefined,
 ): Rows => {
-  const lastSeen = (id: Device.DeviceId) =>
-    reports === undefined
-      ? undefined
-      : (reports.find((report) => report.device.id === id)?.snapshot?.takenAt ?? null);
   return {
-    devices: devices.map((device) => ({ device, lastSeen: lastSeen(device.id) })),
+    devices: devices.map((device) => deviceRow(device, reports)),
     tokens: tokens.toSorted(byActiveThenNewest).map((token) => ({
       token,
       label:
@@ -83,6 +119,14 @@ export const kindLabels: Readonly<Record<Device.DeviceKind, string>> = {
   ios: "iPhone",
   "mac-agent": "Mac agent",
 };
+
+/** `22 Nov`, in UTC like the api's times. */
+export const shortDate = (date: DateTime.Utc): string =>
+  DateTime.format(date, { locale: "en-GB", day: "numeric", month: "short" });
+
+/** What a silent device's row says instead of when it was last seen. */
+export const notReporting = (since: DateTime.Utc): string =>
+  `Not reporting since ${shortDate(since)}`;
 
 /** `2026-01-31`, in UTC. */
 export const formatDate = (date: DateTime.Utc): string => DateTime.formatIsoDateUtc(date);

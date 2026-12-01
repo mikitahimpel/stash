@@ -687,6 +687,56 @@ describe("open-tabs-page", () => {
     await eventually(() => expect(calls).toEqual(["archive"]));
   });
 
+  it("shows a silent device's tabs under a banner, none stale, with Save only (#224)", async () => {
+    const calls: Array<string> = [];
+    const { wrapper, press } = await mountPage({
+      "GET /tabs": () =>
+        ApiTesting.json(
+          Fixtures.allTabs(
+            Fixtures.silent(
+              Fixtures.deviceTabs("laptop", [
+                Fixtures.tab("a", daysAgo(1)),
+                Fixtures.tab("b", daysAgo(10)),
+              ]),
+            ),
+          ),
+        ),
+      "POST /devices/:id/commands": () => {
+        calls.push("close");
+        return ApiTesting.json(Fixtures.command("laptop", "https://example.com/a"), 201);
+      },
+      "POST /tabs/archive": () => {
+        calls.push("archive");
+        return ApiTesting.json(Fixtures.markedDone("laptop", "https://example.com/a", null), 201);
+      },
+      "POST /links": () => {
+        calls.push("save");
+        return ApiTesting.json(Fixtures.link("link-a", "https://example.com/a"), 201);
+      },
+    });
+    // Both tabs stay under the device: the old one is not counted stale.
+    expect(sectionTitles(wrapper, "laptop")).toEqual(["Example a", "Example b"]);
+    expect(wrapper.find("[data-section=stale]").exists()).toBe(false);
+    expect(wrapper.find("[data-slot=page-header-subtitle]").text()).toBe("2 tabs open");
+
+    const banner = wrapper.find("[data-section=laptop] [data-slot=silent-device]");
+    expect(banner.text()).toContain(
+      "Zen on Device laptop hasn't reported since 22 Nov. Its tabs may be out of date.",
+    );
+    expect(banner.findComponent(RouterLinkStub).props("to")).toEqual({
+      name: "settings-devices",
+      query: { guide: "extension" },
+    });
+
+    // E and W do nothing; S still saves.
+    await press("ArrowDown");
+    await press("e");
+    await press("w");
+    expect(titles(wrapper)).toEqual(["Example a", "Example b"]);
+    await press("s");
+    await eventually(() => expect(calls).toEqual(["save"]));
+  });
+
   it("shows why the api refused a close: the device is view only (#196)", async () => {
     const { wrapper, press } = await mountPage({
       "GET /tabs": () => ApiTesting.json(laptopAndPhone()),

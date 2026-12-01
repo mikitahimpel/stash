@@ -40,6 +40,19 @@ export const viewOnly = <A extends { readonly device: ReturnType<typeof device> 
   device: { ...entry.device, mode: "view" },
 });
 
+/**
+ * The entry of a device that stopped reporting (#224): the api calls it silent, last in touch at
+ * `lastSeenAt`.
+ */
+export const silent = <A extends { readonly device: ReturnType<typeof device> }>(
+  entry: A,
+  lastSeenAt = "2025-11-22T09:00:00.000Z",
+): A & { readonly silent: true; readonly lastSeenAt: string } => ({
+  ...entry,
+  silent: true,
+  lastSeenAt,
+});
+
 export const deviceTabs = (
   id: string,
   tabs: ReadonlyArray<
