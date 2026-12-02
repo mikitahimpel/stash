@@ -8,7 +8,8 @@ The Cloudflare Worker that serves the remote MCP server, which users add to Clau
 connector. It implements OAuth 2.1 for connectors with `@cloudflare/workers-oauth-provider`
 (state in KV; the user signs in through the web app, with a passkey or Google, and the api decides
 whose token it mints), registers the tools from `packages/mcp/*`, and calls `apps/api` through a
-Service Binding. It owns no data.
+Service Binding. It owns no data. The OAuth code is `@stash/mcp-auth`; this Worker wires it to the
+api client and the MCP endpoint.
 
 ## May depend on
 
@@ -57,19 +58,17 @@ context, which the client's auth middleware reads.
 
 ## Testing
 
-Wiring tests with the api stubbed: the OAuth flow issues and validates tokens, unauthenticated
-requests are rejected, and tools are listed. Use `@stash/mcp-platform/testing` for the api. Tool
-behavior is tested in `packages/mcp/*`.
+One end-to-end check of the whole Worker (`test/worker.test.ts`): it fills the
+`cloudflare:workers` stub's `env`, imports `src/worker.ts` and sends it requests. It signs in with
+`@stash/mcp-auth/testing`, uses `@stash/mcp-platform/testing` for the api, and checks the entry's
+wiring: `/mcp` with every tool listed and called, a revoked api token answered 401, and 503 on the
+sign-in pages of another origin. No unit tests here: the OAuth flow is tested in
+`packages/mcp/auth`, tool behavior in `packages/mcp/tools-*`.
 
 ## File naming
 
-- `src/worker.ts` (entry: reads `env`, builds the live layers), `src/worker-env.ts` (bindings,
-  kept in sync with `alchemy.run.ts`)
-- `src/oauth-provider.ts` (`OAuthProvider` wiring), `src/oauth-handler.ts` (consent, the
-  web sign-in's return, minting the api token), `src/authorize-pages.ts` (the server-rendered HTML), `src/stash-mark.ts` (the logo inline for
-  those pages, a copy of the web kit's small mark),
-  `src/login-not-configured.ts` (503 on `/authorize*` on an origin that does not share the web
-  origin, where there is no sign-in)
+- `src/worker.ts` (entry: reads `env`, builds the live layers and the OAuth provider from
+  `@stash/mcp-auth`), `src/worker-env.ts` (bindings, kept in sync with `alchemy.run.ts`)
 - `src/mcp-server.ts` (Streamable HTTP transport from `effect/ai/McpServer`, tool registration)
-- `test/oauth-handler.test.ts`, `test/cloudflare-workers-stub.ts` (Node stand-in for
-  `cloudflare:workers`)
+- `test/worker.test.ts`, `test/cloudflare-workers-stub.ts` (Node stand-in for
+  `cloudflare:workers`, with an `env` the test fills)

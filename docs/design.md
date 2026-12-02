@@ -579,7 +579,8 @@ both themes.
   (full mark).
 - **Copies:** contexts share no code, so the extension keeps copies of both SVGs
   (`packages/extension/popup/src/`) and the MCP sign-in pages an inline copy of the small one
-  (`apps/mcp/src/stash-mark.ts`). After changing a mark, update the copies and run both scripts.
+  (`packages/mcp/auth/src/stash-mark.ts`). After changing a mark, update the copies and run both
+  scripts.
 
 ## Layout audit
 
