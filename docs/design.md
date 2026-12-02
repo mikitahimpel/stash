@@ -38,8 +38,8 @@ One control language for every interactive element, so a page can't read as two 
   scans every template and fails on heights, padding, margins, radii, borders, backgrounds,
   fonts or text sizes. What a page needs beyond that becomes a kit component.
 
-The extension's pages use the same values: `apps/extension/assets/tokens.css` is a hand-kept copy
-of the color and surface tokens (contexts share no code), with the dark theme under
+The extension's pages use the same values: `packages/extension/popup/src/tokens.css` is a hand-kept
+copy of the color and surface tokens (contexts share no code), with the dark theme under
 `prefers-color-scheme` instead of the `dark` class. Change a value here, change it there.
 
 ## Design spec: "Stash tactile" (shared by the UI polish issues)
@@ -578,7 +578,7 @@ both themes.
   `pnpm --filter @stash/extension icons` writes the extension's 16/32 (small mark) and 48/96/128
   (full mark).
 - **Copies:** contexts share no code, so the extension keeps copies of both SVGs
-  (`apps/extension/assets/`) and the MCP sign-in pages an inline copy of the small one
+  (`packages/extension/popup/src/`) and the MCP sign-in pages an inline copy of the small one
   (`apps/mcp/src/stash-mark.ts`). After changing a mark, update the copies and run both scripts.
 
 ## Layout audit

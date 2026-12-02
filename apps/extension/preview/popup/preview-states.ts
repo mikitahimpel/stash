@@ -1,7 +1,7 @@
 import * as Link from "@stash/contracts-domain/link";
 import type * as PopupLink from "@stash/ext-popup/popup-link";
 import type * as PopupView from "@stash/ext-popup/popup-view";
-import type * as PopupActions from "../../entrypoints/popup/popup-actions.ts";
+import type * as PopupActions from "@stash/ext-popup/popup-actions";
 
 // Made-up states of the popup for `scripts/popup-screenshots.ts`: no api, no browser. Every page,
 // link and device is invented, and the previews are small SVG pictures drawn here, so no real

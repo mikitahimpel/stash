@@ -59,7 +59,7 @@ packages/
   backend/            links/ enrichment/ search/ tabs/ auth/ digest/ platform/ testing/
   mcp/                tools-links/ tools-tabs/ tools-digest/ platform/
   web/                links/ search/ open-tabs/ settings/ auth/ ui/ api-client/ platform/
-  extension/          capture/ popup/ tab-sync/ device-commands/ platform/
+  extension/          capture/ popup/ options/ tab-sync/ device-commands/ platform/
   migrate/            zen/ craft/ importer/
   mac-agent/          cloud-tabs/ tab-sync/
   config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base)

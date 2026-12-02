@@ -1,9 +1,9 @@
 import type * as Link from "@stash/contracts-domain/link";
 import type * as Live from "@stash/ext-platform/live";
-import * as OpenStash from "@stash/ext-popup/open-stash";
-import type * as PopupLink from "@stash/ext-popup/popup-link";
-import * as PopupView from "@stash/ext-popup/popup-view";
-import * as SavePage from "@stash/ext-popup/save-page";
+import * as OpenStash from "./open-stash.ts";
+import type * as PopupLink from "./popup-link.ts";
+import * as PopupView from "./popup-view.ts";
+import * as SavePage from "./save-page.ts";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
 
 /** What the popup page can ask for. Each call runs a `@stash/ext-popup` effect. */

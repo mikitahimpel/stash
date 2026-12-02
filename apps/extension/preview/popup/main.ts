@@ -1,5 +1,5 @@
 import { createApp } from "vue";
-import PopupPage from "../../entrypoints/popup/popup-page.vue";
+import PopupPage from "@stash/ext-popup/popup-page";
 import * as PreviewStates from "./preview-states.ts";
 
 // `/#paired`, `/#saved` or `/#not-paired`: the real popup page over a made-up state.

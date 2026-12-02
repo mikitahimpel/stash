@@ -59,7 +59,7 @@ const device = Effect.fnUntraced(function* (deviceId: string) {
 
 /**
  * The state of the connection, checked with `GET /auth/me`. Never fails. `builtInOrigin` is the
- * Stash this build belongs to (`build-origin.ts`), `""` when it has none.
+ * Stash this build belongs to (`apps/extension/build-origin.ts`), `""` when it has none.
  */
 export const load = (
   builtInOrigin: string,

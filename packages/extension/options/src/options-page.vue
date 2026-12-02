@@ -2,14 +2,15 @@
 import type * as Device from "@stash/contracts-domain/device";
 import * as PopupLink from "@stash/ext-popup/popup-link";
 import { computed, nextTick, onMounted, ref } from "vue";
-import markUrl from "../../assets/stash-mark.svg";
+import markUrl from "@stash/ext-popup/stash-mark.svg";
 import type * as OptionsActions from "./options-actions.ts";
 import type * as OptionsView from "./options-view.ts";
 
 // The options page: one card that connects this browser to Stash and then shows the connection.
-// The normal path has nothing to type: the build knows its Stash (`build-origin.ts`), so there is
-// one button. Another address, and a device token entered by hand, sit behind "Use a different
-// Stash". The page only shows state and calls `actions`.
+// The normal path has nothing to type: the build knows its Stash
+// (`apps/extension/build-origin.ts`), so there is one button. Another address, and a device token
+// entered by hand, sit behind "Use a different Stash". The page only shows state and calls
+// `actions`.
 const props = defineProps<{ actions: OptionsActions.Actions }>();
 
 const view = ref<OptionsView.View | null>(null);
@@ -483,7 +484,7 @@ const onModeKey = async (event: KeyboardEvent, index: number) => {
 </template>
 
 <!-- The shared tokens and tactile classes, for the whole page. -->
-<style src="../../assets/tokens.css"></style>
+<style src="@stash/ext-popup/tokens.css"></style>
 
 <style scoped>
 .page {

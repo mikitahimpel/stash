@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import * as Link from "@stash/contracts-domain/link";
-import type * as PopupLink from "@stash/ext-popup/popup-link";
-import type * as PopupView from "@stash/ext-popup/popup-view";
+import type * as PopupLink from "../src/popup-link.ts";
+import type * as PopupView from "../src/popup-view.ts";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type * as PopupActions from "../entrypoints/popup/popup-actions.ts";
-import PopupPage from "../entrypoints/popup/popup-page.vue";
+import type * as PopupActions from "../src/popup-actions.ts";
+import PopupPage from "../src/popup-page.vue";
 
 // What only the page decides: where the focus goes, and that deleting a link takes a deliberate
 // click. Undo is a hard `DELETE /links/:id`, so Enter must never reach it by itself.

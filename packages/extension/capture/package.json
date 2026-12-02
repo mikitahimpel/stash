@@ -6,19 +6,22 @@
   "sideEffects": false,
   "exports": {
     "./save-all-and-close": "./src/save-all-and-close.ts",
+    "./save-all-and-close-actions": "./src/save-all-and-close-actions.ts",
+    "./save-all-and-close-page": "./src/save-all-and-close-page.vue",
     "./save-current-tab": "./src/save-current-tab.ts"
   },
   "scripts": {
     "lint": "oxlint .",
     "format:check": "oxfmt --check .",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
     "@stash/contracts-api": "workspace:*",
     "@stash/contracts-domain": "workspace:*",
     "@stash/ext-platform": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "vue": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
@@ -27,7 +30,8 @@
     "@types/firefox-webext-browser": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:vue",
+    "vitest": "catalog:",
+    "vue-tsc": "catalog:"
   }
 }
