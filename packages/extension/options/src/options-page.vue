@@ -8,7 +8,7 @@ import type * as OptionsView from "./options-view.ts";
 
 // The options page: one card that connects this browser to Stash and then shows the connection.
 // The normal path has nothing to type: the build knows its Stash
-// (`apps/extension/build-origin.ts`), so there is one button. Another address, and a device token
+// (`@stash/ext-build/build-origin`), so there is one button. Another address, and a device token
 // entered by hand, sit behind "Use a different Stash". The page only shows state and calls
 // `actions`.
 const props = defineProps<{ actions: OptionsActions.Actions }>();

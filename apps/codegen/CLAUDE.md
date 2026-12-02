@@ -34,5 +34,6 @@ it). Nothing it writes is committed.
 
 ## Testing
 
-One end-to-end run of the command into a temp folder (`test/codegen-command.test.ts`). Tests of
-the generator itself belong in `packages/contracts/swift-gen`.
+One end-to-end run ([docs/architecture.md](../../docs/architecture.md#tests-in-apps)): `e2e/generate.test.ts` runs `src/main.ts` in its own Node
+process into a temp folder. Tests of the generator itself belong in
+`packages/contracts/swift-gen`.

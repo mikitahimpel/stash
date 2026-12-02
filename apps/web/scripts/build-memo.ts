@@ -6,7 +6,7 @@
 // with `../` is globbed as written, and the glob follows symlinks. So `../extension/**` also walks
 // `node_modules` and, through pnpm's links, the packages behind it: about 200,000 files, which a
 // deploy never finished hashing (#145). Every `../` pattern here must therefore name real inputs
-// and stay out of `node_modules` and build output (`test/build-memo.test.ts` checks it).
+// and stay out of `node_modules` and build output (`smoke/build-memo.test.ts` checks it).
 
 /** The app itself (gitignored files stay excluded) and the web packages it bundles. */
 const app: ReadonlyArray<string> = ["**/*", "../../packages/web/*/src/**"];

@@ -1,9 +1,9 @@
 // Wiring tests for the composed API on Node: the layer builds, `/health` is public, every group is
 // routed behind `Authorization`, the auth group is wired (session cookies), links
 // search, tabs, devices and the digest are served, and CORS follows the web origin. D1 is the
-// in-memory platform layer with the schema the migrations create (`d1-schema.test.ts` checks that
+// in-memory platform layer with the schema the migrations create (`apps/api/smoke/d1-schema.test.ts` checks that
 // it is the same) and two users, and no sign-in provider is ever called.
-// The same checks run against the real Worker in workerd in `local-dev-smoke.test.ts`.
+// The same checks run against the real Worker in workerd in `apps/api/e2e/local-dev-smoke.test.ts`.
 import * as ApiTokenSecret from "@stash/backend-auth/api-token-secret";
 import * as SessionToken from "@stash/backend-auth/session-token";
 import * as D1Database from "@stash/backend-platform/d1-database";

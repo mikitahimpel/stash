@@ -8,7 +8,7 @@
   "scripts": {
     "lint": "oxlint .",
     "format:check": "oxfmt --check .",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p smoke/tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {

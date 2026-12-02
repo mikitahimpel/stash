@@ -8,7 +8,7 @@ to read another context's code or `CLAUDE.md`.
 ## Repo map
 
 ```
-apps/                 deployables: thin composition roots, no business logic
+apps/                 bin: entry points only (wiring, configs, manifests, migrations); tests only in smoke/ and e2e/
   api/                Cloudflare Worker: Effect HttpApi server, queue consumer, cron    → apps/api/CLAUDE.md
   mcp/                Cloudflare Worker: remote MCP server, calls api via Service Binding → apps/mcp/CLAUDE.md
   web/                Vue 3 SPA on Workers Static Assets                                → apps/web/CLAUDE.md
@@ -16,18 +16,26 @@ apps/                 deployables: thin composition roots, no business logic
   mac-agent/          Node process under launchd, reads Safari iCloud Tabs              → apps/mac-agent/CLAUDE.md
   migrate/            one-off import CLI (Zen sessions, Craft export)                   → apps/migrate/CLAUDE.md
   codegen/            writes the Swift API client into packages/ios/api (`pnpm codegen`) → apps/codegen/CLAUDE.md
-packages/
+packages/             lib: all the code, each package with its unit tests
   contracts/          the ONLY code shared across contexts (domain schemas, HttpApi, openapi.json, swift-gen) → packages/contracts/CLAUDE.md
-  backend/            api features: links, enrichment, search, tabs, auth, users, digest → packages/backend/CLAUDE.md
+  backend/            api features (links, enrichment, search, tabs, auth, users, digest), server → packages/backend/CLAUDE.md
   mcp/                MCP tools                                                         → packages/mcp/CLAUDE.md
   web/                web features and UI kit                                           → packages/web/CLAUDE.md
   extension/          extension features                                                → packages/extension/CLAUDE.md
   migrate/            import parsers (Zen, Craft) and the batch importer                → packages/migrate/CLAUDE.md
   mac-agent/          mac-agent features: cloud-tabs (Safari's database), tab-sync      → packages/mac-agent/CLAUDE.md
   ios/                Swift packages, outside pnpm: api/ (generated client, see its README) → packages/ios/api/README.md
-  config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base)
+  config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base), app-tests/ (the apps/ test rule)
 docs/                 architecture.md, contributing.md (how to add a package), deploy.md, native.md (plan)
 ```
+
+**Apps are bin, packages are lib.** An app holds what a runtime, a build tool or the deploy reads
+(the Worker or `main.ts`, Vite / WXT configs, manifests, icons, migrations, install scripts) and
+wires layers; all other code is in packages. If a file in an app needs a unit test, move it to a
+package with its test. An app keeps only smoke tests (`apps/<app>/smoke/`: the app in the test
+process, through an entry, or its own files) and end-to-end tests (`apps/<app>/e2e/`: the app as
+its own process); in `apps/ios`, only XCUITests in `e2e/`. `pnpm check:app-tests` enforces this
+before every `test` ([docs/architecture.md](docs/architecture.md#tests-in-apps)).
 
 Workspace globs are `apps/*` and `packages/*/*`. A package is `packages/<context>/<name>`, and
 packages are never nested inside another package.
@@ -43,6 +51,7 @@ pnpm format                                                             # oxfmt 
 pnpm dev:api                                                            # api Worker + D1 + Queue + web Static Assets locally via Alchemy (no credentials), see docs/alchemy.md
 pnpm dev:web                                                            # web SPA with hot reload (Vite on 0.0.0.0:5173)
 pnpm codegen                                                            # Swift client + fixtures into packages/ios/api (before any Swift build)
+pnpm check:app-tests                                                    # tests in apps/ are smoke or e2e only (turbo runs it before `test`)
 PROTON_PASS_AGENT_REASON="stash deploy" pp run --env-file .env -- pnpm exec alchemy deploy --stage prod --yes  # real deploy (prod: the custom domain), see docs/deploy.md
 ```
 
@@ -122,8 +131,8 @@ A Stash has an owner and invited members, and every row of user data belongs to 
   query, an R2 key listing or an event without it, and never pass a user id from a request body.
 - **Another user's thing does not exist.** The answer for it is the answer for a missing id (404),
   with nothing of theirs in it.
-- **A new endpoint gets a case** in `apps/api/test/user-isolation.test.ts`, which fails until it
-  has one.
+- **A new endpoint gets a case** in `packages/backend/server/test/user-isolation.test.ts`, which
+  fails until it has one.
 
 ## Platform rule
 

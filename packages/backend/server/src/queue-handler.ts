@@ -16,7 +16,7 @@ export class EnrichmentConsumer extends Context.Service<
   {
     readonly consume: (message: EnrichmentQueue.EnrichmentMessage) => Effect.Effect<void, unknown>;
   }
->()("@stash/api/EnrichmentConsumer") {}
+>()("@stash/backend-server/EnrichmentConsumer") {}
 
 const received = (message: EnrichmentQueue.EnrichmentMessage) =>
   Effect.log(

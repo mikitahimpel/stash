@@ -9,7 +9,7 @@
 // - `docs/screenshots/brand-icons.png`: every size side by side, and the 16 px favicon in a drawn
 //   browser tab on dark and light, to check by eye
 //
-// Run it after changing either SVG and commit what it writes. `test/brand-icons.test.ts` checks
+// Run it after changing either SVG and commit what it writes. `smoke/brand-icons.test.ts` checks
 // the sizes and that the home screen icons have no transparency.
 import * as Fs from "node:fs";
 import * as Path from "node:path";

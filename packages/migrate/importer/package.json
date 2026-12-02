@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./batch-importer": "./src/batch-importer.ts",
+    "./import-command": "./src/import-command.ts",
     "./stash-api-client": "./src/stash-api-client.ts"
   },
   "scripts": {
@@ -22,6 +23,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@stash/config-tsconfig": "workspace:*",
     "@stash/config-vitest": "workspace:*",

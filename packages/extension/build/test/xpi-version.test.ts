@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import * as XpiVersion from "../scripts/xpi-version.ts";
+import * as XpiVersion from "../src/xpi-version.ts";
 
 describe("package-xpi: signed version", () => {
   it("dates the version and never writes a leading zero", () => {

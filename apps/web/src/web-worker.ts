@@ -47,7 +47,7 @@ const apiPath = (pathname: string): string | undefined => {
 
 // The paths of the `Mcp` Worker: its endpoint, the sign-in pages, and the OAuth 2.1 endpoints and
 // metadata of `@cloudflare/workers-oauth-provider`. A copy of what `apps/mcp` serves (contexts
-// share no code). No route of the SPA may start with one of them (`test/web-worker.test.ts`).
+// share no code). No route of the SPA may start with one of them (`smoke/web-worker.test.ts`).
 const mcpPaths = ["/mcp", "/authorize", "/token", "/register"];
 const mcpMetadataPrefix = "/.well-known/oauth-";
 

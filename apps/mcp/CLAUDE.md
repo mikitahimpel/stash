@@ -58,11 +58,11 @@ context, which the client's auth middleware reads.
 
 ## Testing
 
-One end-to-end check of the whole Worker (`test/worker.test.ts`): it fills the
+One smoke check of the whole Worker (`smoke/worker.test.ts`): it fills the
 `cloudflare:workers` stub's `env`, imports `src/worker.ts` and sends it requests. It signs in with
 `@stash/mcp-auth/testing`, uses `@stash/mcp-platform/testing` for the api, and checks the entry's
 wiring: `/mcp` with every tool listed and called, a revoked api token answered 401, and 503 on the
-sign-in pages of another origin. No unit tests here: the OAuth flow is tested in
+sign-in pages of another origin. No unit tests here ([docs/architecture.md](../../docs/architecture.md#tests-in-apps)): the OAuth flow is tested in
 `packages/mcp/auth`, tool behavior in `packages/mcp/tools-*`.
 
 ## File naming
@@ -70,5 +70,5 @@ sign-in pages of another origin. No unit tests here: the OAuth flow is tested in
 - `src/worker.ts` (entry: reads `env`, builds the live layers and the OAuth provider from
   `@stash/mcp-auth`), `src/worker-env.ts` (bindings, kept in sync with `alchemy.run.ts`)
 - `src/mcp-server.ts` (Streamable HTTP transport from `effect/ai/McpServer`, tool registration)
-- `test/worker.test.ts`, `test/cloudflare-workers-stub.ts` (Node stand-in for
+- `smoke/worker.test.ts`, `smoke/cloudflare-workers-stub.ts` (Node stand-in for
   `cloudflare:workers`, with an `env` the test fills)

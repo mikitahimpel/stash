@@ -50,22 +50,50 @@ Claude ──OAuth──► apps/mcp (Worker) ─┘    └─ Queue ─► enri
 ## Repository layout
 
 ```
-apps/                 deployables / entrypoints — thin composition roots, no business logic
-  api/  mcp/  web/  extension/  mac-agent/  migrate/
-packages/
+apps/                 bin: entry points only (composition roots, build configs, manifests, migrations, install scripts)
+  api/  mcp/  web/  extension/  mac-agent/  migrate/  codegen/
+packages/             lib: all the code (features, platform services, UI kits), each with its unit tests
   contracts/          the ONLY code shared across contexts
     domain/           Effect Schema: link, tab, device, tag, errors (depends only on effect)
     api/              HttpApi definition (groups: links, search, tabs, devices)
-  backend/            links/ enrichment/ search/ tabs/ auth/ digest/ platform/ testing/
+  backend/            links/ enrichment/ search/ tabs/ auth/ digest/ users/ server/ platform/ testing/
   mcp/                auth/ tools-links/ tools-tabs/ tools-digest/ platform/
   web/                links/ search/ open-tabs/ settings/ connect/ auth/ shell/ ui/ api-client/ platform/ checks/
-  extension/          capture/ popup/ options/ tab-sync/ device-commands/ platform/
+  extension/          capture/ popup/ options/ tab-sync/ device-commands/ build/ platform/
   migrate/            zen/ craft/ importer/
   mac-agent/          cloud-tabs/ tab-sync/
-  config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base)
+  config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base) app-tests/ (the check below)
 ```
 
-Native apps (an iOS app in Swift), the Swift client generated from `openapi.json` and the rule that `apps/` holds entry points only are planned in [native.md](native.md).
+Native apps (an iOS app in Swift) are planned in [native.md](native.md).
+
+`apps` are bin and `packages` are lib. An app wires layers and holds what a runtime, a build tool
+or the deploy reads: the Worker or `main.ts`, the Vite or WXT config, manifests, icons, launchd
+plists, migrations and install scripts. Everything else is code and lives in a package. If a file
+in an app needs a unit test, it is library code: move it to a package, with its test.
+
+### Tests in apps
+
+An app keeps only checks of the whole app. `pnpm check:app-tests`
+(`packages/config/app-tests`) enforces the rule below, and turbo runs it before every package's
+`test`, so CI fails on a test that breaks it.
+
+- **Where.** A test lives in `apps/<app>/smoke/` or `apps/<app>/e2e/`, and the app's Vitest
+  config includes nothing else. A `*.test.*` or `*.spec.*` file anywhere else in `apps/` fails.
+- **Only entries.** From the app's own code, a file in those folders imports only the app's
+  entries: the files a runtime, a build tool or the deploy loads directly (`src/worker.ts`,
+  `src/main.ts`, `entrypoints/**` and `wxt.config.ts`, `vite.config.ts`, …). They are listed per
+  app in `packages/config/app-tests/src/app-entries.ts`. Type-only imports load nothing and are
+  allowed.
+- **`smoke/`: the app in the test process.** A smoke test imports an entry (the Worker's
+  `fetch`, the extension's background, the WXT config) or checks the app's own files by naming
+  them (the D1 migrations, the icons and `index.html`, `styles.css`).
+- **`e2e/`: the app as its own process.** An end-to-end test starts the app, or its installer,
+  outside the test process: `node:child_process` (`alchemy dev`, `node src/main.ts`,
+  `install.sh`) or Playwright.
+- **Swift (`apps/ios`).** The only tests are UI tests in `apps/ios/e2e/`: each test case launches
+  the built app with `XCUIApplication`, and none uses `@testable import`. Unit tests go in the
+  Swift package that holds the code, `packages/ios/<package>/Tests`, and run with `swift test`.
 
 Workspace globs are `apps/*` and `packages/*/*`. **Packages are never nested inside another package** (Turborepo rejects it, and it would break isolation).
 
@@ -222,7 +250,7 @@ A Stash has one **owner** and any number of **members** the owner invited (#177)
 - **Invites.** The owner creates a link in Settings → Members: single use, valid 7 days, revocable, only its hash stored. Opening it (`/invite/<token>`) is the login page; the first sign-in with it creates the member. Members cannot invite.
 - **Removing a member** (owner only, after a confirmation) deletes their sessions and tokens first, then their vectors, page texts in R2 and rows, closes their stream object and clears its storage. It can be repeated if it fails halfway.
 - **AI quota.** A member may have `daily_ai_quota` links enriched a UTC day (200 by default; the owner has no cap). Over the cap a link is still saved and stays pending; the hourly requeue sends it the next day, within that day's quota. Settings → Account says so in one quiet line.
-- **Test.** `apps/api/test/user-isolation.test.ts` reads the endpoints from `StashApi` and calls each one as one user against another's data; an endpoint without a case there fails the test.
+- **Test.** `packages/backend/server/test/user-isolation.test.ts` reads the endpoints from `StashApi` and calls each one as one user against another's data; an endpoint without a case there fails the test.
 
 ## Spaces
 

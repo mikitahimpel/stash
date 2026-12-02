@@ -52,12 +52,14 @@ PROTON_PASS_AGENT_REASON="stash import" pp run --env-file .env -- \
 
 ## Testing
 
-Vitest with `@effect/vitest`. The app keeps only end-to-end runs of the command
-(`test/import-command.test.ts`) against a stub API (`test/stash-api-stub.ts`), with the synthetic
-fixtures from `@stash/migrate-zen/testing` and `@stash/migrate-craft/testing`. Unit tests of the
-parsers and the importer belong in their packages.
+The app keeps only end-to-end runs of the CLI ([docs/architecture.md](../../docs/architecture.md#tests-in-apps)):
+`e2e/import-cli.test.ts` runs `src/main.ts` in its own Node process with `--dry-run` on the
+synthetic fixtures from `@stash/migrate-zen/testing` and `@stash/migrate-craft/testing`. The
+command itself, against a stub API, is tested in `@stash/migrate-importer`
+(`import-command.test.ts`), the parsers in their packages.
 
 ## File naming
 
-- `src/main.ts` (entry: live layers), `src/import-command.ts` (CLI flags and the run)
-- `test/import-command.test.ts`, `test/stash-api-stub.ts` (fake api for the command)
+- `src/main.ts` (entry: live layers over `@stash/migrate-importer/import-command`, the CLI flags
+  and the run)
+- `e2e/import-cli.test.ts`

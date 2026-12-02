@@ -46,8 +46,10 @@ There is no platform package. `src/main.ts` provides the `@effect/platform-node`
 
 ## Testing
 
-No unit tests here: code that needs one belongs in `packages/mac-agent/*`. The app keeps checks of
-its own files only (`test/launchd-plist.test.ts`: the plist template and `install.sh --print`).
+No unit tests here ([docs/architecture.md](../../docs/architecture.md#tests-in-apps)): code that needs one belongs in
+`packages/mac-agent/*`. The app keeps one end-to-end check of its installers
+(`e2e/launchd-plist.test.ts`: it runs `install.sh --print` and `install-standalone.sh` and checks
+the plists they write).
 
 ## File naming
 
@@ -55,4 +57,4 @@ its own files only (`test/launchd-plist.test.ts`: the plist template and `instal
 - `launchd/com.stash.mac-agent.plist` (template), `install.sh`, `uninstall.sh`, `README.md`
 - `install-standalone.sh` (no checkout, no `pp`: downloads the bundle and writes its own plist),
   `bundle.config.ts` (`pnpm bundle` → `dist/stash-mac-agent.mjs`)
-- `test/launchd-plist.test.ts`
+- `e2e/launchd-plist.test.ts`

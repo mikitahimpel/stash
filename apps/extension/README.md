@@ -27,7 +27,7 @@ pnpm --filter @stash/extension package:xpi -- <out.xpi>   # what the deploy runs
 ```
 
 The deploy sets `STASH_WEB_ORIGIN` to the web app's own origin for this build, and
-`wxt.config.ts` bakes it into the bundle (`build-origin.ts`). The `.xpi` a Stash serves therefore
+`wxt.config.ts` bakes it into the bundle (`@stash/ext-build/build-origin`). The `.xpi` a Stash serves therefore
 knows where it came from, and its options page connects with one button. No address is committed:
 a build without the variable (the two commands above, `dev`) has no built-in Stash and asks for
 the address. To try the one-button path locally, set it yourself:

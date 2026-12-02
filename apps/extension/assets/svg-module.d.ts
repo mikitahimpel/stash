@@ -5,7 +5,7 @@ declare module "*.svg" {
   export default url;
 }
 
-// What `wxt.config.ts` bakes into the bundle (`build-origin.ts`).
+// What `wxt.config.ts` bakes into the bundle (`@stash/ext-build/build-origin`).
 interface ImportMetaEnv {
   readonly STASH_WEB_ORIGIN?: string;
 }

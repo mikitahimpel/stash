@@ -12,7 +12,7 @@ import * as Schedule from "effect/Schedule";
 // makes a one-time code, opens the web app's `/connect/extension?code=…` in a tab, where the
 // signed-in owner approves this browser, and polls `pairings.claim` with the code until the api
 // hands over the device token. The api is same-origin under `/api` of the web app. The address is
-// the one built into the extension (`apps/extension/build-origin.ts`), unless the user gave
+// the one built into the extension (`@stash/ext-build/build-origin`), unless the user gave
 // another.
 
 /** How often the page asks whether the owner approved yet. */

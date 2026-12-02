@@ -8,7 +8,7 @@ export default mergeConfig(
     plugins: [vue()],
     test: {
       name: "web",
-      include: ["test/**/*.test.ts"],
+      include: ["smoke/**/*.test.ts"],
       environment: "happy-dom",
     },
   }),

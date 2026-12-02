@@ -6,7 +6,7 @@ export default mergeConfig(
   defineProject({
     test: {
       name: "extension",
-      include: ["test/**/*.test.ts"],
+      include: ["smoke/**/*.test.ts"],
     },
   }),
 );

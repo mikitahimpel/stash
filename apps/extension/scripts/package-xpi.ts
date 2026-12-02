@@ -15,8 +15,8 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as Fs from "node:fs";
 import * as Path from "node:path";
-import * as XpiInfo from "./xpi-info.ts";
-import * as XpiVersion from "./xpi-version.ts";
+import * as XpiInfo from "@stash/ext-build/xpi-info";
+import * as XpiVersion from "@stash/ext-build/xpi-version";
 
 const appDir = Path.resolve(import.meta.dirname, "..");
 const outputDir = Path.join(appDir, ".output");
@@ -56,7 +56,7 @@ const hashDir = (dir: string): string => {
   return hash.digest("hex").slice(0, 16);
 };
 
-/** Copies the `.xpi` to `target` and writes whether it is signed beside it (`xpi-info.ts`). */
+/** Copies the `.xpi` to `target` and writes whether it is signed beside it (`@stash/ext-build/xpi-info`). */
 const copyTo = (source: string, signed: boolean) => {
   Fs.mkdirSync(Path.dirname(target), { recursive: true });
   Fs.copyFileSync(source, target);

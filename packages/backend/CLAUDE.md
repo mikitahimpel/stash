@@ -17,6 +17,7 @@ packages implement it.
 | `auth/` | `@stash/backend-auth` | Sign-in (#178): passkeys (`passkeys/`: `@simplewebauthn/server`, challenges in D1, taken once with `DELETE … RETURNING`), Sign in with Google (`google/`: OIDC code flow with PKCE, ID token checked against the JWKS; the first sign-in with `OWNER_EMAIL` claims the owner while the owner has no way in), linking and unlinking (`methods/`), the `signIn` handlers with their rate limit (`sign-in/`); sessions (each with its `method`, `passkey` or `google`) with `me` and `logout`, API tokens (per device, or a user token such as the MCP connector's `Claude (MCP)`; only hashes stored), the internal mint endpoint, auth middleware, the 503 on the Google routes while Google is not configured (`login-not-configured`) |
 | `users/` | `@stash/backend-users` | The users of a Stash (#177): `UsersRepo` (owner, members, sign-in identities), invites (create, accept once, revoke; only hashes stored), the members and invites handlers (owner only: `require-owner`), removing a member with everything they stored (`remove-member`), the daily AI quota (`ai-quota`), and `for-each-user` for cron jobs |
 | `digest/` | `@stash/backend-digest` | Cron jobs: auto-done of old Zen tabs on devices in control mode that are not silent (marked done and closed), weekly digest |
+| `server/` | `@stash/backend-server` | What the `apps/api` Worker serves, without the Worker: the composed `StashApi` layer and the `InternalApi` one (`api-layer`), the WebSocket upgrade of `GET /events` (`events-upgrade`), the enrichment queue consumer (`queue-handler`) and the cron jobs (`scheduled-handler`) |
 | `platform/` | `@stash/backend-platform` | Cloudflare bindings as Effect services |
 | `testing/` | `@stash/backend-testing` | Synthetic data for the dev-only `/_smoke/*` routes of `apps/api` (`smoke-seed`: the web screenshots' devices, links and tabs) |
 
@@ -59,7 +60,8 @@ services and never on `env` or `fetch` directly. Outbound HTTP goes through the 
 - **AI work is counted.** Anything that spends AI on a user's link reserves it first
   (`AiQuota.reserve`), gives it back when the run fails, and leaves the link pending when the
   day's quota is used up (`Deferred`): the link is saved either way.
-- Each feature exposes Effect services and handler layers. `apps/api` composes them.
+- Each feature exposes Effect services and handler layers. `@stash/backend-server` composes them,
+  and `apps/api` provides the live platform layers.
 - External services (Google, Anthropic, Workers AI, YouTube) are always behind a service, and tests
   mock them. No test calls a real external API.
 - Retries and timeouts use Effect `Schedule`, not hand-written loops.
@@ -81,7 +83,7 @@ synthetic (`https://example.com/...`). Test handlers end to end against the cont
 where it adds value.
 
 The database of a test is `Testing.layerDatabase`: the whole schema (`./testing-schema`, a copy
-of what the migrations create, checked by `apps/api/test/d1-schema.test.ts`) with three users
+of what the migrations create, checked by `apps/api/smoke/d1-schema.test.ts`) with three users
 (`Testing.owner`, `Testing.member`, `Testing.otherMember`). Add `Testing.layerCurrentUser()` to
 run as the owner, and `Testing.as(Testing.member)` on an effect to run it as someone else. A
 feature that stores user data has a test with two users that shows one cannot see the other's
@@ -100,4 +102,26 @@ with a separate `test/tsconfig.json` that extends `@stash/config-tsconfig/node.j
   readers of the two sources), `enrichment/src/fetch-x-post.ts`; the test fixtures
   (`test/x-post-fixtures.ts`) have the real endpoints' shape and invented content
 - `platform/src/d1-database.ts`, `platform/src/testing.ts`
+- `server/src/handlers.ts`: one handler layer per `StashApi` group, each from its feature package
+  (listed in `dependencies`); `server/src/api-layer.ts` adds the middleware, CORS and the
+  platform's requirements.
+- `server/src/queue-handler.ts`: the enrichment consumer. A message names only a link; the
+  consumer finds the link's user and runs the pipeline as them.
+- `server/src/scheduled-handler.ts`: the cron expressions and the job each one runs, once per
+  user, as that user (`ForEachUser`). A user whose run fails does not stop the others. Keep them in
+  sync with `crons` on the `Api` Worker in the root `alchemy.run.ts`.
+- `server/src/events-upgrade.ts`: the WebSocket upgrade of `GET /events`. Effect's router cannot
+  return a Workers WebSocket response, so the Worker asks the router first without the upgrade
+  headers (the same `Authorization` middleware answers 401, or 426 when the caller may connect)
+  and then hands the request to the user's `LinkEvents` Durable Object (one per user: the Worker
+  asks the router for `/members/me` with the caller's credentials and names the object by that
+  id). A stream opened with the session cookie must name `WEB_ORIGIN` as its `Origin` (403
+  otherwise; a dev page on another host name then falls back to asking), and the object refuses
+  streams past `maxStreams`.
+- `server/test/api-layer.test.ts`: wiring of the composed layer (it builds, routes respond, auth
+  is required, the events upgrade reaches the caller's own object).
+- `server/test/user-isolation.test.ts`: every endpoint of `StashApi` (read from the definition),
+  called as one user against another's data on the composed layer: 404 (or 403 for owner-only
+  ones), nothing of the other user in the answer, nothing of theirs changed. **A new endpoint
+  needs a case in its `cases` table**, or the test fails.
 - `links/test/save-link.test.ts`

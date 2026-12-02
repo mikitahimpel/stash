@@ -1,7 +1,7 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, Layer } from "effect";
 import { Command } from "effect/cli";
-import * as ImportCommand from "./import-command.ts";
+import * as ImportCommand from "@stash/migrate-importer/import-command";
 import * as StashApiClient from "@stash/migrate-importer/stash-api-client";
 
 // Entry point: `pnpm --filter @stash/migrate import --zen <file> | --craft <dir> [--dry-run]`.

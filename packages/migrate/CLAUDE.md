@@ -11,10 +11,11 @@ Read existing links out of other tools and post them to the API in batches.
 |---|---|---|
 | `zen/` | `@stash/migrate-zen` | `mozlz4`: the Mozilla LZ4 container decoder; `zen-session-parser`: every window's tabs of a Zen session store (`recovery.jsonlz4`, `*.baklz4` or plain JSON) |
 | `craft/` | `@stash/migrate-craft` | `craft-export-parser`: the links of a Craft Markdown export folder, deduped by URL |
-| `importer/` | `@stash/migrate-importer` | `batch-importer`: dedupe, batching and `POST /links/batch` with retries; `stash-api-client`: the typed `HttpApiClient` for the API, configured from env |
+| `importer/` | `@stash/migrate-importer` | `batch-importer`: dedupe, batching and `POST /links/batch` with retries; `stash-api-client`: the typed `HttpApiClient` for the API, configured from env; `import-command`: the `import` CLI (flags, reading the source, the run), with the api client passed in as a layer and tested against a stub api (`test/stash-api-stub.ts`) |
 
-`zen` and `craft` export `./testing` for the end-to-end tests in `apps/migrate`: the
-synthetic fixtures' paths, and in `zen` an LZ4 encoder that builds `jsonlz4` files.
+`zen` and `craft` export `./testing` for `import-command.test.ts` and the end-to-end test in
+`apps/migrate`: the synthetic fixtures' paths, and in `zen` an LZ4 encoder that builds `jsonlz4`
+files.
 
 ## May depend on
 

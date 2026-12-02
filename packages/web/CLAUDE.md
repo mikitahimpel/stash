@@ -119,7 +119,7 @@ live layers.
   padding, margins (except `*-auto`), `rounded-*`, `border-*`, `bg-*`, `font-*`, `text-xs|sm|[..]`
   or `tactile-*`. Every control and row comes from `@stash/web-ui` at a kit size (`sm` 32, `md` 36,
   `lg` 44); row actions are `ghost` `sm`, lists are `MediaRow`, `CompactRow` or `ListRow` with their slots. Need a look the kit
-  lacks? Add it to the kit. `apps/web/test/feature-classes.test.ts` enforces this, and the layout
+  lacks? Add it to the kit. `apps/web/smoke/feature-classes.test.ts` enforces this, and the layout
   audit (`pnpm --filter @stash/web audit:layout`, see [docs/design.md](../../docs/design.md#layout-audit))
   checks the rendered pages.
 - Component files are kebab-case too: `link-card.vue`, used as `<LinkCard />`.

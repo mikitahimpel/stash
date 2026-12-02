@@ -45,7 +45,7 @@ export const requeuePendingCron = "0 * * * *";
 export class ScheduledJobs extends Context.Service<
   ScheduledJobs,
   { readonly run: (cron: string) => Effect.Effect<void, unknown> }
->()("@stash/api/ScheduledJobs") {}
+>()("@stash/backend-server/ScheduledJobs") {}
 
 /** Logs the trigger and does nothing else. */
 export const layerNoop: Layer.Layer<ScheduledJobs> = Layer.succeed(ScheduledJobs)({

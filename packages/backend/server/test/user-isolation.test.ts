@@ -389,7 +389,7 @@ const cases: Record<string, Case> = {
   },
 
   "connect.info": { kind: "own", status: [200] },
-  // A plain request is told to upgrade; `worker.test.ts` checks whose object an upgrade reaches.
+  // A plain request is told to upgrade; `api-layer.test.ts` checks whose object an upgrade reaches.
   "events.stream": { kind: "own", status: [426] },
 
   // members and invites: only the owner manages them.

@@ -171,7 +171,7 @@ the deploy's account. Nothing is set up by hand.
 **How MCP shares the host.** The `Web` Worker proxies the MCP paths to `stash-mcp` over a Service
 Binding, with the request URL unchanged. This was chosen over zone routes
 (`<domain>/mcp*` → `stash-mcp`): it needs no route per path and no extra token permission, it is
-plain code with tests (`apps/web/test/web-worker.test.ts`), and the mcp Worker sees the public
+plain code with tests (`apps/web/smoke/web-worker.test.ts`), and the mcp Worker sees the public
 URL, so the OAuth issuer, the endpoints in `/.well-known/oauth-authorization-server` and the
 resource in `/.well-known/oauth-protected-resource/mcp` all name `https://<domain>`. The SPA has
 no route under `/mcp`, `/authorize`, `/token`, `/register` or `/.well-known/` (the same test
