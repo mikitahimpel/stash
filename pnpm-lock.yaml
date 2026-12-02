@@ -502,12 +502,12 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.0.6(effect@4.0.6)(redis@6.3.0)
-      '@stash/contracts-api':
+      '@stash/mac-agent-cloud-tabs':
         specifier: workspace:*
-        version: link:../../packages/contracts/api
-      '@stash/contracts-domain':
+        version: link:../../packages/mac-agent/cloud-tabs
+      '@stash/mac-agent-tab-sync':
         specifier: workspace:*
-        version: link:../../packages/contracts/domain
+        version: link:../../packages/mac-agent/tab-sync
       effect:
         specifier: 'catalog:'
         version: 4.0.6
@@ -1446,6 +1446,83 @@ importers:
       '@types/firefox-webext-browser':
         specifier: 'catalog:'
         version: 143.0.1
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.74.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.89.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/mac-agent/cloud-tabs:
+    dependencies:
+      '@stash/contracts-domain':
+        specifier: workspace:*
+        version: link:../../contracts/domain
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.6
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.0.6(effect@4.0.6)(vitest@5.0.5(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)))
+      '@stash/config-tsconfig':
+        specifier: workspace:*
+        version: link:../../config/tsconfig
+      '@stash/config-vitest':
+        specifier: workspace:*
+        version: link:../../config/vitest
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.74.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.89.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/mac-agent/tab-sync:
+    dependencies:
+      '@stash/contracts-api':
+        specifier: workspace:*
+        version: link:../../contracts/api
+      '@stash/contracts-domain':
+        specifier: workspace:*
+        version: link:../../contracts/domain
+      '@stash/mac-agent-cloud-tabs':
+        specifier: workspace:*
+        version: link:../cloud-tabs
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.6
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.0.6(effect@4.0.6)(redis@6.3.0)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.0.6(effect@4.0.6)(vitest@5.0.5(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)))
+      '@stash/config-tsconfig':
+        specifier: workspace:*
+        version: link:../../config/tsconfig
+      '@stash/config-vitest':
+        specifier: workspace:*
+        version: link:../../config/vitest
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
       oxfmt:
         specifier: 'catalog:'
         version: 0.74.0

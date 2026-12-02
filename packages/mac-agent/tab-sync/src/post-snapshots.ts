@@ -17,7 +17,7 @@ import * as Tab from "@stash/contracts-domain/tab";
 import { Context, Effect, Layer, Option, Redacted, Ref } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
-import * as CloudTabsReader from "./cloud-tabs-reader.ts";
+import * as CloudTabsReader from "@stash/mac-agent-cloud-tabs/cloud-tabs-reader";
 import * as DeviceMap from "./device-map.ts";
 
 export interface ApiConfig {

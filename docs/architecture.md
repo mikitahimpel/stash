@@ -61,6 +61,7 @@ packages/
   web/                links/ search/ open-tabs/ settings/ auth/ ui/ api-client/ platform/
   extension/          capture/ popup/ tab-sync/ device-commands/ platform/
   migrate/            zen/ craft/ importer/
+  mac-agent/          cloud-tabs/ tab-sync/
   config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base)
 ```
 
@@ -80,6 +81,7 @@ Each context (backend, mcp, web, extension, mac-agent, migrate) is isolated, so 
 | `packages/web/*`, `apps/web` | `contracts/*`, `web/*` |
 | `packages/extension/*`, `apps/extension` | `contracts/*`, `extension/*` |
 | `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
+| `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
 | `packages/config/*` | — (consumed by all) |
 
 Enforced by:

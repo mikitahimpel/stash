@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Device from "@stash/contracts-domain/device";
 import * as Tab from "@stash/contracts-domain/tab";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
-import type * as CloudTabsReader from "../src/cloud-tabs-reader.ts";
+import type * as CloudTabsReader from "@stash/mac-agent-cloud-tabs/cloud-tabs-reader";
 import * as DeviceMap from "../src/device-map.ts";
 import * as PostSnapshots from "../src/post-snapshots.ts";
 import * as StubApi from "./fixtures/stub-api.ts";

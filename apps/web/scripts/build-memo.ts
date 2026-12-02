@@ -26,6 +26,7 @@ const downloads: ReadonlyArray<string> = [
   "../mac-agent/src/**",
   "../mac-agent/launchd/**",
   "../mac-agent/*.{ts,json,sh}",
+  "../../packages/mac-agent/*/src/**",
   "../../packages/contracts/*/src/**",
 ];
 

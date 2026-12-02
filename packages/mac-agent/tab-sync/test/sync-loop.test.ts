@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "@effect/vitest";
 import * as Tab from "@stash/contracts-domain/tab";
 import { Effect, Fiber, Layer, Queue, Redacted, Schema, Stream } from "effect";
 import { TestClock } from "effect/testing";
-import * as CloudTabsReader from "../src/cloud-tabs-reader.ts";
+import * as CloudTabsReader from "@stash/mac-agent-cloud-tabs/cloud-tabs-reader";
 import * as DeviceMap from "../src/device-map.ts";
-import * as Main from "../src/main.ts";
+import * as SyncLoop from "../src/sync-loop.ts";
 import * as PostSnapshots from "../src/post-snapshots.ts";
 import * as StubApi from "./fixtures/stub-api.ts";
 
@@ -55,7 +55,7 @@ describe("loop", () => {
     let tabs = snapshot.tabs;
     const read = Effect.sync(() => [{ name: "Test iPhone", snapshot: { ...snapshot, tabs } }]);
     return Effect.gen(function* () {
-      const fiber = yield* Effect.forkChild(Main.loop("5 minutes"));
+      const fiber = yield* Effect.forkChild(SyncLoop.loop("5 minutes"));
       yield* until(() => expect(puts(stub)).toBe(1));
 
       yield* TestClock.adjust("5 minutes");
@@ -80,7 +80,7 @@ describe("loop", () => {
         : Effect.succeed([{ name: "Test iPhone", snapshot }]),
     );
     return Effect.gen(function* () {
-      const fiber = yield* Effect.forkChild(Main.loop("1 minute"));
+      const fiber = yield* Effect.forkChild(SyncLoop.loop("1 minute"));
       yield* settle;
       expect(puts(stub)).toBe(0);
 
@@ -98,7 +98,7 @@ describe("loop", () => {
     return Effect.gen(function* () {
       const writes = yield* Queue.unbounded<void>();
       const fiber = yield* Effect.forkChild(
-        Main.loop("15 minutes", Stream.fromQueue(writes), "2 seconds"),
+        SyncLoop.loop("15 minutes", Stream.fromQueue(writes), "2 seconds"),
       );
       yield* until(() => expect(puts(stub)).toBe(1));
 
