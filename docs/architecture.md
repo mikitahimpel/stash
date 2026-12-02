@@ -82,6 +82,8 @@ Each context (backend, mcp, web, extension, mac-agent, migrate) is isolated, so 
 | `packages/extension/*`, `apps/extension` | `contracts/*`, `extension/*` |
 | `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
 | `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
+| `apps/codegen` | `contracts/*` |
+| `packages/ios/*` (Swift, outside pnpm) | each other (see [Swift client](#swift-client)) |
 | `packages/config/*` | — (consumed by all) |
 
 Enforced by:
@@ -114,6 +116,47 @@ format.
 - `LinkEvent` travels over the WebSocket of `GET /events`, which OpenAPI cannot describe. An
   `OpenApi.Transform` on `StashApi` (`api/src/link-event-component.ts`) adds it and its parts to
   `components.schemas`.
+
+### Swift client
+
+`openapi.json` is the header file of the API for Swift: the generator reads it, never the
+TypeScript schemas, so the Swift side depends on a text format and not on effect internals.
+
+```
+packages/contracts/api/openapi.json   committed; CI fails when it is stale
+        │  packages/contracts/swift-gen (run by apps/codegen: `pnpm codegen`)
+        ▼
+packages/ios/api                      Swift package; Package.swift and hand-written code committed,
+                                      Sources/StashAPI/Generated and Tests/…/Generated gitignored
+```
+
+- `pnpm codegen` writes the generated Swift and the conformance fixtures, and must run before
+  every Swift build and test (`swift test --package-path packages/ios/api`, see its README). Only
+  `openapi.json` is committed, so a review reads a contract change once, as its wire format.
+- The generator is tested in Vitest: the Swift text for a small fixture spec and for the real
+  `openapi.json` is snapshotted (`packages/contracts/swift-gen/test/snapshots/`). A schema it has
+  no mapping for fails the run (`UnsupportedSchema`) instead of producing Swift that drifts.
+- Conformance fixtures: `@stash/contracts-api/conformance-fixtures` holds synthetic wire values,
+  each decoded and encoded by its TypeScript schema. `pnpm codegen` writes them to
+  `Tests/StashAPITests/Generated/fixtures.json`, and the Swift tests decode each with its generated
+  type and encode it again, so a format drift fails on both sides.
+- The client: `StashClient(baseURL:token:)` (hand-written: URLSession, bearer token, JSON and
+  dates) with one generated group client per `HttpApi` group, `try await stash.links.get(id:)`.
+  `GET /events` (a WebSocket) is hand-written as `stash.events()`; the Google redirects are
+  browser-only and not generated.
+
+| Schema | Swift |
+|---|---|
+| `Struct` | `struct …: Codable, Sendable, Hashable` with a public memberwise `init` |
+| union of literals | `enum …: String, Codable, CaseIterable` (an inline one nested in its struct) |
+| union of structs | `enum` with associated values, decoded by the one-value enum on `type`, `kind`, `state` or `_tag` |
+| `Timestamp` | `Date` (ISO 8601 with milliseconds) |
+| `…Id` string component | `struct …ID: RawRepresentable, Codable, Hashable` |
+| other named strings and numbers (`Url`, `TagName`) | `typealias` |
+| object without properties (`PasskeyOptions`) | `JSONValue` |
+| `NullOr(x)`, optional key | `x?`; a required nullable key is encoded as `null` |
+| endpoint | `async throws(…Error)` method on a group client (`stash.links.list(…)`) |
+| endpoint errors | one `enum` per endpoint: a case per error schema, plus `unexpected(StashFailure)` |
 
 ## Package conventions
 

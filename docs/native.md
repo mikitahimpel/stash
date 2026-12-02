@@ -60,59 +60,11 @@ which change the same files.
 
 ## Contracts for clients that are not TypeScript
 
-Effect Schema in `packages/contracts` stays the only source of truth. A Swift client cannot import
-TypeScript, so the contracts also publish a language-neutral description of the API:
-
-```
-packages/contracts/domain + api     Effect Schema, HttpApi
-        │  OpenApi.fromApi(StashApi)
-        ▼
-packages/contracts/api/openapi.json  committed; CI fails when it is stale
-        │  packages/contracts/swift-gen (run by apps/codegen)
-        ▼
-packages/ios/api                     Swift package; its generated sources are not committed
-```
-
-Only `openapi.json` is committed. Its diff is short and reads as the change to the wire format, so
-a review sees what a contract change does to every client, including changes TypeScript does not
-notice (a lost `identifier`, a field that became required). The Swift sources are generated before
-every Swift build and test, and are gitignored: one committed artifact is enough. `packages/ios/api`
-commits only its `Package.swift` and hand-written code.
-
-`openapi.json` is the header file of the API. The Swift generator reads it, not the TypeScript
-AST, so the Swift side depends on a text format and not on `effect/unstable` internals.
-
-`openapi.json`, with a named component for every schema, `Timestamp` and `LinkEvent`, exists
-now ([architecture.md](architecture.md#openapi-spec) describes it). The generator relies on it:
-
-- An ID is a named string component whose name ends in `Id` (`LinkId`, `DeviceId`): brands are
-  lost on the wire.
-- `Timestamp` is a named string component, mapped to `Date`.
-- A union of structs is `anyOf`, where each member has a one-value enum on its tag field (`type`,
-  `kind`, `state` or `_tag`).
-- `LinkEvent` and its members are components, though no endpoint refers to them.
-- `includeAnnotationKey` passes custom `x-*` annotation keys through, if a mapping ever needs more
-  than a name (inside the `allOf` next to a check, not at the schema's top level).
-
-How the generator maps schemas to Swift:
-
-| Schema | Swift |
-|---|---|
-| `Struct` | `struct …: Codable, Sendable, Hashable` |
-| union of literals | `enum …: String, Codable` |
-| union of structs with a `type` literal | `enum` with associated values, decoded by `type` |
-| `Timestamp` | `Date` (ISO 8601) |
-| `…Id` string component | `struct …ID: RawRepresentable, Codable, Hashable` |
-| `NullOr(x)` | `x?` |
-| endpoint | `async throws(…Error)` method on a group client (`stash.links.list(…)`) |
-| endpoint errors | one `enum` per endpoint, from the error schemas and statuses |
-
+Done (#206, #214): `packages/contracts/api/openapi.json` is the language-neutral description of
+the API, and `packages/contracts/swift-gen` (run by `apps/codegen`) generates the Swift client in
+`packages/ios/api` from it. [architecture.md](architecture.md#swift-client) describes both.
 Apple's `swift-openapi-generator` was considered. Its call sites are verbose
 (`Operations.listLinks.Output.ok(.init(body: .json(…)))`) and it does not know the event stream.
-
-**Conformance fixtures.** `packages/contracts/api/test/round-trip.test.ts` already round-trips the
-schemas. The codegen run also writes synthetic fixtures (JSON files, gitignored like the Swift
-sources) that the Swift tests decode, so a format drift fails on both sides.
 
 ## The iOS app
 
@@ -135,8 +87,8 @@ packages/ios/             lib: Swift packages, one job each
 The rules are those of every context: `packages/ios/*` depend on `packages/ios/api` and on each
 other, features never know `apps/ios`, and only `platform` touches runtime services. pnpm and turbo
 skip these folders (no `package.json`). They are checked with `swift test` and `xcodebuild` on a
-Mac and in a macOS CI job. Both run `apps/codegen` first: a pre-build script in `project.yml` for
-Xcode, a step before `swift test` in CI. So a Swift build needs Node and `pnpm install`.
+Mac (no macOS CI job for now). Both run `pnpm codegen` first: a pre-build script in `project.yml`
+for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm install`.
 
 - **Sign-in.** Native passkeys (`ASAuthorization`) with the web app's RP id, which needs an
   `apple-app-site-association` file on the web origin. The Team ID in it comes from env (public
@@ -156,8 +108,8 @@ Xcode, a step before `swift test` in CI. So a Swift build needs Node and `pnpm i
 1. Done (#206): contracts publish `openapi.json` ([architecture.md](architecture.md#openapi-spec)).
 2. Move library code out of `apps/` (one PR per app; `apps/web` and `apps/mcp` after #200 and #199), then the
    "no unit tests in `apps/`" check.
-3. `packages/contracts/swift-gen`, `apps/codegen`, `packages/ios/api` (generated sources
-   gitignored) and the conformance fixtures.
+3. Done (#214): `packages/contracts/swift-gen`, `apps/codegen`, `packages/ios/api` (generated
+   sources gitignored) and the conformance fixtures.
 4. `apps/ios` skeleton: sign-in, device token, share extension, App Intent. Needs a Mac.
 5. Safari Web Extension build of `apps/extension` and iPhone tabs. Needs a Mac.
 6. Native Inbox, search and Open now. Needs a Mac.

@@ -20,7 +20,9 @@
     "./invites": "./src/invites-group.ts",
     "./sign-in": "./src/sign-in-group.ts",
     "./security": "./src/security.ts",
-    "./internal-api": "./src/internal-api.ts"
+    "./internal-api": "./src/internal-api.ts",
+    "./openapi.json": "./openapi.json",
+    "./conformance-fixtures": "./src/conformance-fixtures.ts"
   },
   "scripts": {
     "lint": "oxlint .",

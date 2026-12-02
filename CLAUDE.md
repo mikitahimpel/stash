@@ -15,14 +15,16 @@ apps/                 deployables: thin composition roots, no business logic
   extension/          WXT extension for Zen / Firefox                                   → apps/extension/CLAUDE.md
   mac-agent/          Node process under launchd, reads Safari iCloud Tabs              → apps/mac-agent/CLAUDE.md
   migrate/            one-off import CLI (Zen sessions, Craft export)                   → apps/migrate/CLAUDE.md
+  codegen/            writes the Swift API client into packages/ios/api (`pnpm codegen`) → apps/codegen/CLAUDE.md
 packages/
-  contracts/          the ONLY code shared across contexts (domain schemas, HttpApi)    → packages/contracts/CLAUDE.md
+  contracts/          the ONLY code shared across contexts (domain schemas, HttpApi, openapi.json, swift-gen) → packages/contracts/CLAUDE.md
   backend/            api features: links, enrichment, search, tabs, auth, users, digest → packages/backend/CLAUDE.md
   mcp/                MCP tools                                                         → packages/mcp/CLAUDE.md
   web/                web features and UI kit                                           → packages/web/CLAUDE.md
   extension/          extension features                                                → packages/extension/CLAUDE.md
   migrate/            import parsers (Zen, Craft) and the batch importer                → packages/migrate/CLAUDE.md
   mac-agent/          mac-agent features: cloud-tabs (Safari's database), tab-sync      → packages/mac-agent/CLAUDE.md
+  ios/                Swift packages, outside pnpm: api/ (generated client, see its README) → packages/ios/api/README.md
   config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base)
 docs/                 architecture.md, contributing.md (how to add a package), deploy.md, native.md (plan)
 ```
@@ -40,6 +42,7 @@ pnpm --filter @stash/<package> test                                     # one pa
 pnpm format                                                             # oxfmt --write the whole repo
 pnpm dev:api                                                            # api Worker + D1 + Queue + web Static Assets locally via Alchemy (no credentials), see docs/alchemy.md
 pnpm dev:web                                                            # web SPA with hot reload (Vite on 0.0.0.0:5173)
+pnpm codegen                                                            # Swift client + fixtures into packages/ios/api (before any Swift build)
 PROTON_PASS_AGENT_REASON="stash deploy" pp run --env-file .env -- pnpm exec alchemy deploy --stage prod --yes  # real deploy (prod: the custom domain), see docs/deploy.md
 ```
 
@@ -76,6 +79,8 @@ two `pnpm turbo run …` at once. Prefer `--filter=...[origin/main]` to a full r
 | `packages/extension/*`, `apps/extension` | `contracts/*`, `extension/*` |
 | `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
 | `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
+| `apps/codegen` | `contracts/*` |
+| `packages/ios/*` (Swift) | each other; no pnpm package, reads only the generated sources |
 | `packages/config/*` | — (consumed by all, as dev tooling) |
 
 - Package names carry the context prefix: `@stash/contracts-*`, `@stash/backend-*`, `@stash/mcp-*`,
