@@ -3,10 +3,10 @@ import * as LiveLinks from "@stash/web-api-client/live-links";
 import * as Auth from "@stash/web-auth/routes";
 import { createApp } from "vue";
 import { createWebHistory } from "vue-router";
-import AppLayout from "./app-layout.vue";
-import * as AppPrefetch from "./app-prefetch.ts";
-import * as AppRegistry from "./app-registry.ts";
-import * as AppRouter from "./app-router.ts";
+import AppLayout from "@stash/web-shell/app-layout";
+import * as AppPrefetch from "@stash/web-shell/app-prefetch";
+import * as AppRegistry from "@stash/web-shell/app-registry";
+import * as AppRouter from "@stash/web-shell/app-router";
 import * as ThemeAtoms from "@stash/web-settings/theme-atoms";
 import "./styles.css";
 

@@ -9,10 +9,13 @@ import { describe, expect, it } from "vitest";
 // and the kit's text roles and colors (`text-meta`, `text-muted-foreground`, …).
 
 const appDir = Path.resolve(import.meta.dirname, "..");
-const features = ["links", "search", "open-tabs", "settings", "auth", "connect"].map((name) =>
+const packages = ["links", "search", "open-tabs", "settings", "auth", "connect", "shell"];
+const features = packages.map((name) =>
   Path.join(appDir, "node_modules", `@stash/web-${name}`, "src"),
 );
-const roots = [...features, Path.join(appDir, "src")];
+// The kit styles its own primitives, but its gallery page is held to the rules of a page.
+const gallery = Path.join(appDir, "node_modules/@stash/web-ui/src/ui-gallery");
+const roots = [...features, gallery];
 
 const vueFiles = (dir: string): Array<string> =>
   Fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -73,6 +76,7 @@ describe("feature classes", () => {
   it("finds the feature templates", () => {
     expect(files.some((file) => file.endsWith("settings-layout.vue"))).toBe(true);
     expect(files.some((file) => file.endsWith("app-header.vue"))).toBe(true);
+    expect(files.some((file) => file.endsWith("ui-gallery-page.vue"))).toBe(true);
   });
 
   it("tells layout from styling", () => {

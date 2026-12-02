@@ -1,84 +1,89 @@
 <script setup lang="ts">
-import { useAtomSet, useAtomValue } from "@effect/atom-vue";
 import { Check, CloudOff, ExternalLink, MoreHorizontal, Plus } from "@lucide/vue";
-import type { ControlSize } from "@stash/web-ui/control-variants";
-import type * as Theme from "@stash/web-platform/theme";
-import AppFrame from "@stash/web-ui/app-frame";
-import AppMain from "@stash/web-ui/app-main";
-import AvatarButton from "@stash/web-ui/avatar-button";
-import Badge from "@stash/web-ui/badge";
-import Button from "@stash/web-ui/button";
-import Card from "@stash/web-ui/card";
-import CardHeader from "@stash/web-ui/card-header";
-import CardTitle from "@stash/web-ui/card-title";
-import ColorSwatch from "@stash/web-ui/color-swatch";
-import Dialog from "@stash/web-ui/dialog";
-import DialogClose from "@stash/web-ui/dialog-close";
-import DialogContent from "@stash/web-ui/dialog-content";
-import DialogDescription from "@stash/web-ui/dialog-description";
-import DialogFooter from "@stash/web-ui/dialog-footer";
-import DialogHeader from "@stash/web-ui/dialog-header";
-import DialogTitle from "@stash/web-ui/dialog-title";
-import DialogTrigger from "@stash/web-ui/dialog-trigger";
-import DropdownMenu from "@stash/web-ui/dropdown-menu";
-import DropdownMenuContent from "@stash/web-ui/dropdown-menu-content";
-import DropdownMenuItem from "@stash/web-ui/dropdown-menu-item";
-import DropdownMenuLabel from "@stash/web-ui/dropdown-menu-label";
-import DropdownMenuRadioGroup from "@stash/web-ui/dropdown-menu-radio-group";
-import DropdownMenuRadioItem from "@stash/web-ui/dropdown-menu-radio-item";
-import DropdownMenuSeparator from "@stash/web-ui/dropdown-menu-separator";
-import DropdownMenuTrigger from "@stash/web-ui/dropdown-menu-trigger";
-import EmptyState from "@stash/web-ui/empty-state";
-import Notice from "@stash/web-ui/notice";
-import ErrorState from "@stash/web-ui/error-state";
-import Input from "@stash/web-ui/input";
-import Kbd from "@stash/web-ui/kbd";
-import ListRow from "@stash/web-ui/list-row";
-import ListRowTitle from "@stash/web-ui/list-row-title";
-import SearchField from "@stash/web-ui/search-field";
-import PageHeader from "@stash/web-ui/page-header";
-import SectionHeader from "@stash/web-ui/section-header";
-import SectionNav from "@stash/web-ui/section-nav";
-import SectionNavItem from "@stash/web-ui/section-nav-item";
-import SegmentedControl from "@stash/web-ui/segmented-control";
-import type { SegmentedControlOption } from "@stash/web-ui/segmented-control-option";
-import FilterMenu from "@stash/web-ui/filter-menu";
-import GroupHeader from "@stash/web-ui/group-header";
-import MatchMark from "@stash/web-ui/match-mark";
-import MediaRow from "@stash/web-ui/media-row";
-import MediaRowTitle from "@stash/web-ui/media-row-title";
-import MediaHero from "@stash/web-ui/media-hero";
-import MediaThumb from "@stash/web-ui/media-thumb";
-import MetaLine from "@stash/web-ui/meta-line";
-import PostByline from "@stash/web-ui/post-byline";
-import PostCard from "@stash/web-ui/post-card";
-import PostMedia from "@stash/web-ui/post-media";
-import type * as PostMediaItems from "@stash/web-ui/post-media-items";
-import PostText from "@stash/web-ui/post-text";
-import TagChip from "@stash/web-ui/tag-chip";
-import TagLine from "@stash/web-ui/tag-line";
-import CheckToggle from "@stash/web-ui/check-toggle";
-import CompactRow from "@stash/web-ui/compact-row";
-import CompactRowSkeleton from "@stash/web-ui/compact-row-skeleton";
-import CompactRowThumb from "@stash/web-ui/compact-row-thumb";
-import CompactRowTitle from "@stash/web-ui/compact-row-title";
-import SiteIcon from "@stash/web-ui/site-icon";
-import ListRowSkeleton from "@stash/web-ui/list-row-skeleton";
-import MediaRowSkeleton from "@stash/web-ui/media-row-skeleton";
-import Skeleton from "@stash/web-ui/skeleton";
-import Tabs from "@stash/web-ui/tabs";
-import TabsList from "@stash/web-ui/tabs-list";
-import TabsTrigger from "@stash/web-ui/tabs-trigger";
-import TextLink from "@stash/web-ui/text-link";
-import type { ToastMessage } from "@stash/web-ui/toast-message";
-import Toaster from "@stash/web-ui/toaster";
-import ToggleChip from "@stash/web-ui/toggle-chip";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { computed, ref } from "vue";
-import * as ThemeAtoms from "@stash/web-settings/theme-atoms";
+import type { ControlSize } from "../control/control-variants.ts";
+import AppFrame from "../app-shell/app-frame.vue";
+import AppMain from "../app-shell/app-main.vue";
+import AvatarButton from "../avatar/avatar-button.vue";
+import Badge from "../badge/badge.vue";
+import Button from "../button/button.vue";
+import Card from "../card/card.vue";
+import CardHeader from "../card/card-header.vue";
+import CardTitle from "../card/card-title.vue";
+import ColorSwatch from "../color-swatch/color-swatch.vue";
+import Dialog from "../dialog/dialog.vue";
+import DialogClose from "../dialog/dialog-close.vue";
+import DialogContent from "../dialog/dialog-content.vue";
+import DialogDescription from "../dialog/dialog-description.vue";
+import DialogFooter from "../dialog/dialog-footer.vue";
+import DialogHeader from "../dialog/dialog-header.vue";
+import DialogTitle from "../dialog/dialog-title.vue";
+import DialogTrigger from "../dialog/dialog-trigger.vue";
+import DropdownMenu from "../dropdown-menu/dropdown-menu.vue";
+import DropdownMenuContent from "../dropdown-menu/dropdown-menu-content.vue";
+import DropdownMenuItem from "../dropdown-menu/dropdown-menu-item.vue";
+import DropdownMenuLabel from "../dropdown-menu/dropdown-menu-label.vue";
+import DropdownMenuRadioGroup from "../dropdown-menu/dropdown-menu-radio-group.vue";
+import DropdownMenuRadioItem from "../dropdown-menu/dropdown-menu-radio-item.vue";
+import DropdownMenuSeparator from "../dropdown-menu/dropdown-menu-separator.vue";
+import DropdownMenuTrigger from "../dropdown-menu/dropdown-menu-trigger.vue";
+import EmptyState from "../empty-state/empty-state.vue";
+import Notice from "../notice/notice.vue";
+import ErrorState from "../error-state/error-state.vue";
+import Input from "../input/input.vue";
+import Kbd from "../kbd/kbd.vue";
+import ListRow from "../list-row/list-row.vue";
+import ListRowTitle from "../list-row/list-row-title.vue";
+import SearchField from "../search-field/search-field.vue";
+import PageHeader from "../page-header/page-header.vue";
+import SectionHeader from "../section-header/section-header.vue";
+import SectionNav from "../section-nav/section-nav.vue";
+import SectionNavItem from "../section-nav/section-nav-item.vue";
+import SegmentedControl from "../segmented-control/segmented-control.vue";
+import type { SegmentedControlOption } from "../segmented-control/segmented-control-option.ts";
+import FilterMenu from "../filter-menu/filter-menu.vue";
+import GroupHeader from "../group-header/group-header.vue";
+import MatchMark from "../match-mark/match-mark.vue";
+import MediaRow from "../media-row/media-row.vue";
+import MediaRowTitle from "../media-row/media-row-title.vue";
+import MediaHero from "../media-hero/media-hero.vue";
+import MediaThumb from "../media-row/media-thumb.vue";
+import MetaLine from "../meta-line/meta-line.vue";
+import PostByline from "../post/post-byline.vue";
+import PostCard from "../post/post-card.vue";
+import PostMedia from "../post/post-media.vue";
+import type * as PostMediaItems from "../post/post-media.ts";
+import PostText from "../post/post-text.vue";
+import TagChip from "../tag-chip/tag-chip.vue";
+import TagLine from "../tag-chip/tag-line.vue";
+import CheckToggle from "../check-toggle/check-toggle.vue";
+import CompactRow from "../compact-row/compact-row.vue";
+import CompactRowSkeleton from "../compact-row/compact-row-skeleton.vue";
+import CompactRowThumb from "../compact-row/compact-row-thumb.vue";
+import CompactRowTitle from "../compact-row/compact-row-title.vue";
+import SiteIcon from "../site-icon/site-icon.vue";
+import ListRowSkeleton from "../list-row/list-row-skeleton.vue";
+import MediaRowSkeleton from "../media-row/media-row-skeleton.vue";
+import Skeleton from "../skeleton/skeleton.vue";
+import Tabs from "../tabs/tabs.vue";
+import TabsList from "../tabs/tabs-list.vue";
+import TabsTrigger from "../tabs/tabs-trigger.vue";
+import TextLink from "../text-link/text-link.vue";
+import type { ToastMessage } from "../toast/toast-message.ts";
+import Toaster from "../toast/toaster.vue";
+import ToggleChip from "../toggle-chip/toggle-chip.vue";
+import { ref } from "vue";
 
 // Dev-only: every primitive of @stash/web-ui in every size and state, with a theme switch. Mounted at /_ui
-// in dev only (see `devRoutes` in app-router.ts). All data here is made up.
+// in dev only (`devRoutes` in @stash/web-shell/app-router, which passes the theme in). All data
+// here is made up.
+
+/** The theme preference, as `@stash/web-platform/theme` names it. */
+type Preference = "system" | "light" | "dark";
+
+/** The color scheme in use, shown in the subtitle. */
+defineProps<{ readonly scheme: string }>();
+/** The theme the switch shows and sets. */
+const preference = defineModel<Preference>("preference", { required: true });
 
 const kinds = [
   { value: "article", label: "Article" },
@@ -86,17 +91,7 @@ const kinds = [
 ] as const;
 const kind = ref<(typeof kinds)[number]["value"] | "">("");
 
-const theme = useAtomValue(() => ThemeAtoms.state);
-const setPreference = useAtomSet(() => ThemeAtoms.setPreference);
-const preference = computed({
-  get: (): Theme.Preference =>
-    AsyncResult.isSuccess(theme.value) ? theme.value.value.preference : "system",
-  set: (value) => setPreference(value),
-});
-const scheme = computed(() =>
-  AsyncResult.isSuccess(theme.value) ? theme.value.value.scheme : "…",
-);
-const themes: ReadonlyArray<SegmentedControlOption<Theme.Preference>> = [
+const themes: ReadonlyArray<SegmentedControlOption<Preference>> = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },

@@ -278,7 +278,7 @@ curl -sf $O/api/health                                                          
 curl -s https://stash-mcp.<subdomain>.workers.dev/.well-known/oauth-authorization-server     # 200, issuer = the old mcp origin
 ```
 
-`pnpm --filter @stash/web check:live` (`apps/web/scripts/live-session-check.ts`) checks the web
+`pnpm --filter @stash/web check:live` (`packages/web/checks/src/live-session/live-session-check.ts`) checks the web
 origin end to end with scripted requests: `/api/auth/providers` answers, no bundled asset names a
 `stash-api.` origin, and the session cookie round-trips. A real session needs a person with a
 passkey or a Google account, so it seeds a synthetic one (only the hash of a random token) straight into

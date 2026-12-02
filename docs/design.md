@@ -594,8 +594,8 @@ while searching, the search field's recent searches, Settings with each guide op
 extension's approve page, `/save`, a link's page (a YouTube video, an article with an image, a
 link with none, a YouTube Short, an article with a portrait image), a post of each kind (among
 them a portrait video, a portrait photo, a square and a panorama), plus Login, in the light theme at 1440 and 390 wide. The api is answered in the browser from synthetic fixtures
-(`apps/web/scripts/layout-fixtures.ts`), and the fixtures' preview images are drawn in
-`scripts/preview-images.ts`, so nothing is fetched from the network. On each page it checks:
+(`packages/web/checks/src/fixtures/layout-fixtures.ts`), and the fixtures' preview images are
+drawn in `fixtures/preview-images.ts` beside it, so nothing is fetched from the network. On each page it checks:
 
 - every visible `button`, `input` (by its field box), `[role=tab]`, `[role=menuitem]`,
   `[role=radio]` and `a[data-row]` is 32, 36 or 44 tall, and on phones has a hit area of at least 44;
@@ -617,9 +617,9 @@ them a portrait video, a portrait photo, a square and a panorama), plus Login, i
 - every vertical gap between page-level blocks is on the spacing scale;
 - text renders in mono only inside keys and the device code.
 
-It prints a table of violations and exits 1 on any. The rules are plain functions
-(`scripts/layout-audit-rules.ts`, tested in `test/layout-audit-rules.test.ts`), measured by
-`scripts/layout-audit-probe.ts` in the page. Chromium needs its system libraries
+It prints a table of violations and exits 1 on any. The rules are plain functions in
+`@stash/web-checks` (`src/layout-audit/layout-audit-rules.ts`, tested in
+`test/layout-audit-rules.test.ts`), measured by `src/layout-audit/layout-audit-probe.ts` in the page. Chromium needs its system libraries
 (`pnpm --filter @stash/web exec playwright install --with-deps chromium`, or the libraries
 extracted locally and put on `LD_LIBRARY_PATH`).
 

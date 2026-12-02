@@ -193,7 +193,8 @@ const authors = ["Mara Lindqvist", "Jonas Reiter"] as const;
 
 // Videos have a thumbnail and a channel, two of three other links an og:image, and some an
 // author. The image URLs are made up: the screenshot script answers them in the browser
-// (`apps/web/scripts/preview-images.ts`), and nothing is ever fetched from example.com.
+// (`packages/web/checks/src/fixtures/preview-images.ts`), and nothing is ever fetched from
+// example.com.
 const previewOf = (type: string, path: string, index: number): string | null =>
   type === "video" || index % 3 !== 2 ? `https://example.com/previews/${path}.svg` : null;
 const authorOf = (type: string, index: number): string | null =>

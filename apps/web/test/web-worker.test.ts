@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
-import * as AppRouter from "../src/app-router.ts";
+import * as AppRouter from "@stash/web-shell/app-router";
 import WebWorker, { type Fetcher } from "../src/web-worker.ts";
 
 // Records what reaches each binding and answers with its name.
