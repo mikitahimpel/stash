@@ -1,9 +1,9 @@
 import StashUI
 import SwiftUI
 
-/// What a signed-in iPhone shows until the native Inbox exists: that sharing works, how to turn on
-/// the Safari extension that reports the phone's tabs, what still waits to upload, and the way to
-/// the web app and to sign out.
+/// The Account tab of a signed-in iPhone: that sharing works, how to turn on the Safari
+/// extension that reports the phone's tabs, what still waits to upload, and the way to the web
+/// app and to sign out.
 public struct AccountView: View {
     let account: AccountModel
     let waitingUploads: Int

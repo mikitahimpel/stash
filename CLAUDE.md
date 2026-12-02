@@ -25,7 +25,7 @@ packages/             lib: all the code, each package with its unit tests
   extension/          extension features                                                → packages/extension/CLAUDE.md
   migrate/            import parsers (Zen, Craft) and the batch importer                → packages/migrate/CLAUDE.md
   mac-agent/          mac-agent features: cloud-tabs (Safari's database), tab-sync      → packages/mac-agent/CLAUDE.md
-  ios/                Swift packages, outside pnpm: api/ (generated client), platform/, auth/, capture/, ui/ → packages/ios/CLAUDE.md
+  ios/                Swift packages, outside pnpm: api/ (generated client), platform/, auth/, capture/, links/, open-tabs/, ui/ → packages/ios/CLAUDE.md
   config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base), app-tests/ (the apps/ test rule)
 docs/                 architecture.md, contributing.md (how to add a package), deploy.md, native.md (plan)
 ```

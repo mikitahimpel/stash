@@ -100,6 +100,9 @@ for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm 
    phone's tabs as its `ios` device with the app's token, asked of the app over native messaging,
    so no api change. Next: a Mac builds it, and a device shows how often iOS runs it
    ([apps/ios/README.md](../apps/ios/README.md#on-a-device-how-often-ios-runs-the-extension)).
-6. Native Inbox, search and Open now. Needs a Mac.
+6. Written, not compiled yet (#217): `packages/ios/links` (Inbox with New and Done, search, the
+   live stream with the web's catch-up rule) and `packages/ios/open-tabs` (Open now with Done and
+   Save), tabs in the app, and a `-demo` launch on invented data whose UI tests keep light and
+   dark screenshots. Next: a Mac builds and tests it ([apps/ios/README.md](../apps/ios/README.md)).
 
 Steps 1–3 run on any machine. Steps 4–6 need Xcode, an Apple Developer account and TestFlight.
