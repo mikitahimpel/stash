@@ -228,8 +228,11 @@ Fix these first if the build fails, roughly in order of likelihood. The Safari e
 11. **The Safari extension's bundle layout**: `build-web-extension.sh` copies the WXT output to
     `$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH` (the `.appex` root on iOS). If Safari
     says the extension has no manifest, check that `manifest.json` sits there, and that the
-    script ran (it needs `ENABLE_USER_SCRIPT_SANDBOXING: NO`, set on the target). A stale file
-    from an older build stays in the bundle until `build/` is cleaned.
+    script ran (it needs `ENABLE_USER_SCRIPT_SANDBOXING: NO`, set on the target).
+    **Stale files:** the script copies with `cp -R` and no `--delete` (the bundle also holds the
+    binary and Info.plist), so in an incremental build a file the WXT build no longer writes (a
+    renamed `background.js` chunk, an old icon) stays in the `.appex`. After changing the extension's
+    files, clean first: `rm -rf apps/ios/build` or Product → Clean Build Folder.
 12. **`SafariWebExtensionHandler`**: `NSExtensionRequestHandling.beginRequest(with:)` under Swift 6
     (the class is not `@MainActor`), and `SFExtensionMessageKey` from SafariServices in
     `packages/ios/platform/Sources/StashPlatform/WebExtensionRequest.swift` (iOS only). The answer

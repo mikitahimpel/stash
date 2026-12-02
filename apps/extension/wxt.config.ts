@@ -11,8 +11,8 @@ const icons = {
   128: "icon/128.png",
 };
 
-// Firefox / Zen first. WXT builds Firefox as Manifest V2 by default. Keep the manifest free of
-// Chrome-only keys so the Safari Web Extension conversion stays possible.
+// Firefox / Zen first. WXT builds Firefox as Manifest V2 by default. Safari has its own manifest
+// below; keep this one free of Chrome-only keys.
 const firefoxManifest: UserManifest = {
   name: "Stash",
   description: "Save links and open tabs to Stash.",

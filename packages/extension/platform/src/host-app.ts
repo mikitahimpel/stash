@@ -6,7 +6,8 @@ import { tryCall, type BrowserError } from "./browser-error.ts";
 /**
  * Safari ignores the application id of `runtime.sendNativeMessage`: a Safari Web Extension only
  * ever talks to the app that contains it (on iPhone, Stash's `SafariWebExtensionHandler`). The
- * argument is still required, so it names that app.
+ * argument is still required, so it names that app. It is fixed on purpose and doesn't follow
+ * `STASH_BUNDLE_ID` in `apps/ios/project.yml`: a build with another bundle id works unchanged.
  */
 export const applicationId = "app.stash.ios";
 

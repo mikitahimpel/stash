@@ -19,8 +19,9 @@ export const silentAfter = Duration.times(extensionHeartbeat, 3);
 /**
  * Whether the device stopped reporting: it is a browser with the extension (`zen`, the only kind
  * with a heartbeat), it reported tabs once, and it was last in touch longer than `silentAfter`
- * ago. An iPhone reports nothing itself, and the Mac agent posts an iCloud device's tabs only when
- * they change, so neither can be told from a device that is just quiet.
+ * ago. An iPhone's Safari extension runs only while iOS lets Safari run, and the Mac agent posts an
+ * iCloud device's tabs only when they change, so neither can be told from a device that is just
+ * quiet.
  */
 export const isSilent = (input: {
   readonly kind: Device.DeviceKind;
