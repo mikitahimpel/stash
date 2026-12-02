@@ -13,6 +13,7 @@ server. The MCP server owns no data. It is just another client of `apps/api`.
 | `tools-links/` | `@stash/mcp-tools-links` | Save, search, list (both filter by space), get (never marks a link seen; shows the space), list spaces with counts, update link status (`new`, `seen`, `done`) |
 | `tools-tabs/` | `@stash/mcp-tools-tabs` | List open tabs across devices (with each device's mode), mark a tab done (save and close; only save on a view-only device), close a tab on a device (Conflict on a view-only one) |
 | `tools-digest/` | `@stash/mcp-tools-digest` | Latest digest |
+| `auth/` | `@stash/mcp-auth` | OAuth 2.1 for connectors (`@cloudflare/workers-oauth-provider`): the provider of each origin and the bearer check on `/mcp` (`oauth-provider`), consent and the web sign-in's return (`oauth-handler`), the server-rendered pages (`authorize-pages`, with the inline `stash-mark`), the 503 on `/authorize*` where there is no sign-in (`login-not-configured`) |
 | `platform/` | `@stash/mcp-platform` | Typed api client over the Service Binding |
 
 ## May depend on
@@ -34,7 +35,9 @@ backend to read data directly. oxlint enforces this.
 
 `@stash/mcp-platform` is the only package that touches the Worker `env`. It turns the `API`
 Service Binding into a typed `HttpApiClient` service and exports a `./testing` layer backed by an
-in-memory handler. Tool packages depend on that client service only.
+in-memory handler. Tool packages depend on that client service only. `@stash/mcp-auth` never
+imports `cloudflare:workers`: the entry passes it the bindings it reads (`OAuthProvider.Bindings`),
+and the provider hands them to its handlers.
 
 ## Rules
 
@@ -54,4 +57,7 @@ with synthetic data) and assert on tool results and errors. Never call a real AP
 - `tools-links/src/save-link-tool.ts`, `tools-links/src/search-links-tool.ts`
 - `tools-tabs/src/close-tab-tool.ts`
 - `platform/src/api-client.ts`, `platform/src/testing.ts`
+- `auth/src/oauth-provider.ts`, `auth/src/oauth-handler.ts`, `auth/src/authorize-pages.ts`,
+  `auth/test/cloudflare-workers-stub.ts` (Node stand-in for `cloudflare:workers`, which the
+  provider library imports)
 - `tools-links/test/search-links-tool.test.ts`

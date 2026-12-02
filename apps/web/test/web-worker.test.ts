@@ -24,7 +24,7 @@ const moved = () => {
   return { env: { ...env, MCP: fetcher("mcp"), STASH_WEB_ORIGIN: site }, seen };
 };
 
-// Every path the `Mcp` Worker serves (see apps/mcp/src/oauth-provider.ts).
+// Every path the `Mcp` Worker serves (see packages/mcp/auth/src/oauth-provider.ts).
 const mcpPaths = [
   "/mcp",
   "/authorize",

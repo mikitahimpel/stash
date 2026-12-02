@@ -117,7 +117,7 @@ answers 503. Test the sign-in on a deployed stage with a domain.
 ## Tools
 
 These are the tools `apps/mcp/src/mcp-server.ts` registers, from `packages/mcp/tools-*`.
-`apps/mcp/test/oauth-handler.test.ts` checks the same list in `tools/list`.
+`apps/mcp/test/mcp-worker.test.ts` checks the same list in `tools/list`.
 
 | Tool | Package | What it does | Annotations |
 |---|---|---|---|

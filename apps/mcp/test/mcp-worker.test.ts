@@ -2,6 +2,8 @@
 // sign-in through the web app's session cookie on the site's own host, and MCP `initialize` +
 // `tools/list` with the token it issued. KV is in memory and the api is
 // `@stash/mcp-platform/testing`. All values are synthetic.
+import * as OAuthHandler from "@stash/mcp-auth/oauth-handler";
+import * as OAuthProvider from "@stash/mcp-auth/oauth-provider";
 import * as ApiClient from "@stash/mcp-platform/api-client";
 import * as Testing from "@stash/mcp-platform/testing";
 import { Context, Effect, Exit, Layer, Redacted, Scope } from "effect";
@@ -9,9 +11,6 @@ import { HttpRouter } from "effect/http";
 import { createHash } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as McpServer from "../src/mcp-server.ts";
-import * as OAuthHandler from "../src/oauth-handler.ts";
-import * as OAuthProvider from "../src/oauth-provider.ts";
-import type { WorkerEnv } from "../src/worker-env.ts";
 
 const origin = "https://mcp.example.com";
 const resource = `${origin}/mcp`;
@@ -89,6 +88,7 @@ const mintFromFakeApi: OAuthProvider.Options["mintForSession"] = (session) =>
 // On a custom domain the MCP server shares the web app's host, so it sees the session cookie.
 const makeProvider = (mintForSession: OAuthProvider.Options["mintForSession"] = mintFromFakeApi) =>
   OAuthProvider.make({
+    mcpPath: McpServer.path,
     env: { MCP_ORIGIN: origin, WEB_ORIGIN: origin },
     mcp: (request, apiToken) =>
       mcp.handler(request, Context.make(ApiClient.GrantApiToken, Redacted.make(apiToken))),
@@ -100,11 +100,11 @@ const makeProvider = (mintForSession: OAuthProvider.Options["mintForSession"] = 
 let provider = makeProvider();
 
 let kvStore: Map<string, string>;
-let env: WorkerEnv;
+let env: OAuthProvider.Bindings;
 beforeEach(() => {
   provider = makeProvider();
   kvStore = new Map();
-  env = { OAUTH_KV: makeKv(kvStore) } as WorkerEnv;
+  env = { OAUTH_KV: makeKv(kvStore) } as OAuthProvider.Bindings;
 });
 
 const ctx = (): ExecutionContext =>
@@ -456,6 +456,7 @@ describe("a server that moved to another host", () => {
   const legacyOrigin = "https://stash-mcp.example-account.workers.dev";
   const movedProvider = () =>
     OAuthProvider.make({
+      mcpPath: McpServer.path,
       env: {
         MCP_ORIGIN: origin,
         MCP_LEGACY_ORIGIN: legacyOrigin,

@@ -1,10 +1,10 @@
+import { handleLoginNotConfigured } from "@stash/mcp-auth/login-not-configured";
+import * as OAuthProvider from "@stash/mcp-auth/oauth-provider";
 import * as ApiClient from "@stash/mcp-platform/api-client";
 import { env } from "cloudflare:workers";
 import { Context, Effect, Layer, Redacted, Scheduler } from "effect";
 import { HttpRouter } from "effect/http";
-import { handleLoginNotConfigured } from "./login-not-configured.ts";
 import * as McpServer from "./mcp-server.ts";
-import * as OAuthProvider from "./oauth-provider.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 
 const workerEnv = env as unknown as WorkerEnv;
@@ -19,6 +19,7 @@ const mcp = HttpRouter.toWebHandler(
 
 const provider = OAuthProvider.make({
   env: workerEnv,
+  mcpPath: McpServer.path,
   mcp: (request, apiToken) =>
     mcp.handler(request, Context.make(ApiClient.GrantApiToken, Redacted.make(apiToken))),
   mintForSession: (session) =>
