@@ -8,9 +8,19 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import * as Background from "../entrypoints/background.ts";
+import type { UserManifest } from "wxt";
 import config from "../wxt.config.ts";
+
+/** The manifest `wxt.config.ts` gives a production build for `browser`. */
+const manifestFor = (browser: "firefox" | "safari"): UserManifest => {
+  const manifest = config.manifest;
+  if (typeof manifest !== "function") throw new Error("Expected a manifest per browser");
+  const result = manifest({ browser, manifestVersion: 2, mode: "production", command: "build" });
+  if (result instanceof Promise) throw new Error("Expected a synchronous manifest");
+  return result;
+};
 
 describe("background", () => {
   it.effect("builds its layer on the platform services", () =>
@@ -88,9 +98,7 @@ describe("background", () => {
   );
 
   it("declares the capture commands, the popup hotkey and a toolbar button", () => {
-    const manifest = config.manifest;
-    if (typeof manifest !== "object" || manifest instanceof Promise)
-      throw new Error("Expected a static manifest");
+    const manifest = manifestFor("firefox");
     expect(Object.keys(manifest.commands ?? {})).toContain(SaveCurrentTab.commandName);
     expect(Object.keys(manifest.commands ?? {})).toContain(SaveAllAndClose.commandName);
     // The browser's own command opens the toolbar popup, which WXT builds from this entrypoint.
@@ -157,5 +165,41 @@ describe("background", () => {
         expect(yield* testTabs.all).toEqual(tabs);
       }),
     ).pipe(Effect.provide(Testing.make({ tabs })));
+  });
+
+  it.effect("in Safari, reports the open tabs and does nothing else", () =>
+    Effect.gen(function* () {
+      const requests: Array<string> = [];
+      // Synthetic config, tabs and API.
+      const platform = Testing.make({
+        tabs: [Testing.tab({ id: 1, url: "https://example.com/a" })],
+        config: { apiBaseUrl: "https://api.example.com", deviceToken: "synthetic-token" },
+        handler: (request) =>
+          Effect.sync(() => {
+            const path = new URL(request.url).pathname;
+            requests.push(`${request.method} ${path}`);
+            if (path === "/auth/me") return Response.json({ kind: "device", deviceId: "device-1" });
+            return new Response(null, { status: 204 });
+          }),
+      });
+      yield* Layer.build(Background.safariLayer).pipe(Effect.provide(platform));
+      yield* Effect.repeat(Effect.yieldNow, { times: 50 });
+      expect(requests).toEqual(["GET /auth/me", "PUT /devices/device-1/tabs"]);
+    }).pipe(Effect.scoped),
+  );
+
+  it("the Safari manifest asks the iPhone app for its token and has no pages or hotkeys", () => {
+    const manifest = manifestFor("safari");
+    expect(manifest.permissions).toContain("nativeMessaging");
+    expect(manifest.permissions).toContain("tabs");
+    expect(manifest.permissions).not.toContain("contextualIdentities");
+    expect(manifest.commands).toBeUndefined();
+    expect(manifest.browser_action).toBeUndefined();
+    expect(manifest.browser_specific_settings).toBeUndefined();
+    for (const page of ["popup", "options", "save-all-and-close"]) {
+      const html = readFileSync(new URL(`../entrypoints/${page}/index.html`, import.meta.url));
+      expect(String(html), page).toContain(`<meta name="manifest.exclude" content="['safari']" />`);
+    }
+    expect(manifestFor("firefox").permissions).not.toContain("nativeMessaging");
   });
 });

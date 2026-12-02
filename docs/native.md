@@ -95,7 +95,11 @@ for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm 
    under the passkey's session, no api change), the share extension and the App Intent; the web
    Worker serves apple-app-site-association from `APPLE_TEAM_ID`. Next: a Mac builds, tests, signs
    and uploads it to TestFlight ([apps/ios/README.md](../apps/ios/README.md)).
-5. Safari Web Extension build of `apps/extension` and iPhone tabs. Needs a Mac.
+5. Written, not compiled yet (#216): the Safari build of `apps/extension` (`build:safari`, tab
+   sync only) embedded in `apps/ios` as the `StashSafari` Safari Web Extension. It reports the
+   phone's tabs as its `ios` device with the app's token, asked of the app over native messaging,
+   so no api change. Next: a Mac builds it, and a device shows how often iOS runs it
+   ([apps/ios/README.md](../apps/ios/README.md#on-a-device-how-often-ios-runs-the-extension)).
 6. Native Inbox, search and Open now. Needs a Mac.
 
 Steps 1–3 run on any machine. Steps 4–6 need Xcode, an Apple Developer account and TestFlight.

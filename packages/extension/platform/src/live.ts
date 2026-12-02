@@ -3,6 +3,7 @@ import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as ExtensionConfig from "./extension-config.ts";
 import * as ExtensionPages from "./extension-pages.ts";
+import * as HostApp from "./host-app.ts";
 import * as StashApiClient from "./stash-api-client.ts";
 import * as ToolbarAction from "./browser-action.ts";
 import * as Alarms from "./browser-alarms.ts";
@@ -60,6 +61,18 @@ const browserLayer = Layer.mergeAll(
 
 export const layer: Layer.Layer<Services> = StashApiClient.layer.pipe(
   Layer.provideMerge(ExtensionConfig.layer),
+  Layer.provideMerge(Layer.mergeAll(Spaces.layer, Spaces.layerOpenInSpace)),
+  Layer.provideMerge(browserLayer),
+);
+
+/**
+ * Every service of `layer`, for the Safari Web Extension inside the iPhone app. The config comes
+ * from that app (`ExtensionConfig.layerHostApp`, over `HostApp`), not from extension storage; the
+ * rest is the same `browser.*` code, with the APIs Safari lacks (tab groups, containers) feature
+ * detected as in any browser without them. Needs the `nativeMessaging` permission.
+ */
+export const layerSafari: Layer.Layer<Services> = StashApiClient.layer.pipe(
+  Layer.provideMerge(ExtensionConfig.layerHostApp.pipe(Layer.provide(HostApp.layer))),
   Layer.provideMerge(Layer.mergeAll(Spaces.layer, Spaces.layerOpenInSpace)),
   Layer.provideMerge(browserLayer),
 );

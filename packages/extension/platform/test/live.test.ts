@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as ToolbarAction from "../src/browser-action.ts";
@@ -13,6 +14,7 @@ import * as Workspaces from "../src/browser-workspaces.ts";
 import * as Spaces from "../src/browser-spaces.ts";
 import * as ExtensionConfig from "../src/extension-config.ts";
 import * as ExtensionPages from "../src/extension-pages.ts";
+import * as HostApp from "../src/host-app.ts";
 import * as Live from "../src/live.ts";
 import * as StashApiClient from "../src/stash-api-client.ts";
 
@@ -453,5 +455,73 @@ describe("live layer", () => {
         { url: "https://api.example.com/auth/me", authorization: "Bearer synthetic-token" },
       ]);
     }).pipe(Effect.provide(Live.layer));
+  });
+
+  it.effect("calls the API with the config the host app answers in Safari", () => {
+    const fake = fakeBrowser();
+    const messages: Array<{ application: string; message: unknown }> = [];
+    vi.stubGlobal("browser", {
+      ...fake.api,
+      runtime: {
+        ...fake.api.runtime,
+        sendNativeMessage: async (application: string, message: unknown) => {
+          messages.push({ application, message });
+          // Synthetic placeholder, not a real token.
+          return {
+            state: "signed-in",
+            apiBaseUrl: "https://stash.example.com/api",
+            deviceToken: "synthetic-ios-token",
+          };
+        },
+      },
+    });
+    const seen: Array<{ url: string; authorization: string | null }> = [];
+    // Through the `Fetch` reference: its default reads `globalThis.fetch` once per process.
+    const fetch = async (input: Request | URL | string, init?: RequestInit) => {
+      const request = new Request(input, init);
+      seen.push({ url: request.url, authorization: request.headers.get("authorization") });
+      return Response.json({ kind: "device", deviceId: "device-ios" });
+    };
+    return Effect.gen(function* () {
+      const client = yield* StashApiClient.StashApiClient;
+      expect(yield* client.auth.me()).toEqual({ kind: "device", deviceId: "device-ios" });
+      expect(seen).toEqual([
+        {
+          url: "https://stash.example.com/api/auth/me",
+          authorization: "Bearer synthetic-ios-token",
+        },
+      ]);
+      expect(messages).toEqual([
+        { application: HostApp.applicationId, message: ExtensionConfig.hostAppRequest },
+      ]);
+      expect(fake.local.size).toBe(0);
+    }).pipe(
+      Effect.provide(Live.layerSafari),
+      Effect.provideService(FetchHttpClient.Fetch, fetch as typeof globalThis.fetch),
+    );
+  });
+
+  it.effect("emits Tabs.changed in a browser without some tab and window events", () => {
+    const fake = fakeBrowser();
+    // Like Safari on iPhone: no window events, no tab groups or containers, fewer tab events.
+    const { onAttached: _attached, onReplaced: _replaced, ...safariTabs } = fake.api.tabs;
+    const { windows: _windows, tabGroups: _groups, contextualIdentities: _ids, ...rest } = fake.api;
+    vi.stubGlobal("browser", { ...rest, tabs: safariTabs });
+    return Effect.gen(function* () {
+      const tabs = yield* Tabs.Tabs;
+      const fiber = yield* tabs.changed.pipe(Stream.take(2), Stream.runCollect, Effect.forkChild);
+      yield* settle;
+      safariTabs.onCreated.emit({});
+      safariTabs.onUpdated.emit(1, { url: "https://example.com/b" }, {});
+      expect(yield* Fiber.join(fiber)).toHaveLength(2);
+    }).pipe(Effect.provide(Live.layerSafari));
+  });
+
+  it("wakeOnTabChanges listens to every tab event at once", () => {
+    const fake = fakeBrowser();
+    vi.stubGlobal("browser", fake.api);
+    Tabs.wakeOnTabChanges();
+    for (const event of Object.values(fake.tabEvents)) expect(event.size).toBe(1);
+    expect(fake.windowEvents.onRemoved.size).toBe(1);
   });
 });

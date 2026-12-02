@@ -11,8 +11,8 @@ tested on a Mac with `swift test` and `xcodebuild` (no macOS CI job for now).
 | Package | Module | Contents |
 |---|---|---|
 | `api/` | `StashAPI` | the API client, generated from `openapi.json` by `pnpm codegen` (see its README) |
-| `platform/` | `StashPlatform` | `AppConfiguration` (from the Info.plist), `KeychainStore` / `SecretStore`, `SharedContainer` (App Group folders), `BackgroundTransfer` (background `URLSession` uploads), `SystemPasskeyAuthenticator` (passkeys via SwiftUI's `AuthorizationController`), `SharedItemReader` (the share sheet's items), `DeviceInfo` |
-| `auth/` | `StashAuth` | `SignInFlow` (passkey → web session → `ios` device and token → logout), `CredentialStore` (the token in the shared Keychain), `AccountModel`, `SignInView`, `AccountView` |
+| `platform/` | `StashPlatform` | `AppConfiguration` (from the Info.plist), `KeychainStore` / `SecretStore`, `SharedContainer` (App Group folders), `BackgroundTransfer` (background `URLSession` uploads), `SystemPasskeyAuthenticator` (passkeys via SwiftUI's `AuthorizationController`), `SharedItemReader` (the share sheet's items), `WebExtensionRequest` (a native message from the Safari extension), `DeviceInfo` |
+| `auth/` | `StashAuth` | `SignInFlow` (passkey → web session → `ios` device and token → logout), `CredentialStore` (the token in the shared Keychain), `WebExtensionConfig` (the token's answer to the Safari extension), `AccountModel`, `SignInView`, `AccountView` |
 | `capture/` | `StashCapture` | `CaptureQueue` (one request body per file in the App Group), `CaptureUploader` (background upload, what each status means), `CaptureService` (save = queue + upload), `ShareView` |
 | `ui/` | `StashUI` | shared views: `StashMark`, `StatusMessage`, `FloatingGlassBar` |
 

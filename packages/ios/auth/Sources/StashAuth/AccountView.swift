@@ -1,8 +1,9 @@
 import StashUI
 import SwiftUI
 
-/// What a signed-in iPhone shows until the native Inbox exists: that sharing works, what still
-/// waits to upload, and the way to the web app and to sign out.
+/// What a signed-in iPhone shows until the native Inbox exists: that sharing works, how to turn on
+/// the Safari extension that reports the phone's tabs, what still waits to upload, and the way to
+/// the web app and to sign out.
 public struct AccountView: View {
     let account: AccountModel
     let waitingUploads: Int
@@ -25,6 +26,12 @@ public struct AccountView: View {
                 title: "Share to Stash",
                 detail: "Tap Share in any app and pick Stash. Saves upload in the background, "
                     + "also after you go offline."
+            )
+            StatusMessage(
+                systemImage: "safari",
+                title: "Your Safari tabs",
+                detail: "Turn on Stash in Settings → Apps → Safari → Extensions and allow it on "
+                    + "all websites. Open now in Stash then lists this iPhone's tabs."
             )
             if waitingUploads > 0 {
                 StatusMessage(
@@ -61,7 +68,7 @@ public struct AccountView: View {
                 Task { await account.signOut() }
             }
         } message: {
-            Text("Sharing to Stash stops until you sign in again.")
+            Text("Sharing to Stash and reporting Safari tabs stop until you sign in again.")
         }
     }
 

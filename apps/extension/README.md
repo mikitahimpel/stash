@@ -42,6 +42,17 @@ WXT builds Firefox as Manifest V2 (its default for Firefox). The unpacked build 
 signed build gets a dated version (`1.<YYYYMMDD>.<minute>`). The signed file is cached in
 `.output/signed/` under a hash of the build, so an unchanged extension is not signed again.
 
+### Safari on iPhone
+
+```sh
+pnpm --filter @stash/extension build:safari   # → apps/extension/.output/safari-mv2/
+```
+
+The iPhone app (`apps/ios`) embeds this build as its Safari Web Extension; its `StashSafari`
+target runs the command above before it compiles. The Safari build only reports the phone's open
+tabs: no popup, options page or hotkeys, and no pairing, because it asks the app for the iPhone's
+own device token over native messaging. See [apps/ios/README.md](../ios/README.md).
+
 ## Develop
 
 ```sh

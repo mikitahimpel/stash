@@ -44,6 +44,7 @@ targets:
       - Shared
     dependencies:
       - target: StashShare
+      - target: StashSafari
       - package: StashAPI
       - package: StashPlatform
       - package: StashAuth
@@ -118,6 +119,44 @@ targets:
           - group.$(STASH_BUNDLE_ID)
         keychain-access-groups:
           - $(AppIdentifierPrefix)$(STASH_BUNDLE_ID).shared
+  # The Safari Web Extension: the Safari build of apps/extension, which reports this iPhone's open
+  # tabs with the app's device token (asked of SafariWebExtensionHandler over native messaging).
+  StashSafari:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SafariExtension
+        excludes:
+          - "*.sh"
+    dependencies:
+      - package: StashPlatform
+      - package: StashAuth
+    preBuildScripts:
+      - name: Safari build of apps/extension
+        basedOnDependencyAnalysis: false
+        script: sh "$SRCROOT/SafariExtension/build-web-extension.sh"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STASH_BUNDLE_ID).safari
+        PRODUCT_NAME: StashSafari
+        APPLICATION_EXTENSION_API_ONLY: YES
+        # The script reads the repo and writes into the bundle, outside declared files.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: SafariExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Stash
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
+        StashHost: $(STASH_HOST)
+        StashAppGroup: group.$(STASH_BUNDLE_ID)
+        StashKeychainGroup: $(AppIdentifierPrefix)$(STASH_BUNDLE_ID).shared
+    entitlements:
+      path: SafariExtension/StashSafari.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(STASH_BUNDLE_ID).shared
   # The only tests of the app itself: UI tests that launch the built app (XCUIApplication).
   # Library code is tested in packages/ios/<package>/Tests (pnpm check:app-tests enforces it).
   StashUITests:
@@ -138,6 +177,7 @@ schemes:
       targets:
         Stash: all
         StashShare: all
+        StashSafari: all
         StashUITests: [test]
       # The Swift client is generated, not committed: write it before Xcode resolves and builds
       # the packages. A scheme pre-action runs before the package build; a target's script phase

@@ -16,6 +16,7 @@
     "./browser-workspaces": "./src/browser-workspaces.ts",
     "./extension-config": "./src/extension-config.ts",
     "./extension-pages": "./src/extension-pages.ts",
+    "./host-app": "./src/host-app.ts",
     "./live": "./src/live.ts",
     "./stash-api-client": "./src/stash-api-client.ts",
     "./testing": "./src/testing.ts"
