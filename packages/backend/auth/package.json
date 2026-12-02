@@ -37,7 +37,8 @@
     "./sign-in-handlers": "./src/sign-in/sign-in-handlers.ts",
     "./sign-in-rate-limiter": "./src/sign-in/sign-in-rate-limiter.ts",
     "./require-session": "./src/sign-in/require-session.ts",
-    "./return-path": "./src/sign-in/return-path.ts"
+    "./return-path": "./src/sign-in/return-path.ts",
+    "./login-not-configured": "./src/sign-in/login-not-configured.ts"
   },
   "scripts": {
     "lint": "oxlint .",

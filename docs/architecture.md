@@ -56,7 +56,7 @@ packages/
   contracts/          the ONLY code shared across contexts
     domain/           Effect Schema: link, tab, device, tag, errors (depends only on effect)
     api/              HttpApi definition (groups: links, search, tabs, devices)
-  backend/            links/ enrichment/ search/ tabs/ auth/ digest/ platform/
+  backend/            links/ enrichment/ search/ tabs/ auth/ digest/ platform/ testing/
   mcp/                tools-links/ tools-tabs/ tools-digest/ platform/
   web/                links/ search/ open-tabs/ settings/ auth/ ui/ api-client/ platform/
   extension/          capture/ popup/ tab-sync/ device-commands/ platform/

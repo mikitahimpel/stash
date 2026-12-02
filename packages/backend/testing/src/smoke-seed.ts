@@ -1,8 +1,7 @@
-import type { WorkerEnv } from "./worker-env.ts";
-
-// Synthetic data for the web screenshots (`pnpm --filter @stash/web screenshots`): devices, a month
-// of links with tags and statuses, and open tabs of every age. Every id starts with `seed-`, and a
-// new seed first removes the rows of the previous one, so seeding twice gives the same picture.
+// Synthetic data for the web screenshots (`pnpm --filter @stash/web screenshots`), seeded through
+// the api's dev-only `POST /_smoke/seed`: devices, a month of links with tags and statuses, and
+// open tabs of every age. Every id starts with `seed-`, and a new seed first removes the rows of
+// the previous one, so seeding twice gives the same picture.
 // Ages are relative to the request, so the charts always cover the last 30 days.
 
 const day = 24 * 60 * 60 * 1000;
@@ -207,9 +206,8 @@ const authorOf = (type: string, index: number): string | null =>
 const iso = (now: number, ageDays: number) => new Date(now - ageDays * day).toISOString();
 
 /** Replaces the seeded rows with a fresh set, dated relative to now. */
-export const seed = async (env: WorkerEnv): Promise<{ links: number; tabs: number }> => {
+export const seed = async (db: D1Database): Promise<{ links: number; tabs: number }> => {
   const now = Date.now();
-  const db = env.DB;
   const statements: Array<D1PreparedStatement> = [
     db.prepare("DELETE FROM links WHERE id LIKE 'seed-%'"),
     // Cascades to open_tabs, commands and api_tokens.

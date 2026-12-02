@@ -28,7 +28,7 @@ import * as ApiLayer from "./api-layer.ts";
 import { handleEvents } from "./events-upgrade.ts";
 import * as QueueHandler from "./queue-handler.ts";
 import * as ScheduledHandler from "./scheduled-handler.ts";
-import { handleLoginNotConfigured } from "./login-not-configured.ts";
+import { handleLoginNotConfigured } from "@stash/backend-auth/login-not-configured";
 import { handleSmoke } from "./smoke-routes.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 
