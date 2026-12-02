@@ -6,7 +6,7 @@ import * as Security from "./security.ts";
 
 export const CheckInvite = Schema.Struct({
   token: Invite.InviteToken,
-});
+}).annotate({ identifier: "CheckInvite" });
 export type CheckInvite = typeof CheckInvite.Type;
 
 /**

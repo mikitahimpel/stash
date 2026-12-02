@@ -8,7 +8,7 @@ import * as Security from "./security.ts";
 export const Member = Schema.Struct({
   ...User.User.fields,
   links: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
-});
+}).annotate({ identifier: "Member" });
 export type Member = typeof Member.Type;
 
 /**

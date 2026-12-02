@@ -5,6 +5,7 @@ import { Schema, SchemaTransformation } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import * as ErrorStatuses from "./error-statuses.ts";
 import * as Security from "./security.ts";
+import * as Timestamp from "@stash/contracts-domain/timestamp";
 
 /** The most links one `POST /links/batch` call may carry. */
 export const maxBatchSize = 500;
@@ -20,24 +21,26 @@ export const maxPageSize = 100;
 export const SavedLink = Schema.Struct({
   ...Link.Link.fields,
   created: Schema.Boolean,
-});
+}).annotate({ identifier: "SavedLink" });
 export type SavedLink = typeof SavedLink.Type;
 
 export const SaveLinksBatch = Schema.Struct({
   links: Schema.Array(Link.SaveLinkInput).pipe(
     Schema.check(Schema.isBetweenLength(1, maxBatchSize)),
   ),
-});
+}).annotate({ identifier: "SaveLinksBatch" });
 export type SaveLinksBatch = typeof SaveLinksBatch.Type;
 
 export const SavedLinks = Schema.Struct({
   links: Schema.Array(Link.Link),
-});
+}).annotate({ identifier: "SavedLinks" });
 export type SavedLinks = typeof SavedLinks.Type;
 
-export const LinksSort = Schema.Literals(["recent"]);
+export const LinksSort = Schema.Literals(["recent"]).annotate({ identifier: "LinksSort" });
 export type LinksSort = typeof LinksSort.Type;
 
+// No identifier: it only appears in a query, where the HTTP layer encodes it as a numeric string,
+// and the OpenAPI component would be a string named `PageSizeEncoded`.
 export const PageSize = Schema.Int.pipe(
   Schema.check(Schema.isBetween({ minimum: 1, maximum: maxPageSize })),
 );
@@ -53,6 +56,7 @@ export const LinkIds = Schema.String.pipe(
       encode: (ids) => ids.join(","),
     }),
   ),
+  Schema.annotateEncoded({ identifier: "LinkIds" }),
 );
 
 /**
@@ -76,19 +80,19 @@ export const ListLinksQuery = Schema.Struct({
   seen: Schema.optionalKey(Schema.Boolean),
   done: Schema.optionalKey(Schema.Boolean),
   url: Schema.optionalKey(Link.Url),
-  updatedSince: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  updatedSince: Schema.optionalKey(Timestamp.Timestamp),
   ids: Schema.optionalKey(LinkIds),
   cursor: Schema.optionalKey(Schema.String.pipe(Schema.check(Schema.isNonEmpty()))),
   limit: Schema.optionalKey(PageSize),
   sort: Schema.optionalKey(LinksSort),
-});
+}).annotate({ identifier: "ListLinksQuery" });
 export type ListLinksQuery = typeof ListLinksQuery.Type;
 
 /** One page of links. `nextCursor` is null on the last page. */
 export const LinksPage = Schema.Struct({
   items: Schema.Array(Link.Link),
   nextCursor: Schema.NullOr(Schema.String),
-});
+}).annotate({ identifier: "LinksPage" });
 export type LinksPage = typeof LinksPage.Type;
 
 const LinkIdParams = { id: Link.LinkId };
@@ -101,7 +105,7 @@ const LinkIdParams = { id: Link.LinkId };
  */
 export const Spaces = Schema.Struct({
   spaces: Schema.Array(Space.SpaceSummary),
-});
+}).annotate({ identifier: "Spaces" });
 export type Spaces = typeof Spaces.Type;
 
 export class LinksGroup extends HttpApiGroup.make("links")

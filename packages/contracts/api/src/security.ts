@@ -7,18 +7,20 @@ import * as ErrorStatuses from "./error-statuses.ts";
 /** The signed-in user, authenticated by the web session cookie. */
 export const UserPrincipal = Schema.Struct({
   kind: Schema.Literal("user"),
-});
+}).annotate({ identifier: "UserPrincipal" });
 export type UserPrincipal = typeof UserPrincipal.Type;
 
 /** A device, authenticated by its API token. */
 export const DevicePrincipal = Schema.Struct({
   kind: Schema.Literal("device"),
   deviceId: Device.DeviceId,
-});
+}).annotate({ identifier: "DevicePrincipal" });
 export type DevicePrincipal = typeof DevicePrincipal.Type;
 
 /** Who is calling, discriminated by `kind`. */
-export const Principal = Schema.Union([UserPrincipal, DevicePrincipal]);
+export const Principal = Schema.Union([UserPrincipal, DevicePrincipal]).annotate({
+  identifier: "Principal",
+});
 export type Principal = typeof Principal.Type;
 
 /** Provided by `Authorization` to every endpoint it guards. */

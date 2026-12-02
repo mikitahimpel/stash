@@ -18,7 +18,8 @@
     "./user": "./src/user.ts",
     "./invite": "./src/invite.ts",
     "./sign-in": "./src/sign-in.ts",
-    "./errors": "./src/errors.ts"
+    "./errors": "./src/errors.ts",
+    "./timestamp": "./src/timestamp.ts"
   },
   "scripts": {
     "lint": "oxlint .",

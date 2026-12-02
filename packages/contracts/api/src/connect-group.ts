@@ -6,7 +6,7 @@ import * as Security from "./security.ts";
 export const ConnectInfo = Schema.Struct({
   /** The MCP endpoint to add to Claude as a custom connector, or `null` if the deploy has none. */
   mcpUrl: Schema.NullOr(Schema.String.pipe(Schema.check(Schema.isNonEmpty()))),
-});
+}).annotate({ identifier: "ConnectInfo" });
 export type ConnectInfo = typeof ConnectInfo.Type;
 
 export class ConnectGroup extends HttpApiGroup.make("connect")

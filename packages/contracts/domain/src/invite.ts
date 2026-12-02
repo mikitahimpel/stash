@@ -1,10 +1,11 @@
 import { Schema } from "effect";
 import * as User from "./user.ts";
+import * as Timestamp from "./timestamp.ts";
 
 export const InviteId = Schema.String.pipe(
   Schema.check(Schema.isNonEmpty()),
   Schema.brand("InviteId"),
-);
+).annotate({ identifier: "InviteId" });
 export type InviteId = typeof InviteId.Type;
 
 /**
@@ -18,7 +19,7 @@ export const InviteToken = Schema.String.pipe(
     }),
   ),
   Schema.brand("InviteToken"),
-);
+).annotate({ identifier: "InviteToken" });
 export type InviteToken = typeof InviteToken.Type;
 
 /** How long an invite can be accepted. */
@@ -33,24 +34,24 @@ export const invitePath = "/invite/";
  */
 export const Invite = Schema.Struct({
   id: InviteId,
-  createdAt: Schema.DateTimeUtcFromString,
-  expiresAt: Schema.DateTimeUtcFromString,
-  revokedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
-  acceptedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
+  createdAt: Timestamp.Timestamp,
+  expiresAt: Timestamp.Timestamp,
+  revokedAt: Schema.NullOr(Timestamp.Timestamp),
+  acceptedAt: Schema.NullOr(Timestamp.Timestamp),
   /** The member who signed up with it, while they exist. */
   acceptedBy: Schema.NullOr(User.UserId),
-});
+}).annotate({ identifier: "Invite" });
 export type Invite = typeof Invite.Type;
 
 /** A freshly created invite. The token is returned exactly once. */
 export const CreatedInvite = Schema.Struct({
   ...Invite.fields,
   token: InviteToken,
-});
+}).annotate({ identifier: "CreatedInvite" });
 export type CreatedInvite = typeof CreatedInvite.Type;
 
 /** What anyone holding an invite link may know about it: that it can still be accepted. */
 export const OpenInvite = Schema.Struct({
-  expiresAt: Schema.DateTimeUtcFromString,
-});
+  expiresAt: Timestamp.Timestamp,
+}).annotate({ identifier: "OpenInvite" });
 export type OpenInvite = typeof OpenInvite.Type;

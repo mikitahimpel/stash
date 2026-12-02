@@ -82,24 +82,17 @@ commits only its `Package.swift` and hand-written code.
 `openapi.json` is the header file of the API. The Swift generator reads it, not the TypeScript
 AST, so the Swift side depends on a text format and not on `effect/unstable` internals.
 
-What the spike against `effect@4.0.6` showed (2026-11-29):
+`openapi.json`, with a named component for every schema, `Timestamp` and `LinkEvent`, exists
+now ([architecture.md](architecture.md#openapi-spec) describes it). The generator relies on it:
 
-- `OpenApi.fromApi(StashApi)` produces OpenAPI 3.1 with all 43 paths, but only the error schemas
-  become components. Every other schema is inlined, because the domain schemas have no
-  `identifier`. **Each exported domain schema gets `identifier`** (`Link`, `LinkId`, `Device`, …),
-  which turns it into a named component referenced with `$ref`.
-- Brands are lost: `LinkId` comes out as `string` with `minLength: 1`. The `identifier` keeps the
-  name, and the generator turns a named string component whose name ends in `Id` into an ID type.
-- `DateTimeUtcFromString` comes out as `string`. A `format: "date-time"` annotation is dropped, so
-  the contracts use one shared `Timestamp` schema with `identifier: "Timestamp"` (emitted as
-  `TimestampEncoded`), which the generator maps to `Date`.
-- A union of structs comes out as `anyOf`, where each member has a one-value `type` enum. The
-  generator turns that into a Swift enum with associated values.
+- An ID is a named string component whose name ends in `Id` (`LinkId`, `DeviceId`): brands are
+  lost on the wire.
+- `Timestamp` is a named string component, mapped to `Date`.
+- A union of structs is `anyOf`, where each member has a one-value enum on its tag field (`type`,
+  `kind`, `state` or `_tag`).
+- `LinkEvent` and its members are components, though no endpoint refers to them.
 - `includeAnnotationKey` passes custom `x-*` annotation keys through, if a mapping ever needs more
-  than a name.
-- `LinkEvent` travels over the WebSocket of `GET /events`, which OpenAPI cannot describe. An
-  `OpenApi.Transform` annotation on `StashApi` adds it to `components.schemas`. Its internal refs
-  (`#/$defs/…`) must be rewritten to `#/components/schemas/…`.
+  than a name (inside the `allOf` next to a check, not at the schema's top level).
 
 How the generator maps schemas to Swift:
 
@@ -160,8 +153,7 @@ Xcode, a step before `swift test` in CI. So a Swift build needs Node and `pnpm i
 
 ## Steps
 
-1. Contracts: `identifier` on the domain schemas, `Timestamp`, `LinkEvent` in the spec, a
-   committed `openapi.json` and a CI check that it is fresh.
+1. Done (#206): contracts publish `openapi.json` ([architecture.md](architecture.md#openapi-spec)).
 2. Move library code out of `apps/` (one PR per app; `apps/web` and `apps/mcp` after #200 and #199), then the
    "no unit tests in `apps/`" check.
 3. `packages/contracts/swift-gen`, `apps/codegen`, `packages/ios/api` (generated sources

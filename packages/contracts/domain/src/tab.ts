@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import * as Device from "./device.ts";
 import * as Link from "./link.ts";
 import * as Space from "./space.ts";
+import * as Timestamp from "./timestamp.ts";
 
 /**
  * The window a tab is in, as the device names it: a browser window, or a Zen workspace (space).
@@ -14,17 +15,17 @@ export const TabWindow = Schema.Struct({
   name: Schema.optionalKey(
     Schema.String.pipe(Schema.check(Schema.isNonEmpty(), Schema.isMaxLength(200))),
   ),
-});
+}).annotate({ identifier: "TabWindow" });
 export type TabWindow = typeof TabWindow.Type;
 
 /** A tab open on a device, as last reported. */
 export const OpenTab = Schema.Struct({
   url: Link.Url,
   title: Schema.NullOr(Schema.String),
-  openedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
-  lastSeenAt: Schema.DateTimeUtcFromString,
+  openedAt: Schema.NullOr(Timestamp.Timestamp),
+  lastSeenAt: Timestamp.Timestamp,
   /** When the tab was last the active one, if the device knows (Firefox's `lastAccessed`). */
-  lastActiveAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  lastActiveAt: Schema.optionalKey(Timestamp.Timestamp),
   /** The window or workspace the tab is in, if the device has windows. */
   window: Schema.optionalKey(TabWindow),
   /**
@@ -34,15 +35,15 @@ export const OpenTab = Schema.Struct({
   space: Schema.optionalKey(Space.Space),
   /** The page's icon, an http(s) address (never a `data:` URL), if the device has one. */
   faviconUrl: Schema.optionalKey(Link.Url),
-});
+}).annotate({ identifier: "OpenTab" });
 export type OpenTab = typeof OpenTab.Type;
 
 /** All tabs open on one device. A new snapshot replaces the previous one. */
 export const TabsSnapshot = Schema.Struct({
   deviceId: Device.DeviceId,
-  takenAt: Schema.DateTimeUtcFromString,
+  takenAt: Timestamp.Timestamp,
   tabs: Schema.Array(OpenTab),
-});
+}).annotate({ identifier: "TabsSnapshot" });
 export type TabsSnapshot = typeof TabsSnapshot.Type;
 
 /**
@@ -53,5 +54,5 @@ export const SavedTab = Schema.Struct({
   url: Link.Url,
   linkId: Link.LinkId,
   imageUrl: Schema.NullOr(Link.Url),
-});
+}).annotate({ identifier: "SavedTab" });
 export type SavedTab = typeof SavedTab.Type;

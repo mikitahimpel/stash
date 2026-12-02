@@ -2,8 +2,12 @@ import { Schema, SchemaTransformation } from "effect";
 import * as Device from "./device.ts";
 import * as Space from "./space.ts";
 import * as Tag from "./tag.ts";
+import * as Timestamp from "./timestamp.ts";
 
-export const LinkId = Schema.String.pipe(Schema.check(Schema.isNonEmpty()), Schema.brand("LinkId"));
+export const LinkId = Schema.String.pipe(
+  Schema.check(Schema.isNonEmpty()),
+  Schema.brand("LinkId"),
+).annotate({ identifier: "LinkId" });
 export type LinkId = typeof LinkId.Type;
 
 /** An absolute `http(s)` URL with no whitespace. */
@@ -14,7 +18,7 @@ export const Url = Schema.String.pipe(
     }),
   ),
   Schema.brand("Url"),
-);
+).annotate({ identifier: "Url" });
 export type Url = typeof Url.Type;
 
 /**
@@ -22,7 +26,9 @@ export type Url = typeof Url.Type;
  * and stays in search and in the Done filter). There is no `archived` any more (#193): it is
  * `done` now.
  */
-export const LinkStatus = Schema.Literals(["new", "seen", "done"]);
+export const LinkStatus = Schema.Literals(["new", "seen", "done"]).annotate({
+  identifier: "LinkStatus",
+});
 export type LinkStatus = typeof LinkStatus.Type;
 
 /**
@@ -38,32 +44,35 @@ export const LinkStatusInput = Schema.Literals(["new", "seen", "done", "archived
       encode: (status) => status,
     }),
   ),
+  Schema.annotateEncoded({ identifier: "LinkStatusInput" }),
 );
 export type LinkStatusInput = typeof LinkStatusInput.Encoded;
 
-export const LinkType = Schema.Literals(["article", "video", "tool", "repo", "other"]);
+export const LinkType = Schema.Literals(["article", "video", "tool", "repo", "other"]).annotate({
+  identifier: "LinkType",
+});
 export type LinkType = typeof LinkType.Type;
 
 export const LinkTitle = Schema.String.pipe(
   Schema.check(Schema.isNonEmpty(), Schema.isMaxLength(1000)),
-);
+).annotate({ identifier: "LinkTitle" });
 
 /** Who published a link: a channel or an author, as one short line. */
 export const LinkAuthor = Schema.String.pipe(
   Schema.check(Schema.isNonEmpty(), Schema.isMaxLength(200)),
-);
+).annotate({ identifier: "LinkAuthor" });
 
 /** An X handle without the `@`. */
 export const PostHandle = Schema.String.pipe(
   Schema.check(Schema.isPattern(/^[A-Za-z0-9_]{1,30}$/, { message: "Expected an X handle" })),
-);
+).annotate({ identifier: "PostHandle" });
 
 export const PostAuthor = Schema.Struct({
   name: Schema.String,
   handle: PostHandle,
   avatarUrl: Schema.NullOr(Url),
   verified: Schema.Boolean,
-});
+}).annotate({ identifier: "PostAuthor" });
 export type PostAuthor = typeof PostAuthor.Type;
 
 /**
@@ -76,7 +85,7 @@ export const PostEntity = Schema.Struct({
   start: Schema.Int,
   end: Schema.Int,
   url: Url,
-});
+}).annotate({ identifier: "PostEntity" });
 export type PostEntity = typeof PostEntity.Type;
 
 export const PostPhoto = Schema.Struct({
@@ -85,7 +94,7 @@ export const PostPhoto = Schema.Struct({
   /** The full size in pixels, when the source gives it. */
   width: Schema.NullOr(Schema.Int),
   height: Schema.NullOr(Schema.Int),
-});
+}).annotate({ identifier: "PostPhoto" });
 export type PostPhoto = typeof PostPhoto.Type;
 
 /** A video or an animated GIF (a silent looping mp4): its poster and, when there is one, an mp4. */
@@ -96,17 +105,17 @@ export const PostVideo = Schema.Struct({
   width: Schema.NullOr(Schema.Int),
   height: Schema.NullOr(Schema.Int),
   durationMs: Schema.NullOr(Schema.Int),
-});
+}).annotate({ identifier: "PostVideo" });
 export type PostVideo = typeof PostVideo.Type;
 
-export const PostMedia = Schema.Union([PostPhoto, PostVideo]);
+export const PostMedia = Schema.Union([PostPhoto, PostVideo]).annotate({ identifier: "PostMedia" });
 export type PostMedia = typeof PostMedia.Type;
 
 /** What the source counts. A count it does not give is `null`. */
 export const PostCounts = Schema.Struct({
   likes: Schema.NullOr(Schema.Int),
   replies: Schema.NullOr(Schema.Int),
-});
+}).annotate({ identifier: "PostCounts" });
 export type PostCounts = typeof PostCounts.Type;
 
 const postFields = {
@@ -118,7 +127,7 @@ const postFields = {
   /** The post as displayed: links in their short display form, no trailing media link. */
   text: Schema.String,
   entities: Schema.Array(PostEntity),
-  createdAt: Schema.NullOr(Schema.DateTimeUtcFromString),
+  createdAt: Schema.NullOr(Timestamp.Timestamp),
   media: Schema.Array(PostMedia),
   /** The handle the post replies to. */
   replyTo: Schema.NullOr(PostHandle),
@@ -128,7 +137,7 @@ const postFields = {
 };
 
 /** A post quoted by another. It carries no quote of its own: one level only. */
-export const QuotedPost = Schema.Struct(postFields);
+export const QuotedPost = Schema.Struct(postFields).annotate({ identifier: "QuotedPost" });
 export type QuotedPost = typeof QuotedPost.Type;
 
 /** A post on X as it was read when the link was enriched. Media stay on X's hosts. */
@@ -136,7 +145,7 @@ export const Post = Schema.Struct({
   state: Schema.Literal("available"),
   ...postFields,
   quoted: Schema.NullOr(QuotedPost),
-});
+}).annotate({ identifier: "Post" });
 export type Post = typeof Post.Type;
 
 /** A post that could not be read: deleted, protected, or X gave no answer. */
@@ -144,11 +153,11 @@ export const PostUnavailable = Schema.Struct({
   state: Schema.Literal("unavailable"),
   id: Schema.String,
   url: Url,
-});
+}).annotate({ identifier: "PostUnavailable" });
 export type PostUnavailable = typeof PostUnavailable.Type;
 
 /** What a link to a post on X holds besides the link's own fields. */
-export const LinkPost = Schema.Union([Post, PostUnavailable]);
+export const LinkPost = Schema.Union([Post, PostUnavailable]).annotate({ identifier: "LinkPost" });
 export type LinkPost = typeof LinkPost.Type;
 
 /**
@@ -176,12 +185,12 @@ export const Link = Schema.Struct({
   author: Schema.NullOr(LinkAuthor),
   tags: Schema.Array(Tag.TagName),
   sourceDeviceId: Schema.NullOr(Device.DeviceId),
-  createdAt: Schema.DateTimeUtcFromString,
-  enrichedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
+  createdAt: Timestamp.Timestamp,
+  enrichedAt: Schema.NullOr(Timestamp.Timestamp),
   post: Schema.optionalKey(LinkPost),
-  updatedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  updatedAt: Schema.optionalKey(Timestamp.Timestamp),
   space: Schema.optionalKey(Schema.NullOr(Space.Space)),
-});
+}).annotate({ identifier: "Link" });
 export type Link = typeof Link.Type;
 
 /**
@@ -198,7 +207,7 @@ export const SaveLinkInput = Schema.Struct({
   tags: Schema.optionalKey(Schema.Array(Tag.TagName)),
   deviceId: Schema.optionalKey(Device.DeviceId),
   space: Schema.optionalKey(Space.Space),
-});
+}).annotate({ identifier: "SaveLinkInput" });
 export type SaveLinkInput = typeof SaveLinkInput.Type;
 
 /** A partial update of a link. Omitted fields stay unchanged. */
@@ -207,5 +216,5 @@ export const LinkPatch = Schema.Struct({
   status: Schema.optionalKey(LinkStatusInput),
   type: Schema.optionalKey(LinkType),
   tags: Schema.optionalKey(Schema.Array(Tag.TagName)),
-});
+}).annotate({ identifier: "LinkPatch" });
 export type LinkPatch = typeof LinkPatch.Type;
