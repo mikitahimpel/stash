@@ -265,6 +265,29 @@
       }
     },
     {
+      "files": ["apps/codegen/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@stash/*",
+                  "@stash/*/**",
+                  "!@stash/contracts-*",
+                  "!@stash/contracts-*/**",
+                  "!@stash/config-*",
+                  "!@stash/config-*/**"
+                ],
+                "message": "apps/codegen may only import @stash/contracts-* and @stash/config-* (see Context isolation rules in docs/architecture.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/*/platform/**"],
       "rules": {
         "no-restricted-globals": "off"

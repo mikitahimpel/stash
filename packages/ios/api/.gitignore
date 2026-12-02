@@ -1,0 +1,5 @@
+# Written by `pnpm codegen` before every Swift build and test (see README.md).
+Sources/StashAPI/Generated/
+Tests/StashAPITests/Generated/
+.build/
+.swiftpm/
