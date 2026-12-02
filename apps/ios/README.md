@@ -1,14 +1,15 @@
 # Stash for iPhone (apps/ios)
 
-The iPhone app: sign-in with the web app's passkey, the **Stash** share extension and the
-**Save to Stash** App Intent. This folder is the composition root only. The code lives in Swift
+The iPhone app: sign-in with the web app's passkey, the **Stash** share extension, the
+**Save to Stash** App Intent and the **Stash** Safari Web Extension, which reports the phone's open
+Safari tabs. This folder is the composition root only. The code lives in Swift
 packages under `packages/ios/` (see [packages/ios/CLAUDE.md](../../packages/ios/CLAUDE.md)):
 
 | Package | Job |
 |---|---|
 | `packages/ios/api` | the generated API client (`pnpm codegen`, see its README) |
-| `packages/ios/platform` | Keychain, App Group folder, background `URLSession`, passkeys, shared items |
-| `packages/ios/auth` | passkey sign-in, the `ios` device and its token, the sign-in and account screens |
+| `packages/ios/platform` | Keychain, App Group folder, background `URLSession`, passkeys, shared items, the Safari extension's native messages |
+| `packages/ios/auth` | passkey sign-in, the `ios` device and its token, the sign-in and account screens, the token's answer to the Safari extension (`WebExtensionConfig`) |
 | `packages/ios/capture` | the save queue in the App Group, its background upload, the share sheet's view |
 | `packages/ios/ui` | shared SwiftUI views: system controls, Liquid Glass for floating ones |
 
@@ -17,6 +18,8 @@ apps/ios/
   project.yml                 XcodeGen spec (the .xcodeproj, Info.plists and entitlements are generated)
   App/                        @main, the app delegate (background upload wake-ups), AppModel
   ShareExtension/             ShareViewController: reads the shared link, hands it to capture
+  SafariExtension/            SafariWebExtensionHandler (the token for the extension) and
+                              build-web-extension.sh (the Safari build of apps/extension into the bundle)
   Intents/                    SaveToStashIntent and the App Shortcut
   Shared/                     CaptureWiring, compiled into the app and the extension
   e2e/                        StashUITests: launches the built app (XCUIApplication), the app's only tests
@@ -40,6 +43,19 @@ likely to.
   files with a background `URLSession` (`<bundle id>.capture`). A file is deleted on 2xx or 400 and
   kept otherwise; the app uploads what is left each time it becomes active. A link uploaded twice
   is harmless: saving is idempotent per canonical URL.
+- **iPhone tabs.** The `StashSafari` target is a Safari Web Extension whose web part is the
+  Safari build of `apps/extension` (`pnpm --filter @stash/extension build:safari`, WXT, Manifest V2,
+  a non-persistent background page and no pages). The target's pre-build script
+  (`SafariExtension/build-web-extension.sh`) runs that build and copies `.output/safari-mv2/` into
+  the extension's bundle. The background page runs only tab sync from `@stash/ext-tab-sync`: on
+  start, on tab changes (debounced) and on a 5-minute alarm it sends
+  `PUT /api/devices/<id>/tabs` when the tabs changed. It has no token of its own: before each api
+  call it asks the app with `browser.runtime.sendNativeMessage` (`{"type":"stash/config"}`), and
+  `SafariWebExtensionHandler` answers with `https://<host>/api` and the device token from the
+  shared Keychain, or `signed-out`. So the tabs are reported as this iPhone's `ios` device, and
+  signing out in the app stops them at the next call. Open now groups them under the iPhone like
+  any device. An iPhone device is never marked silent, so when Safari is not running Open now keeps
+  showing the last tabs it reported (to be confirmed on a device, see below).
 - **Signed out.** The app checks the token with `GET /api/auth/me` when it becomes active. A 401
   (token revoked, device removed in Settings → Devices) signs it out. Sign out revokes the token.
 - **Passkeys need the site's association file.** The web Worker serves
@@ -62,6 +78,7 @@ Identifiers (change them in `project.yml` settings and in the Worker's `APPLE_BU
 |---|---|
 | App bundle id | `app.stash.ios` (`STASH_BUNDLE_ID`) |
 | Share extension | `app.stash.ios.share` |
+| Safari Web Extension | `app.stash.ios.safari` |
 | App Group | `group.app.stash.ios` |
 | Keychain group | `$(AppIdentifierPrefix)app.stash.ios.shared` |
 | Associated domain | `webcredentials:stash.mikitahimpel.com` (`STASH_HOST`) |
@@ -78,6 +95,9 @@ swift test --package-path packages/ios/platform
 swift test --package-path packages/ios/auth
 swift test --package-path packages/ios/capture
 swift build --package-path packages/ios/ui     # no tests
+
+# The Safari extension's web part (the StashSafari target also runs this before it compiles)
+pnpm --filter @stash/extension build:safari    # → apps/extension/.output/safari-mv2/
 
 # The app for the simulator, unsigned
 cd apps/ios
@@ -97,7 +117,8 @@ Apps hold no unit tests (`pnpm check:app-tests`): Swift tests of library code go
 `XCUIApplication`, without `@testable import`.
 
 The scheme runs `pnpm codegen` as a build pre-action, so an Xcode build regenerates the client by
-itself (it adds `/opt/homebrew/bin` and `/usr/local/bin` to `PATH` for `pnpm`).
+itself (it adds `/opt/homebrew/bin` and `/usr/local/bin` to `PATH` for `pnpm`). The `StashSafari`
+target builds the extension's web part the same way, in a pre-build script phase.
 
 ### Signed build and TestFlight
 
@@ -117,6 +138,7 @@ of it once the team is set):
 
 1. App IDs `app.stash.ios` and `app.stash.ios.share`, both with **App Groups**
    (`group.app.stash.ios`) and **Keychain Sharing**; the app also with **Associated Domains**.
+   `app.stash.ios.safari` (the Safari extension) with **Keychain Sharing** only.
 2. An App Store Connect record for `app.stash.ios`, for TestFlight.
 3. Deploy the web Worker with `APPLE_TEAM_ID` set (docs/deploy.md), then check the file:
    `curl -s https://stash.mikitahimpel.com/.well-known/apple-app-site-association` answers the
@@ -140,11 +162,38 @@ of it once the team is set):
 - [ ] Shortcuts → **Save to Stash** with a URL; Spotlight and the Action button find it.
 - [ ] Revoke the token on the web, bring the app to the front: it shows sign-in again.
 - [ ] **Sign out**: confirmation, then sign-in; the device's token is revoked on the web.
+- [ ] The account screen shows **Your Safari tabs** with the way to turn the extension on.
+- [ ] Settings → Apps → Safari → Extensions lists **Stash**. Turn it on and allow it on
+      **All Websites** (Safari gives an extension a tab's address only on sites it may access).
+- [ ] Open a few pages in Safari: within seconds Open now on the web lists them under the iPhone
+      (the device from sign-in, not a new one). Close a tab: it leaves Open now. A private tab
+      never shows.
+- [ ] Web Inspector (Mac Safari → Develop → the iPhone → Stash background page) shows no errors; a
+      signed-out app logs "Tab sync skipped: no usable config" at debug level and sends nothing.
+- [ ] Sign out in the app, change a tab: nothing is sent (the api's device stays as it was).
+- [ ] While `mac-agent` runs on a Mac, the iPhone shows twice in Open now: its own device and the
+      iCloud copy `mac-agent` registered. Remove the iCloud one in Settings → Devices if you like;
+      deduplicating them is a follow-up.
 - [ ] Dark mode, Dynamic Type at the largest size, VoiceOver labels on every button.
+
+## On a device: how often iOS runs the extension
+
+Not measured yet; fill this in from a real iPhone (the simulator's Safari behaves differently).
+Watch `lastSeenAt` of the iPhone in `GET /api/tabs` (or the snapshot's `takenAt`) while you:
+
+- [ ] use Safari normally: how soon a new tab reaches Open now (expected: a few seconds, the
+      background page wakes on the tab event and syncs);
+- [ ] leave Safari in the background for 10 minutes: does the 5-minute alarm still fire?
+- [ ] force-quit Safari and reboot the phone: what Open now shows (expected: the last snapshot,
+      unchanged and not marked silent, until Safari runs again);
+- [ ] open Safari again after an hour: how soon the snapshot is fresh.
+
+Write the results here and in `docs/architecture.md` (Product surface, iPhone).
 
 ## Not compiled yet: the riskiest spots
 
-Fix these first if the build fails, roughly in order of likelihood:
+Fix these first if the build fails, roughly in order of likelihood. The Safari extension's spots
+(written in #216) are listed after the first ten.
 
 1. **`AuthorizationController` and `ASAuthorizationResult`** in
    `packages/ios/platform/Sources/StashPlatform/PasskeyAuthenticator.swift`: the SwiftUI overlay of
@@ -176,3 +225,22 @@ Fix these first if the build fails, roughly in order of likelihood:
 10. **App icon**: there is no asset catalog yet. TestFlight refuses a build without an icon; add
     `App/Assets.xcassets` with a 1024 px `AppIcon` (from the web app's logo,
     `apps/web/scripts/brand-icons.ts`) and `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`.
+11. **The Safari extension's bundle layout**: `build-web-extension.sh` copies the WXT output to
+    `$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH` (the `.appex` root on iOS). If Safari
+    says the extension has no manifest, check that `manifest.json` sits there, and that the
+    script ran (it needs `ENABLE_USER_SCRIPT_SANDBOXING: NO`, set on the target). A stale file
+    from an older build stays in the bundle until `build/` is cleaned.
+12. **`SafariWebExtensionHandler`**: `NSExtensionRequestHandling.beginRequest(with:)` under Swift 6
+    (the class is not `@MainActor`), and `SFExtensionMessageKey` from SafariServices in
+    `packages/ios/platform/Sources/StashPlatform/WebExtensionRequest.swift` (iOS only). The answer
+    is a `[String: String]`, which Safari hands to the extension as a JSON object.
+13. **Native messaging from the background page**: `browser.runtime.sendNativeMessage` needs the
+    `nativeMessaging` permission (in the Safari manifest) and the extension embedded in the app
+    that answers; the application id argument is ignored by Safari.
+14. **Waking the non-persistent background page**: `entrypoints/background.ts` registers do-nothing
+    tab listeners synchronously (`wakeOnTabChanges`) so Safari wakes the page for tab events; tab
+    sync then sends a snapshot as it starts. If tabs reach Stash only when Safari opens, this is
+    the place.
+15. **Safari's `tabs` API**: events Safari lacks are skipped (`onReplaced`, `onAttached`,
+    `windows.onRemoved` when missing); `tab.url` and `title` are empty on sites the extension may
+    not access, so those tabs are left out of the report.

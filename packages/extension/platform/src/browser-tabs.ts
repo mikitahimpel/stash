@@ -121,20 +121,38 @@ const relevantUpdate = (change: browser.tabs._OnUpdatedChangeInfo) =>
   (change as { readonly groupId?: number }).groupId !== undefined ||
   change.status === "complete";
 
-const changed = Stream.callback<void>((queue) => {
-  const notify = () => Queue.offerUnsafe(queue, undefined);
-  const onUpdated = (_id: number, change: browser.tabs._OnUpdatedChangeInfo) => {
-    if (relevantUpdate(change)) notify();
-  };
-  const events = [
+// Safari leaves some of these out (on iPhone there is no window to close), so a missing event is
+// skipped rather than throwing on `addListener` and ending the stream.
+const tabEvents = (): ReadonlyArray<WebExtEvent<() => void>> =>
+  [
     browser.tabs.onCreated,
     browser.tabs.onRemoved,
     browser.tabs.onMoved,
     browser.tabs.onAttached,
     browser.tabs.onReplaced,
     browser.tabs.onActivated,
-    browser.windows.onRemoved,
-  ] as ReadonlyArray<WebExtEvent<() => void>>;
+    browser.tabs.onUpdated,
+    browser.windows?.onRemoved,
+  ].filter((event) => event !== undefined) as ReadonlyArray<WebExtEvent<() => void>>;
+
+/**
+ * Registers do-nothing listeners for the tab events, synchronously. Safari on iPhone runs a
+ * non-persistent background page and wakes it only for events that had a listener when the page
+ * first ran; `changed` subscribes later, after the Effect runtime has started. Call this at the top
+ * of the background entrypoint, before anything asynchronous. The page then wakes on a tab change,
+ * and tab sync sends a snapshot as it starts.
+ */
+export const wakeOnTabChanges = (): void => {
+  const noop = () => {};
+  for (const event of tabEvents()) event.addListener(noop);
+};
+
+const changed = Stream.callback<void>((queue) => {
+  const notify = () => Queue.offerUnsafe(queue, undefined);
+  const onUpdated = (_id: number, change: browser.tabs._OnUpdatedChangeInfo) => {
+    if (relevantUpdate(change)) notify();
+  };
+  const events = tabEvents().filter((event) => event !== browser.tabs.onUpdated);
   // A group renamed or recolored changes the space of its tabs. Older browsers have no groups.
   const groups = "tabGroups" in browser ? browser.tabGroups : undefined;
   const groupEvents = (

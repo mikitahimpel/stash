@@ -11,6 +11,7 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as ExtensionConfig from "./extension-config.ts";
 import { ExtensionPages } from "./extension-pages.ts";
+import { HostApp } from "./host-app.ts";
 import * as StashApiClient from "./stash-api-client.ts";
 import { ToolbarAction, type Badge } from "./browser-action.ts";
 import { Alarms, type Alarm } from "./browser-alarms.ts";
@@ -459,6 +460,30 @@ export const layerHttpClient = (
     HttpClient.make((request) =>
       Effect.map(handler(request), (response) => HttpClientResponse.fromWeb(request, response)),
     ),
+  );
+
+/**
+ * A host app that answers every message with `answer(message)`, and the messages it got. Use
+ * synthetic values only.
+ */
+export class TestHostApp extends Context.Service<
+  TestHostApp,
+  { readonly messages: Effect.Effect<ReadonlyArray<unknown>> }
+>()("@stash/ext-platform/testing/TestHostApp") {}
+
+export const layerHostApp = (
+  answer: (message: unknown) => unknown,
+): Layer.Layer<HostApp | TestHostApp> =>
+  Layer.effectContext(
+    Effect.gen(function* () {
+      const messages = yield* Ref.make<ReadonlyArray<unknown>>([]);
+      return Context.make(HostApp, {
+        request: (message) =>
+          Ref.update(messages, (sent) => [...sent, message]).pipe(
+            Effect.andThen(Effect.sync(() => answer(message))),
+          ),
+      }).pipe(Context.add(TestHostApp, { messages: Ref.get(messages) }));
+    }),
   );
 
 /** The stored form of a config, to seed `layerStorage` or `make`. Use synthetic values only. */

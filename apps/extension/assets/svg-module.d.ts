@@ -5,9 +5,11 @@ declare module "*.svg" {
   export default url;
 }
 
-// What `wxt.config.ts` bakes into the bundle (`@stash/ext-build/build-origin`).
+// What `wxt.config.ts` bakes into the bundle (`@stash/ext-build/build-origin`), and the browser
+// WXT builds for (`--browser`).
 interface ImportMetaEnv {
   readonly STASH_WEB_ORIGIN?: string;
+  readonly BROWSER: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

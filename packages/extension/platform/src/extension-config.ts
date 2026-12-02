@@ -7,8 +7,12 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import type { BrowserError } from "./browser-error.ts";
 import * as Storage from "./browser-storage.ts";
+import * as HostApp from "./host-app.ts";
 
-/** How the extension reaches the API. Entered on the options page. */
+/**
+ * How the extension reaches the API. Entered on the options page, or, in Safari on iPhone, asked
+ * of the app that contains the extension (`layerHostApp`).
+ */
 export interface Config {
   /** The API origin, for example `https://stash.example.com`. */
   readonly apiBaseUrl: URL;
@@ -34,9 +38,11 @@ export const storageKey = "stash/config";
  * Why there is no usable config:
  * - `Missing`: nothing was saved yet.
  * - `Invalid`: the stored value doesn't decode, for example a URL that is not http(s).
+ * - `Managed`: the app that contains the extension owns the config (`layerHostApp`), so the
+ *   extension can't change it. Sign in or out in the app.
  */
 export class ConfigError extends Data.TaggedError("ConfigError")<{
-  readonly reason: "Missing" | "Invalid";
+  readonly reason: "Missing" | "Invalid" | "Managed";
   readonly cause?: unknown;
 }> {}
 
@@ -87,6 +93,55 @@ export const layer: Layer.Layer<ExtensionConfig, never, Storage.Storage> = Layer
         );
       },
       clear: storage.remove(storageKey),
+    };
+  }),
+);
+
+/** The message that asks the host app for the config. */
+export const hostAppRequest = { type: "stash/config" } as const;
+
+/**
+ * The host app's answer. Signed in: the api (`https://<host>/api`) and the iPhone's own device
+ * token, read from the shared Keychain. Signed out: nothing.
+ */
+const HostAppAnswer = Schema.Union([
+  Schema.Struct({
+    state: Schema.Literal("signed-in"),
+    apiBaseUrl: Stored.fields.apiBaseUrl,
+    deviceToken: Stored.fields.deviceToken,
+  }),
+  Schema.Struct({ state: Schema.Literal("signed-out") }),
+]);
+
+const decodeHostAppAnswer = Schema.decodeUnknownEffect(HostAppAnswer);
+
+/**
+ * The config of a Safari Web Extension inside the iPhone app: the app signs in, and the extension
+ * asks it on every `get`. Nothing is stored in the extension, so signing out in the app (or a
+ * token the app replaced) applies at the next request. A signed-out app is `Missing`; an answer
+ * that doesn't decode (an older app) is `Invalid`. `set` fails with `Managed`, and `clear` does
+ * nothing: the token stays the app's until the app signs out.
+ */
+export const layerHostApp: Layer.Layer<ExtensionConfig, never, HostApp.HostApp> = Layer.effect(
+  ExtensionConfig,
+)(
+  Effect.gen(function* () {
+    const hostApp = yield* HostApp.HostApp;
+    return {
+      get: hostApp.request(hostAppRequest).pipe(
+        Effect.flatMap((answer) =>
+          decodeHostAppAnswer(answer).pipe(
+            Effect.mapError((cause) => new ConfigError({ reason: "Invalid", cause })),
+          ),
+        ),
+        Effect.flatMap((answer) =>
+          answer.state === "signed-in"
+            ? Effect.succeed({ apiBaseUrl: answer.apiBaseUrl, deviceToken: answer.deviceToken })
+            : Effect.fail(new ConfigError({ reason: "Missing" })),
+        ),
+      ),
+      set: () => Effect.fail(new ConfigError({ reason: "Managed" })),
+      clear: Effect.void,
     };
   }),
 );

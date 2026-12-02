@@ -4,5 +4,7 @@ App/Info.plist
 App/Stash.entitlements
 ShareExtension/Info.plist
 ShareExtension/StashShare.entitlements
+SafariExtension/Info.plist
+SafariExtension/StashSafari.entitlements
 # xcodebuild -derivedDataPath build
 build/

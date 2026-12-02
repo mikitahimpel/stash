@@ -4,7 +4,7 @@ Read the root [CLAUDE.md](../../CLAUDE.md) and [packages/extension/CLAUDE.md](..
 
 ## Purpose
 
-The WXT shell of the Zen / Firefox extension: the manifest, the background entrypoint, the
+The WXT shell of the Zen / Firefox extension, and of its Safari build for the iPhone app: the manifest, the background entrypoint, the
 entrypoints that mount the toolbar popup, the options page and the "Save all & close" page, and
 command bindings. It wires the features and pages from `packages/extension/*` to the live
 `@stash/ext-platform` layers. It holds no feature logic and no pages: an entrypoint only builds
@@ -31,8 +31,13 @@ platform services. WXT-generated code is the only exception.
 
 ## Rules
 
-- Target Firefox/Zen first. Keep the manifest free of Chrome-only features so the Safari Web
-  Extension conversion stays possible.
+- Target Firefox/Zen first. Keep the manifest free of Chrome-only features.
+- The Safari build (`build:safari`, `.output/safari-mv2/`) is the web part of the iPhone app's
+  Safari Web Extension (`apps/ios`, whose `StashSafari` target runs this build). `wxt.config.ts`
+  gives Safari its own manifest (no pages, hotkeys or toolbar button; `nativeMessaging`), each page's
+  `index.html` excludes Safari (`<meta name="manifest.exclude" content="['safari']" />`), and
+  `entrypoints/background.ts` runs only `safariLayer` (tab sync) on `Live.layerSafari`, with a
+  non-persistent page (`persistent: { safari: false }`).
 - The build knows its Stash. The web app's deploy sets `STASH_WEB_ORIGIN` for the build, and
   `wxt.config.ts` bakes it in (`@stash/ext-build/build-origin`). Never commit an address: a build without the
   variable has no built-in origin, and the options page asks for one. `entrypoints/options/main.ts`
@@ -66,7 +71,7 @@ build-time origin from env (`smoke/wxt-config.test.ts`). Feature and page behavi
 
 ## Commands
 
-`build` (Firefox zip in `.output/`), `package:xpi <out.xpi>` (the `.xpi` the web app serves,
+`build` (Firefox zip in `.output/`), `build:safari` (the unpacked Safari build in `.output/safari-mv2/`, for `apps/ios`), `package:xpi <out.xpi>` (the `.xpi` the web app serves,
 signed when the AMO key is in env, `scripts/package-xpi.ts`), `icons` (the toolbar and add-on icons into `public/icon/`, `scripts/icons.ts`), `screenshots` (the popup in both
 themes into `docs/screenshots/extension-popup-*.png`, `scripts/popup-screenshots.ts`),
 `screenshots:options` (the options page, `docs/screenshots/extension-options-*.png`, the connected one also narrow,

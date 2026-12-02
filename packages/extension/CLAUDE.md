@@ -5,7 +5,8 @@ The deployable is `apps/extension` (see `apps/extension/CLAUDE.md`).
 
 ## Purpose
 
-Features of the Zen / Firefox extension. Keep a later Safari Web Extension port possible.
+Features of the Zen / Firefox extension. The same code runs as a Safari Web Extension inside the
+iPhone app (`apps/ios`), where only tab sync runs (see "Safari on iPhone" below).
 
 | Package | Name | Contents |
 |---|---|---|
@@ -15,7 +16,7 @@ Features of the Zen / Firefox extension. Keep a later Safari Web Extension port 
 | `tab-sync/` | `@stash/ext-tab-sync` | Open-tab snapshots to the API on every tab change (debounced 1.5 s, sent only when the hash changed; window, last active and first seen time per tab; private windows left out), on start and every 5 min as a safety net, a retry alarm after a failure, and when they were last in sync |
 | `device-commands/` | `@stash/ext-device-commands` | Poll and execute remote commands (for example close a tab); `device-mode`: this browser's mode (#196), read back on every poll and kept in storage, set from the options page; in `view` every command is refused (acked `failed`) |
 | `build/` | `@stash/ext-build` | What the build and its packaging compute, free of browser and Node APIs: `build-origin` (the Stash a build belongs to, from `STASH_WEB_ORIGIN`, as Vite's `define`), `xpi-version` (the dated version of a signed `.xpi`), `xpi-info` (the `{ signed }` file beside it, which the web app's Connect page reads) |
-| `platform/` | `@stash/ext-platform` | `browser.*` services and the api client; `browser-spaces`: `SpaceOf`, the space of a tab (the Zen workspace, else its tab group (a Zen folder), else its container (a Zen workspace's default container), else none), over a feature-detected `TabGroups` and `Containers`; `OpenInSpace`, which opens a link in its space's tab group (created when missing) |
+| `platform/` | `@stash/ext-platform` | `browser.*` services and the api client; `host-app`: `HostApp`, native messages to the app that contains the extension, and `ExtensionConfig.layerHostApp`, the config asked of it on every `get` (Safari on iPhone, `live`'s `layerSafari`); `browser-spaces`: `SpaceOf`, the space of a tab (the Zen workspace, else its tab group (a Zen folder), else its container (a Zen workspace's default container), else none), over a feature-detected `TabGroups` and `Containers`; `OpenInSpace`, which opens a link in its space's tab group (created when missing) |
 
 The prefix is `ext-`, not `extension-`.
 
@@ -53,8 +54,24 @@ future Safari port, live only here.
 - Features depend on platform services and never call `browser.*` directly.
 - Background work is driven by alarms through the platform's `alarms` service, not by `setInterval`,
   because event pages get suspended.
-- The API token comes from extension storage, set on the options page. Never hardcode it, and
+- The API token comes from extension storage, set on the options page (in Safari on iPhone, from
+  the iPhone app, see below). Never hardcode it, and
   never commit a Stash address: the build gets its own from env (`@stash/ext-build/build-origin`).
+
+## Safari on iPhone
+
+`apps/extension` builds for Safari too (`build:safari`), and `apps/ios` embeds that build as its
+Safari Web Extension. It only reports the phone's tabs: the background runs `@stash/ext-tab-sync`
+on `Live.layerSafari`, the pages are not in the build, and there are no hotkeys or commands.
+
+- The config is the iPhone app's: `ExtensionConfig.layerHostApp` asks the app on every `get`
+  (`HostApp.request({ type: "stash/config" })`) and keeps nothing in storage. The app answers
+  `{ state: "signed-in", apiBaseUrl, deviceToken }` with its own `ios` device token, or
+  `{ state: "signed-out" }` (`Missing`). `set` fails with `Managed`; `clear` does nothing.
+- Safari lacks some APIs (tab groups, containers, some tab and window events). Feature-detect
+  them in `platform`; features never check the browser.
+- The background page is not persistent there. `Tabs.wakeOnTabChanges` registers listeners
+  synchronously at the top of the entrypoint so Safari wakes it for tab events.
 
 ## Pages
 

@@ -81,3 +81,68 @@ describe("ExtensionConfig", () => {
     ),
   );
 });
+
+describe("ExtensionConfig.layerHostApp", () => {
+  const runHostApp = <A, E>(
+    effect: Effect.Effect<A, E, ExtensionConfig.ExtensionConfig | Testing.TestHostApp>,
+    answer: unknown,
+  ) =>
+    effect.pipe(
+      Effect.provide(
+        ExtensionConfig.layerHostApp.pipe(Layer.provideMerge(Testing.layerHostApp(() => answer))),
+      ),
+    );
+
+  it.effect("asks the host app on every get and reads its token", () =>
+    runHostApp(
+      Effect.gen(function* () {
+        const config = yield* ExtensionConfig.ExtensionConfig;
+        const first = yield* config.get;
+        yield* config.get;
+        expect(first.apiBaseUrl.href).toBe("https://stash.example.com/api");
+        expect(Redacted.value(first.deviceToken)).toBe(deviceToken);
+        const messages = yield* (yield* Testing.TestHostApp).messages;
+        expect(messages).toEqual([ExtensionConfig.hostAppRequest, ExtensionConfig.hostAppRequest]);
+      }),
+      { state: "signed-in", apiBaseUrl: "https://stash.example.com/api", deviceToken },
+    ),
+  );
+
+  it.effect("fails with Missing while the app is signed out", () =>
+    runHostApp(
+      Effect.gen(function* () {
+        const error = yield* Effect.flip((yield* ExtensionConfig.ExtensionConfig).get);
+        expect(error).toMatchObject({ _tag: "ConfigError", reason: "Missing" });
+      }),
+      { state: "signed-out" },
+    ),
+  );
+
+  it.effect("fails with Invalid on an answer it doesn't know", () =>
+    runHostApp(
+      Effect.gen(function* () {
+        const error = yield* Effect.flip((yield* ExtensionConfig.ExtensionConfig).get);
+        expect(error).toMatchObject({ _tag: "ConfigError", reason: "Invalid" });
+      }),
+      { state: "signed-in", apiBaseUrl: "ftp://stash.example.com", deviceToken },
+    ),
+  );
+
+  it.effect("leaves the config to the app: set fails with Managed, clear does nothing", () =>
+    runHostApp(
+      Effect.gen(function* () {
+        const config = yield* ExtensionConfig.ExtensionConfig;
+        const error = yield* Effect.flip(
+          config.set({
+            apiBaseUrl: "https://other.example.com/api",
+            deviceToken: Redacted.make(deviceToken),
+          }),
+        );
+        expect(error).toMatchObject({ _tag: "ConfigError", reason: "Managed" });
+        yield* config.clear;
+        expect((yield* config.get).apiBaseUrl.host).toBe("stash.example.com");
+      }),
+      { state: "signed-in", apiBaseUrl: "https://stash.example.com/api", deviceToken },
+    ),
+  );
+});
