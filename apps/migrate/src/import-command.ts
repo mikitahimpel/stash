@@ -1,11 +1,11 @@
 import * as Links from "@stash/contracts-api/links";
 import { Config, Console, Effect, FileSystem, Layer, Option, Path } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
-import * as BatchImporter from "./batch-importer.ts";
-import * as CraftExportParser from "./craft-export-parser.ts";
-import * as MozLz4 from "./mozlz4.ts";
-import type * as StashApiClient from "./stash-api-client.ts";
-import * as ZenSessionParser from "./zen-session-parser.ts";
+import * as CraftExportParser from "@stash/migrate-craft/craft-export-parser";
+import * as BatchImporter from "@stash/migrate-importer/batch-importer";
+import type * as StashApiClient from "@stash/migrate-importer/stash-api-client";
+import * as MozLz4 from "@stash/migrate-zen/mozlz4";
+import * as ZenSessionParser from "@stash/migrate-zen/zen-session-parser";
 
 /**
  * `import --zen <file> | --craft <dir> [--dry-run] [--batch-size <n>]`. The api client comes in as

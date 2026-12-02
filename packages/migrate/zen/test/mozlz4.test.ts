@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 import * as MozLz4 from "../src/mozlz4.ts";
-import * as Encode from "./mozlz4-encode.ts";
+import * as Encode from "../src/testing.ts";
 
 const text = (value: string): Uint8Array => new TextEncoder().encode(value);
 

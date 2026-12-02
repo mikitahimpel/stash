@@ -23,7 +23,8 @@ so every package keeps `"lint": "oxlint ."`. Override globs are relative to the 
 | `packages/mcp/**`, `apps/mcp/**` | `contracts-*`, `mcp-*`, `config-*` |
 | `packages/web/**`, `apps/web/**` | `contracts-*`, `web-*`, `config-*` |
 | `packages/extension/**`, `apps/extension/**` | `contracts-*`, `ext-*`, `config-*` |
-| `apps/mac-agent/**`, `apps/migrate/**` | `contracts-*`, `config-*` |
+| `packages/migrate/**`, `apps/migrate/**` | `contracts-*`, `migrate-*`, `config-*` |
+| `apps/mac-agent/**` | `contracts-*`, `config-*` |
 
 ## Relative imports
 

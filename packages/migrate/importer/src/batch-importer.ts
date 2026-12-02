@@ -1,9 +1,9 @@
 import * as Links from "@stash/contracts-api/links";
 import * as Link from "@stash/contracts-domain/link";
 import { Array as Arr, Console, Data, Duration, Effect, Option, Schedule, Schema } from "effect";
-import type * as CraftExportParser from "./craft-export-parser.ts";
+import type * as CraftExportParser from "@stash/migrate-craft/craft-export-parser";
+import type * as ZenSessionParser from "@stash/migrate-zen/zen-session-parser";
 import * as StashApiClient from "./stash-api-client.ts";
-import type * as ZenSessionParser from "./zen-session-parser.ts";
 
 /**
  * Turns parsed links into `POST /links/batch` calls. The import is resume-safe: the api dedupes by

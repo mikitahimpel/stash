@@ -215,7 +215,32 @@
       }
     },
     {
-      "files": ["apps/mac-agent/**", "apps/migrate/**"],
+      "files": ["packages/migrate/**", "apps/migrate/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@stash/*",
+                  "@stash/*/**",
+                  "!@stash/contracts-*",
+                  "!@stash/contracts-*/**",
+                  "!@stash/migrate-*",
+                  "!@stash/migrate-*/**",
+                  "!@stash/config-*",
+                  "!@stash/config-*/**"
+                ],
+                "message": "migrate may only import @stash/{contracts,migrate}-* and @stash/config-* (see Context isolation rules in docs/architecture.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/mac-agent/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -230,7 +255,7 @@
                   "!@stash/config-*",
                   "!@stash/config-*/**"
                 ],
-                "message": "mac-agent and migrate may only import @stash/contracts-* and @stash/config-* (see Context isolation rules in docs/architecture.md)."
+                "message": "mac-agent may only import @stash/contracts-* and @stash/config-* (see Context isolation rules in docs/architecture.md)."
               }
             ]
           }

@@ -14,7 +14,7 @@ pnpm turbo run lint format:check typecheck test --filter=...[origin/main]
 
 A package lives at `packages/<context>/<name>` (the workspace glob is `packages/*/*`). Never nest it
 inside another package. Its name is `@stash/<prefix>-<name>`, where the prefix is `contracts`,
-`backend`, `mcp`, `web`, `ext` (extension) or `config`. Folder and file names are kebab-case.
+`backend`, `mcp`, `web`, `ext` (extension), `migrate` or `config`. Folder and file names are kebab-case.
 
 ### 1. `package.json`
 
@@ -69,7 +69,7 @@ Extend the base for your context and add the type package it needs to devDepende
 | backend, mcp, `apps/api`, `apps/mcp` | `@stash/config-tsconfig/workers.json` | `@cloudflare/workers-types` |
 | web, `apps/web` | `@stash/config-tsconfig/web.json` | — |
 | extension, `apps/extension` | `@stash/config-tsconfig/extension.json` | `@types/firefox-webext-browser` |
-| `apps/mac-agent`, `apps/migrate` | `@stash/config-tsconfig/node.json` | `@types/node` |
+| migrate, `apps/mac-agent`, `apps/migrate` | `@stash/config-tsconfig/node.json` | `@types/node` |
 
 ```jsonc
 // packages/backend/links/tsconfig.json
