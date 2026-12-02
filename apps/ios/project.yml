@@ -34,6 +34,10 @@ packages:
     path: ../../packages/ios/capture
   StashUI:
     path: ../../packages/ios/ui
+  StashLinks:
+    path: ../../packages/ios/links
+  StashOpenTabs:
+    path: ../../packages/ios/open-tabs
 targets:
   Stash:
     type: application
@@ -50,6 +54,8 @@ targets:
       - package: StashAuth
       - package: StashCapture
       - package: StashUI
+      - package: StashLinks
+      - package: StashOpenTabs
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(STASH_BUNDLE_ID)

@@ -1,6 +1,7 @@
 # Stash for iPhone (apps/ios)
 
-The iPhone app: sign-in with the web app's passkey, the **Stash** share extension, the
+The iPhone app: sign-in with the web app's passkey, the Inbox, search and Open now (kept current
+by the live stream while the app is in the foreground), the **Stash** share extension, the
 **Save to Stash** App Intent and the **Stash** Safari Web Extension, which reports the phone's open
 Safari tabs. This folder is the composition root only. The code lives in Swift
 packages under `packages/ios/` (see [packages/ios/CLAUDE.md](../../packages/ios/CLAUDE.md)):
@@ -11,23 +12,28 @@ packages under `packages/ios/` (see [packages/ios/CLAUDE.md](../../packages/ios/
 | `packages/ios/platform` | Keychain, App Group folder, background `URLSession`, passkeys, shared items, the Safari extension's native messages |
 | `packages/ios/auth` | passkey sign-in, the `ios` device and its token, the sign-in and account screens, the token's answer to the Safari extension (`WebExtensionConfig`) |
 | `packages/ios/capture` | the save queue in the App Group, its background upload, the share sheet's view |
+| `packages/ios/links` | the Inbox (New, Done), search, Done and Delete, the live stream and its catch-up |
+| `packages/ios/open-tabs` | Open now: every device's tabs, Done and Save |
 | `packages/ios/ui` | shared SwiftUI views: system controls, Liquid Glass for floating ones |
 
 ```
 apps/ios/
   project.yml                 XcodeGen spec (the .xcodeproj, Info.plists and entitlements are generated)
-  App/                        @main, the app delegate (background upload wake-ups), AppModel
+  App/                        @main, the app delegate (background upload wake-ups), AppModel,
+                              SignedInSession (the screens' models), SignedInView (the tabs)
   ShareExtension/             ShareViewController: reads the shared link, hands it to capture
   SafariExtension/            SafariWebExtensionHandler (the token for the extension) and
                               build-web-extension.sh (the Safari build of apps/extension into the bundle)
   Intents/                    SaveToStashIntent and the App Shortcut
   Shared/                     CaptureWiring, compiled into the app and the extension
-  e2e/                        StashUITests: launches the built app (XCUIApplication), the app's only tests
+  e2e/                        UI tests that launch the built app (XCUIApplication), the app's only tests:
+                              StashUITests (sign-in), StashDemoUITests (the screens, with screenshots)
 ```
 
 This code was written on a Linux host without a Swift toolchain and has **not been compiled
-yet**. The first Mac build is expected to need fixes; the checklist at the end lists the spots most
-likely to.
+yet**: the skeleton (#215), the Safari extension (#216) and the Inbox, search and Open now (#217)
+alike. The first Mac build is expected to need fixes; the checklist at the end lists the spots
+most likely to.
 
 ## How it works
 
@@ -56,8 +62,28 @@ likely to.
   signing out in the app stops them at the next call. Open now groups them under the iPhone like
   any device. An iPhone device is never marked silent, so when Safari is not running Open now keeps
   showing the last tabs it reported (to be confirmed on a device, see below).
-- **Signed out.** The app checks the token with `GET /api/auth/me` when it becomes active. A 401
-  (token revoked, device removed in Settings → Devices) signs it out. Sign out revokes the token.
+- **Screens.** Signed in, the app is a tab view: **Inbox** (the links that are not done, with
+  New and Done in its menu), **Open now** (the tabs of every device that reports, one section per
+  device), **Account**, and **search** as the tab bar's own search button. Tapping a link opens it
+  in the browser and makes a new link seen; swipe right for Done (Not done on a done link), left
+  for Delete; on a tab, right for Done (saved as done; on a Zen in control mode it also closes
+  there and the row leaves, elsewhere the tab stays open and its row says Saved) and left for
+  Save. Touch and hold gives the same and Share. A failed next page shows **Try again** at the
+  end of the list; a failed search says so only in search.
+- **Live updates.** While the app is in the foreground it holds `GET /events` (`LiveUpdates` in
+  `packages/ios/links`), the web app's rules: each event is laid over the rows in place (a new link
+  comes in at its place by the time it was saved); the stream replays nothing, so each time it
+  opens again (after a drop, or when the app comes back to the front) the app asks
+  `GET /links?updatedSince=<last event's time − 5 s>`, at most 5 pages of 100, and Open now asks
+  `GET /tabs` again (a device's `tabs.updated` taken before the set already held is dropped). A
+  dropped stream reconnects after 1 s, 2 s … up to 30 s. In the background
+  the socket is closed.
+- **Demo launch.** `-demo` starts the app signed in on invented links and tabs, with no server
+  and no Keychain (`SampleLinksService`, `SampleOpenTabsService`): for simulator screenshots and
+  `StashDemoUITests`. The same samples feed the SwiftUI previews.
+- **Signed out.** The app checks the token with `GET /api/auth/me` when it becomes active, and
+  again when a screen gets a 401. A 401 there (token revoked, device removed in Settings →
+  Devices) signs it out, and the screens' session is dropped with it. Sign out revokes the token.
 - **Passkeys need the site's association file.** The web Worker serves
   `https://<host>/.well-known/apple-app-site-association` with
   `{"webcredentials":{"apps":["<APPLE_TEAM_ID>.app.stash.ios"]}}`, from the deploy's
@@ -94,6 +120,8 @@ swift test --package-path packages/ios/api
 swift test --package-path packages/ios/platform
 swift test --package-path packages/ios/auth
 swift test --package-path packages/ios/capture
+swift test --package-path packages/ios/links
+swift test --package-path packages/ios/open-tabs
 swift build --package-path packages/ios/ui     # no tests
 
 # The Safari extension's web part (the StashSafari target also runs this before it compiles)
@@ -106,11 +134,26 @@ xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
-# The app's UI test (e2e/): launches it and finds the passkey sign-in
+# The app's UI tests (e2e/): the passkey sign-in, then the demo screens in light and dark
 xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+  -derivedDataPath build -resultBundlePath build/StashUITests.xcresult \
+  CODE_SIGNING_ALLOWED=NO test
+
+# The screenshots StashDemoUITests kept (inbox, open-now, search; -light and -dark)
+xcrun xcresulttool export attachments --path build/StashUITests.xcresult \
+  --output-path build/screens
+
+# Or by hand: the demo launch in the simulator
+xcrun simctl boot 'iPhone 17' 2>/dev/null; open -a Simulator
+xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Stash.app
+xcrun simctl launch booted app.stash.ios -demo
+xcrun simctl ui booted appearance dark       # or light
+xcrun simctl io booted screenshot inbox-dark.png
 ```
+
+`xcodebuild … test` refuses to start with an existing `-resultBundlePath`; remove
+`build/StashUITests.xcresult` before a second run.
 
 Apps hold no unit tests (`pnpm check:app-tests`): Swift tests of library code go in
 `packages/ios/<package>/Tests`, and `apps/ios/e2e/` holds only UI tests that launch the app with
@@ -174,7 +217,29 @@ of it once the team is set):
 - [ ] While `mac-agent` runs on a Mac, the iPhone shows twice in Open now: its own device and the
       iCloud copy `mac-agent` registered. Remove the iCloud one in Settings → Devices if you like;
       deduplicating them is a follow-up.
-- [ ] Dark mode, Dynamic Type at the largest size, VoiceOver labels on every button.
+- [ ] Signed in, the tab bar shows Inbox, Open now, Account and the separate search button, in
+      Liquid Glass, monochrome (no blue tint), and it shrinks when the Inbox scrolls down.
+- [ ] Inbox: the links that are not done, newest first, a dot on new ones. Tap one: Safari opens
+      it, and back in the app its dot is gone (and in the web app it is Seen). Pull to refresh.
+      Scroll to the end of a long Inbox: the next page loads once, with no duplicate rows.
+- [ ] Swipe a link right: it leaves the Inbox, shows under Show → Done, and is Done on the web.
+      Swipe it right again in Done: back in the Inbox as seen. Swipe left: Delete. Airplane mode
+      and swipe: the row comes back with "Stash can't be reached".
+- [ ] Live: with the app open, save a link on the web or from the extension: it appears at the
+      top within seconds. Mark it done on the web: it leaves the Inbox here. Edit nothing on the
+      phone, lock it for a minute, change something on the web, unlock: the change is there
+      (catch-up), without pulling to refresh.
+- [ ] Search: type a topic, results after a short pause, done links included; tapping a result
+      opens it; clearing the field shows the "Search your Stash" hint.
+- [ ] Open now: one section per device that reports, a count per device, Saved marks. Open a tab
+      on a computer: it appears within seconds. Swipe a tab right on a Zen in control mode: Done
+      and close; the tab closes in Zen and does not come back. On a view-only device or a Mac
+      agent, Done keeps the row and shows the Saved mark. Swipe left: Save, the mark appears.
+      A device that stopped reporting is listed last, "Last seen …", without Done.
+- [ ] Empty states: a new account's Inbox says "Inbox is empty"; offline on first launch says
+      "Can't load links" with **Try again** (a bordered button).
+- [ ] Dark mode, Dynamic Type at the largest size, VoiceOver labels on every button and row (a row
+      reads as one element: title, summary, "New", site, time).
 
 ## On a device: how often iOS runs the extension
 
@@ -192,8 +257,39 @@ Write the results here and in `docs/architecture.md` (Product surface, iPhone).
 
 ## Not compiled yet: the riskiest spots
 
-Fix these first if the build fails, roughly in order of likelihood. The Safari extension's spots
-(written in #216) are listed after the first ten.
+Fix these first if the build fails, roughly in order of likelihood. The Inbox, search and Open now
+(#217) first:
+
+1. **`Tab` API and `.tabBarMinimizeBehavior(.onScrollDown)`** in `App/SignedInView.swift`:
+   `Tab(_:systemImage:value:)`, `Tab(value:role: .search)` with no label, `TabView(selection:)`.
+   If the minimize behaviour does not compile, drop that one line.
+2. **Typed throws through a protocol existential**: `any LinksService` and `any OpenTabsService`
+   declare `async throws(LinksFailure)` / `throws(OpenTabsFailure)`; the models' `catch` blocks
+   compare `error == .notFound`, which needs the error inferred as the typed failure. The
+   adapters in `LinksService.swift` and `OpenTabsService.swift` rely on `do`/`catch` inferring the
+   generated error enums, as `SignInFlow` does.
+3. **Swift 6 isolation**: the `@MainActor` closures `onUnauthorized` and `deliver` (in
+   `LiveUpdates.run(deliver:)`, called from `SignedInSession`), `[weak self]` in the
+   `AppModel` closure, `SampleLinksService` / `SampleOpenTabsService` as actors with
+   `static let` sample data, and `SignOutSpy` / `Deliveries` in the tests.
+4. **`#if os(iOS)` inside a modifier chain** (`.listStyle(.insetGrouped)` in
+   `OpenTabsView.swift`), and other iOS-only modifiers that would break `swift test` on macOS:
+   the package views use only `.primaryAction`, `.swipeActions`, `.refreshable` and
+   `.searchable`, which exist on both.
+5. **`XCUIDevice.shared.appearance`**, `app.tabBars.buttons["Search"]` (the search tab's
+   label) and finding rows by identifier (`link-link-1`) in `e2e/StashDemoUITests.swift`. If the
+   rows are not found, look at `app.debugDescription` for how the List exposes them.
+6. **`LiveUpdates` tests** wait for a parked third connection (`ScriptedEvents.parked`) and then
+   cancel the run; a hang there means the stream's iteration did not end on cancellation.
+7. **XcodeGen local packages** `StashLinks` and `StashOpenTabs` (`project.yml` `packages:`), whose
+   product names must match the keys.
+8. **Imports of types used only through other modules**: `AppModel` compares `ApiTokenID?`
+   (from `StashAPI`) and now imports `StashAPI` for it. If the `MemberImportVisibility` upcoming
+   feature is ever turned on, every file must import the module of each member it uses; look
+   for the same in other files (`StashApp.swift`, `SignedInSession.swift`) then.
+
+Then the skeleton (#215) and the Safari extension (#216), whose spots come after the
+skeleton's first ten:
 
 1. **`AuthorizationController` and `ASAuthorizationResult`** in
    `packages/ios/platform/Sources/StashPlatform/PasskeyAuthenticator.swift`: the SwiftUI overlay of

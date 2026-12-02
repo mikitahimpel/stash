@@ -14,13 +14,15 @@ tested on a Mac with `swift test` and `xcodebuild` (no macOS CI job for now).
 | `platform/` | `StashPlatform` | `AppConfiguration` (from the Info.plist), `KeychainStore` / `SecretStore`, `SharedContainer` (App Group folders), `BackgroundTransfer` (background `URLSession` uploads), `SystemPasskeyAuthenticator` (passkeys via SwiftUI's `AuthorizationController`), `SharedItemReader` (the share sheet's items), `WebExtensionRequest` (a native message from the Safari extension), `DeviceInfo` |
 | `auth/` | `StashAuth` | `SignInFlow` (passkey → web session → `ios` device and token → logout), `CredentialStore` (the token in the shared Keychain), `WebExtensionConfig` (the token's answer to the Safari extension), `AccountModel`, `SignInView`, `AccountView` |
 | `capture/` | `StashCapture` | `CaptureQueue` (one request body per file in the App Group), `CaptureUploader` (background upload, what each status means), `CaptureService` (save = queue + upload), `ShareView` |
-| `ui/` | `StashUI` | shared views: `StashMark`, `StatusMessage`, `FloatingGlassBar` |
+| `links/` | `StashLinks` | `LinksService` (live and `SampleLinksService`), `LinkFeed` (a feed with changes laid over it), `LinksModel` (Inbox, search, Done, Delete), `LiveUpdates` (`GET /events` while in the foreground, catch-up with `updatedSince`), `InboxView`, `SearchView` |
+| `open-tabs/` | `StashOpenTabs` | `OpenTabsService` (live and `SampleOpenTabsService`), `OpenTabsBoard` (every device's tabs, laid over by `tabs.updated`), `OpenTabsModel` (Done, Save), `OpenTabsView` |
+| `ui/` | `StashUI` | shared views: `StashMark`, `StatusMessage`, `FloatingGlassBar`, `RemoteThumbnail` |
 
 ## May depend on
 
 - Each other, through `Package.swift` path dependencies (`.package(path: "../api")`), never by a
   relative path into another package's sources. No cycles: `ui` and `platform` depend on nothing,
-  `auth` and `capture` on `api`, `platform` and `ui`.
+  `auth` and `capture` on `api`, `platform` and `ui`; `links` and `open-tabs` on `api` and `ui`.
 - Apple's frameworks. No third-party packages unless there is no reasonable way without one.
 - Nothing from `apps/ios`: features never know the app.
 
@@ -29,8 +31,11 @@ tested on a Mac with `swift test` and `xcodebuild` (no macOS CI job for now).
 Only `platform` touches runtime services: UIKit, Security (Keychain), the App Group container,
 `URLSession` background configurations, AuthenticationServices, `NSExtensionItem`. Features use
 its types and protocols (`SecretStore`, `PasskeyAuthenticating`) and tests pass in-memory or fake
-versions (`InMemorySecretStore`). The generated `StashAPI` client does plain `URLSession` HTTP and
-is the exception, as the api context's own client. `apps/ios` wires the live versions.
+versions (`InMemorySecretStore`). A feature that talks to the api does it through its own
+service protocol (`LinksService`, `OpenTabsService`) with an in-memory `Sample…` version that
+tests, SwiftUI previews and the app's `-demo` launch share. The generated `StashAPI` client does
+plain `URLSession` HTTP and is the exception, as the api context's own client. `apps/ios` wires
+the live versions.
 
 ## Rules
 
