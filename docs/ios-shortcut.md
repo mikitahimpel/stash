@@ -1,5 +1,14 @@
 # Saving links from iPhone (Apple Shortcut)
 
+**The Stash app comes first.** Stash for iPhone ([apps/ios](../apps/ios/README.md), on its way to
+TestFlight) signs in with your passkey and puts **Stash** in the Share sheet of every app; its
+saves upload in the background, also after you go offline. It also adds the **Save to Stash**
+action to Shortcuts, Spotlight and the Action button. It needs no setup on the web, only a passkey
+(Settings → Account).
+
+The Shortcut below is the fallback: until you have the app, without a passkey, or on a device
+that can't run it.
+
 Open the web app's **Connect** page and pick **iPhone / iPad**. The guide there creates the
 device, prefills every value from your deploy and turns to **Connected ✓** when the first link
 arrives. This page is the reference behind it.

@@ -24,6 +24,7 @@ Nothing else is needed for stage `prod`. Everything else is optional there:
 |---|---|
 | `OWNER_EMAIL` | no owner sign-in on a new deploy. Personal: set it in your own `.env` or shell, never in a committed file. See [The owner's first sign-in](#the-owners-first-sign-in) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret) | no Sign in with Google: the button is hidden and `/api/auth/google/*` answers **503** `NotConfigured`. Passkeys work. See [below](#google-sign-in) |
+| `APPLE_TEAM_ID` | `/.well-known/apple-app-site-association` answers **404**, so the iPhone app cannot sign in with the site's passkeys. Not a secret but the owner's: set it in your own `.env` or shell, never in a committed file. `APPLE_BUNDLE_ID` overrides the app's bundle id (default `app.stash.ios`). See [apps/ios/README.md](../apps/ios/README.md) |
 | `ANTHROPIC_API_KEY` (secret) | the enrichment consumer fails each message and the queue retries it |
 | `STASH_DOMAIN` | stage `prod` uses the committed hostname (`PROD_DOMAIN` in [`alchemy.run.ts`](../alchemy.run.ts), committed at the owner's request). Any other stage has no custom domain. Set it empty to keep a stage on `workers.dev` |
 | `STASH_WEB_ORIGIN`, `STASH_MCP_ORIGIN` | read only without a domain, then derived: `https://stash-web.<subdomain>.workers.dev`, `https://stash-mcp.<subdomain>.workers.dev`. With a domain both origins are `https://<domain>` |
@@ -117,7 +118,7 @@ other stages the storage gets Alchemy's derived names (`stash-<LogicalId>-<stage
 |---|---|---|
 | `Api` | Worker `stash-api` | `fetch`, `queue` and `scheduled` handlers. Cron Triggers `0 3 * * *`, `0 6 * * 1` and `0 * * * *` (UTC) |
 | `Mcp` | Worker `stash-mcp` | Service Binding `API` → `stash-api`. With a domain it is reached through `Web`, and keeps its `workers.dev` address for old connectors |
-| `Web` | Worker `stash-web` | Workers Static Assets with SPA fallback, and a Worker (`apps/web/src/web-worker.ts`) that runs first for every path but `/assets/*` and `/downloads/*`. It forwards `/api` and `/api/*` to `stash-api` through the Service Binding `API`, with the `/api` prefix stripped (the SPA calls `/api` on its own origin). With a domain it also holds the custom domain, the Service Binding `MCP` → `stash-mcp`, and the redirect of its old address (see [Custom domain](#custom-domain)) |
+| `Web` | Worker `stash-web` | Workers Static Assets with SPA fallback, and a Worker (`apps/web/src/web-worker.ts`) that runs first for every path but `/assets/*` and `/downloads/*`. It forwards `/api` and `/api/*` to `stash-api` through the Service Binding `API`, with the `/api` prefix stripped (the SPA calls `/api` on its own origin). With a domain it also holds the custom domain, the Service Binding `MCP` → `stash-mcp`, and the redirect of its old address (see [Custom domain](#custom-domain)). It answers `/.well-known/apple-app-site-association` itself, from `APPLE_TEAM_ID` (404 without it) |
 | — | Custom domain on `Web` | with a domain only: the hostname attached to `stash-web`. Cloudflare creates its DNS record and certificate |
 | `Database` | D1 database | `apps/api/migrations` applied on every deploy, tracked in `__alchemy_migrations` |
 | `EnrichmentQueue` | Queue | producer on `Api` |

@@ -86,6 +86,11 @@ export default Alchemy.Stack(
     const googleFakeIdp = dev
       ? yield* Config.option(Config.String("GOOGLE_FAKE_IDP"))
       : Option.none<string>();
+    // The iPhone app's passkeys (#215): the `Web` Worker serves apple-app-site-association with
+    // `<APPLE_TEAM_ID>.<bundle id>`. The Team ID is not secret but is the owner's, so it comes from
+    // env only; without it the file is a 404 and the app cannot sign in with a passkey.
+    const appleTeamId = yield* Config.option(Config.String("APPLE_TEAM_ID"));
+    const appleBundleId = yield* Config.option(Config.String("APPLE_BUNDLE_ID"));
     const mcpPort = yield* Config.Port("STASH_MCP_PORT").pipe(Config.withDefault(8790));
     // The classifier's key, bound as `secret_text`. `alchemy dev` never reads it, so local dev stays
     // credential-free (the enrichment consumer then retries each message, see apps/api/src/worker.ts).
@@ -303,6 +308,8 @@ export default Alchemy.Stack(
         API: api,
         ...(Option.isSome(domain) ? { MCP: mcp } : {}),
         STASH_WEB_ORIGIN: origins.web,
+        ...optional("APPLE_TEAM_ID", appleTeamId),
+        ...optional("APPLE_BUNDLE_ID", appleBundleId),
       },
       ...(Option.isSome(domain) ? { domain: domain.value } : {}),
       assets: {

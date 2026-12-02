@@ -184,3 +184,56 @@ describe("web worker", () => {
     expect(response).toBe(answer);
   });
 });
+
+describe("apple-app-site-association", () => {
+  const path = "/.well-known/apple-app-site-association";
+  // A synthetic Team ID: the real one comes from env and is never committed.
+  const teamId = "ABCDE12345";
+
+  it("lets the iPhone app use the site's passkeys when the Team ID is set", async () => {
+    const { env, seen } = moved();
+    const response = await WebWorker.fetch(new Request(`${site}${path}`), {
+      ...env,
+      APPLE_TEAM_ID: teamId,
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json");
+    expect(await response.json()).toEqual({
+      webcredentials: { apps: [`${teamId}.app.stash.ios`] },
+    });
+    expect(seen).toEqual([]);
+  });
+
+  it("uses the bundle id from env when one is set", async () => {
+    const { env } = moved();
+    const response = await WebWorker.fetch(new Request(`${site}${path}`), {
+      ...env,
+      APPLE_TEAM_ID: teamId,
+      APPLE_BUNDLE_ID: "com.example.stash",
+    });
+    expect(await response.json()).toEqual({
+      webcredentials: { apps: [`${teamId}.com.example.stash`] },
+    });
+  });
+
+  it("answers on the old workers.dev host too, without a redirect", async () => {
+    const { env } = moved();
+    const response = await WebWorker.fetch(new Request(`${oldHost}${path}`), {
+      ...env,
+      APPLE_TEAM_ID: teamId,
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("is a 404 without a Team ID, or with one that is not 10 letters and digits", async () => {
+    const { env, seen } = moved();
+    for (const value of [undefined, "", "abcde12345", "ABCDE1234", "ABCDE12345.x"]) {
+      const response = await WebWorker.fetch(new Request(`${site}${path}`), {
+        ...env,
+        ...(value === undefined ? {} : { APPLE_TEAM_ID: value }),
+      });
+      expect(response.status).toBe(404);
+    }
+    expect(seen).toEqual([]);
+  });
+});

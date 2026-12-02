@@ -19,8 +19,9 @@ import CopyValue from "./copy-value.vue";
 import GuideWait from "./guide-wait.vue";
 import SetUpStep from "./set-up-step.vue";
 
-// iPhone / iPad: a two-action Shortcut in the Share sheet that opens `/save` in Safari. Advanced:
-// a Shortcut that posts with a token, and a bookmarklet for any browser.
+// iPhone / iPad: the Stash app comes first (it signs in with a passkey by itself, so it needs no
+// setup here). The fallback is a two-action Shortcut in the Share sheet that opens `/save` in
+// Safari. Advanced: a Shortcut that posts with a token, and a bookmarklet for any browser.
 const origin = PageOrigin.pageOrigin();
 const shortcutLabel =
   "The Shortcut: Receive URLs from Share Sheet, then Open URLs with the address below and the Shortcut Input";
@@ -43,61 +44,72 @@ const makeToken = async () => {
 
 <template>
   <div class="flex min-w-0 flex-col gap-6" data-guide="iphone">
-    <StepList>
-      <SetUpStep
-        :number="1"
-        title="Create a device for this iPhone"
-        kind="ios"
-        default-name="iPhone"
-        :with-token="false"
-        action="Create device"
-        :device="device"
-        @done="(created) => (device = created)"
-      />
-      <Step :number="2" title="Make the Shortcut">
-        <template v-if="device !== undefined">
-          <p class="text-body text-muted-foreground">
-            In <span class="text-foreground">Shortcuts</span>, tap +, name it “Save to Stash”, and
-            in its details turn on <span class="text-foreground">Show in Share Sheet</span>. Then
-            add these two actions:
-          </p>
-          <Card data-test="shortcut-mock" v-bind="{ role: 'img', 'aria-label': shortcutLabel }">
-            <ul>
-              <ListRow as="li">
-                <template #leading><Share :size="16" aria-hidden="true" /></template>
-                <template #title
-                  ><ListRowTitle>Receive URLs from Share Sheet</ListRowTitle></template
-                >
-                <template #meta><span>URLs and Safari web pages</span></template>
-              </ListRow>
-              <ListRow as="li">
-                <template #leading><Globe :size="16" aria-hidden="true" /></template>
-                <template #title><ListRowTitle>Open URLs</ListRowTitle></template>
-                <template #meta><span>the address below, then Shortcut Input</span></template>
-              </ListRow>
-            </ul>
-          </Card>
-          <p class="text-body text-muted-foreground">
-            In Open URLs, paste this address, then add the
-            <span class="text-foreground">Shortcut Input</span> variable right after “url=”:
-          </p>
-          <CopyValue label="Shortcut URL" :value="ConnectValues.shortcutUrl(origin, device.id)" />
-        </template>
-        <p v-else class="text-body text-muted-foreground">Create the device first.</p>
-      </Step>
-      <Step :number="3" title="Share a page to Stash">
-        <p class="text-body text-muted-foreground">
-          In Safari, tap Share and pick “Save to Stash”. Safari opens Stash and saves the link. The
-          first time, sign in there.
-        </p>
-        <GuideWait
-          v-if="device !== undefined"
-          :awaited="{ _tag: 'Device', deviceId: device.id }"
-          waiting="Waiting for your first save…"
-          contact="this iPhone got in touch"
+    <div class="flex min-w-0 flex-col gap-2" data-test="iphone-app">
+      <p class="text-label">The Stash app</p>
+      <p class="text-body text-muted-foreground">
+        Stash for iPhone signs in with your passkey and puts Stash in the Share sheet of every app,
+        also offline. It is on its way to TestFlight. Until you have it, or if you have no passkey
+        yet, set up the Shortcut below.
+      </p>
+    </div>
+    <div class="flex min-w-0 flex-col gap-2">
+      <p class="text-label">The Shortcut</p>
+      <StepList>
+        <SetUpStep
+          :number="1"
+          title="Create a device for this iPhone"
+          kind="ios"
+          default-name="iPhone"
+          :with-token="false"
+          action="Create device"
+          :device="device"
+          @done="(created) => (device = created)"
         />
-      </Step>
-    </StepList>
+        <Step :number="2" title="Make the Shortcut">
+          <template v-if="device !== undefined">
+            <p class="text-body text-muted-foreground">
+              In <span class="text-foreground">Shortcuts</span>, tap +, name it “Save to Stash”, and
+              in its details turn on <span class="text-foreground">Show in Share Sheet</span>. Then
+              add these two actions:
+            </p>
+            <Card data-test="shortcut-mock" v-bind="{ role: 'img', 'aria-label': shortcutLabel }">
+              <ul>
+                <ListRow as="li">
+                  <template #leading><Share :size="16" aria-hidden="true" /></template>
+                  <template #title
+                    ><ListRowTitle>Receive URLs from Share Sheet</ListRowTitle></template
+                  >
+                  <template #meta><span>URLs and Safari web pages</span></template>
+                </ListRow>
+                <ListRow as="li">
+                  <template #leading><Globe :size="16" aria-hidden="true" /></template>
+                  <template #title><ListRowTitle>Open URLs</ListRowTitle></template>
+                  <template #meta><span>the address below, then Shortcut Input</span></template>
+                </ListRow>
+              </ul>
+            </Card>
+            <p class="text-body text-muted-foreground">
+              In Open URLs, paste this address, then add the
+              <span class="text-foreground">Shortcut Input</span> variable right after “url=”:
+            </p>
+            <CopyValue label="Shortcut URL" :value="ConnectValues.shortcutUrl(origin, device.id)" />
+          </template>
+          <p v-else class="text-body text-muted-foreground">Create the device first.</p>
+        </Step>
+        <Step :number="3" title="Share a page to Stash">
+          <p class="text-body text-muted-foreground">
+            In Safari, tap Share and pick “Save to Stash”. Safari opens Stash and saves the link.
+            The first time, sign in there.
+          </p>
+          <GuideWait
+            v-if="device !== undefined"
+            :awaited="{ _tag: 'Device', deviceId: device.id }"
+            waiting="Waiting for your first save…"
+            contact="this iPhone got in touch"
+          />
+        </Step>
+      </StepList>
+    </div>
 
     <Disclosure summary="Advanced: save without opening Safari, or from any browser">
       <div class="flex min-w-0 flex-col gap-2">

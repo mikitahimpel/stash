@@ -1,0 +1,178 @@
+# Stash for iPhone (apps/ios)
+
+The iPhone app: sign-in with the web app's passkey, the **Stash** share extension and the
+**Save to Stash** App Intent. This folder is the composition root only. The code lives in Swift
+packages under `packages/ios/` (see [packages/ios/CLAUDE.md](../../packages/ios/CLAUDE.md)):
+
+| Package | Job |
+|---|---|
+| `packages/ios/api` | the generated API client (`pnpm codegen`, see its README) |
+| `packages/ios/platform` | Keychain, App Group folder, background `URLSession`, passkeys, shared items |
+| `packages/ios/auth` | passkey sign-in, the `ios` device and its token, the sign-in and account screens |
+| `packages/ios/capture` | the save queue in the App Group, its background upload, the share sheet's view |
+| `packages/ios/ui` | shared SwiftUI views: system controls, Liquid Glass for floating ones |
+
+```
+apps/ios/
+  project.yml                 XcodeGen spec (the .xcodeproj, Info.plists and entitlements are generated)
+  App/                        @main, the app delegate (background upload wake-ups), AppModel
+  ShareExtension/             ShareViewController: reads the shared link, hands it to capture
+  Intents/                    SaveToStashIntent and the App Shortcut
+  Shared/                     CaptureWiring, compiled into the app and the extension
+  e2e/                        StashUITests: launches the built app (XCUIApplication), the app's only tests
+```
+
+This code was written on a Linux host without a Swift toolchain and has **not been compiled
+yet**. The first Mac build is expected to need fixes; the checklist at the end lists the spots most
+likely to.
+
+## How it works
+
+- **Sign-in.** `POST /api/auth/passkey/options` → the system passkey sheet
+  (`ASAuthorizationPlatformPublicKeyCredentialProvider`, relying party = the web host) →
+  `POST /api/auth/passkey/sign-in`, which opens a web session. With that session the app calls
+  `POST /api/devices` (`kind: "ios"`) and `POST /api/tokens`, then `POST /api/auth/logout`. The
+  session cookie only ever lives in an ephemeral `URLSession`. The device token goes to the shared
+  Keychain group `<Team ID>.app.stash.ios.shared`, where the extension reads it. No api change was
+  needed for this.
+- **Saving.** The share extension and the App Intent write the body of `POST /api/links` as one
+  JSON file per link into `capture-queue/` in the App Group `group.app.stash.ios`, then upload the
+  files with a background `URLSession` (`<bundle id>.capture`). A file is deleted on 2xx or 400 and
+  kept otherwise; the app uploads what is left each time it becomes active. A link uploaded twice
+  is harmless: saving is idempotent per canonical URL.
+- **Signed out.** The app checks the token with `GET /api/auth/me` when it becomes active. A 401
+  (token revoked, device removed in Settings → Devices) signs it out. Sign out revokes the token.
+- **Passkeys need the site's association file.** The web Worker serves
+  `https://<host>/.well-known/apple-app-site-association` with
+  `{"webcredentials":{"apps":["<APPLE_TEAM_ID>.app.stash.ios"]}}`, from the deploy's
+  `APPLE_TEAM_ID` (404 without it). See [docs/deploy.md](../../docs/deploy.md).
+
+## What a build needs
+
+- A Mac with Xcode 26 (iOS 26 SDK, Swift 6.2) and the iPhone 17 simulator.
+- Node 24 and pnpm (the version in the root `package.json`): the Swift client is generated.
+- `xcodegen`. Install it the way the Mac records its tools (on the owner's Mac, the `homebrew`
+  list of the dotfiles flake), not by hand.
+- For signing only: the Apple Team ID in `APPLE_TEAM_ID` (developer.apple.com → Membership).
+  It is personal: set it in the shell, never in a committed file.
+
+Identifiers (change them in `project.yml` settings and in the Worker's `APPLE_BUNDLE_ID` together):
+
+| What | Value |
+|---|---|
+| App bundle id | `app.stash.ios` (`STASH_BUNDLE_ID`) |
+| Share extension | `app.stash.ios.share` |
+| App Group | `group.app.stash.ios` |
+| Keychain group | `$(AppIdentifierPrefix)app.stash.ios.shared` |
+| Associated domain | `webcredentials:stash.mikitahimpel.com` (`STASH_HOST`) |
+
+## Commands (on the Mac, from the repo root)
+
+```sh
+pnpm install
+pnpm codegen                                   # Swift client + fixtures into packages/ios/api
+
+# Package tests (macOS host), one package at a time
+swift test --package-path packages/ios/api
+swift test --package-path packages/ios/platform
+swift test --package-path packages/ios/auth
+swift test --package-path packages/ios/capture
+swift build --package-path packages/ios/ui     # no tests
+
+# The app for the simulator, unsigned
+cd apps/ios
+xcodegen generate
+xcodebuild -project Stash.xcodeproj -scheme Stash \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+# The app's UI test (e2e/): launches it and finds the passkey sign-in
+xcodebuild -project Stash.xcodeproj -scheme Stash \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+```
+
+Apps hold no unit tests (`pnpm check:app-tests`): Swift tests of library code go in
+`packages/ios/<package>/Tests`, and `apps/ios/e2e/` holds only UI tests that launch the app with
+`XCUIApplication`, without `@testable import`.
+
+The scheme runs `pnpm codegen` as a build pre-action, so an Xcode build regenerates the client by
+itself (it adds `/opt/homebrew/bin` and `/usr/local/bin` to `PATH` for `pnpm`).
+
+### Signed build and TestFlight
+
+```sh
+cd apps/ios
+APPLE_TEAM_ID=<Team ID> xcodegen generate     # writes DEVELOPMENT_TEAM into the project
+open Stash.xcodeproj                           # first time: let Xcode create the App IDs
+xcodebuild -project Stash.xcodeproj -scheme Stash -destination 'generic/platform=iOS' \
+  -archivePath build/Stash.xcarchive -allowProvisioningUpdates archive
+xcodebuild -exportArchive -archivePath build/Stash.xcarchive -exportPath build/export \
+  -exportOptionsPlist <a plist with method app-store-connect and destination upload> \
+  -allowProvisioningUpdates
+```
+
+Before the first signed build, in the Apple Developer account (Xcode's automatic signing does most
+of it once the team is set):
+
+1. App IDs `app.stash.ios` and `app.stash.ios.share`, both with **App Groups**
+   (`group.app.stash.ios`) and **Keychain Sharing**; the app also with **Associated Domains**.
+2. An App Store Connect record for `app.stash.ios`, for TestFlight.
+3. Deploy the web Worker with `APPLE_TEAM_ID` set (docs/deploy.md), then check the file:
+   `curl -s https://stash.mikitahimpel.com/.well-known/apple-app-site-association` answers the
+   JSON above. Apple's CDN caches it; a fresh install may take a while to see a change. For
+   development, `webcredentials:stash.mikitahimpel.com?mode=developer` with Developer Mode on
+   the phone skips the CDN.
+
+## Check by hand (simulator first, then a device)
+
+- [ ] The app opens on the sign-in screen: the Stash mark, **Sign in with passkey** (glass,
+      monochrome) and **No passkey yet? Make one on the web**.
+- [ ] Sign in with a passkey made on the web (iCloud Keychain): Face ID, then the account screen.
+      Settings → Devices on the web lists a new **iPhone** device; Settings → Developer lists its
+      token. No session is left behind (`auth/logout` ran).
+- [ ] Cancel the passkey sheet: no error text. A passkey of another site: the "can't sign in" text.
+- [ ] Safari → Share → **Stash**: "Saved to Stash", the sheet closes by itself, and the link shows
+      in the web Inbox within seconds, attributed to the iPhone.
+- [ ] Airplane mode, share a page: still "Saved to Stash"; the account screen shows "1 save
+      waiting"; turn the network on: it uploads and the count goes to 0.
+- [ ] Share while signed out: "Kept for later"; after sign-in the link uploads.
+- [ ] Shortcuts → **Save to Stash** with a URL; Spotlight and the Action button find it.
+- [ ] Revoke the token on the web, bring the app to the front: it shows sign-in again.
+- [ ] **Sign out**: confirmation, then sign-in; the device's token is revoked on the web.
+- [ ] Dark mode, Dynamic Type at the largest size, VoiceOver labels on every button.
+
+## Not compiled yet: the riskiest spots
+
+Fix these first if the build fails, roughly in order of likelihood:
+
+1. **`AuthorizationController` and `ASAuthorizationResult`** in
+   `packages/ios/platform/Sources/StashPlatform/PasskeyAuthenticator.swift`: the SwiftUI overlay of
+   AuthenticationServices (`performRequest(_:)`, `case .passkeyAssertion`). Check the case name and
+   whether `AuthorizationController` can be stored in a `@MainActor` struct.
+2. **Swift 6 concurrency** around the app delegate's `completionHandler`
+   (`apps/ios/App/AppDelegate.swift`, `nonisolated(unsafe)`), the `@MainActor @Sendable` handler in
+   `BackgroundTransfer` (it remembers events that end before the handler arrives), and
+   `SharedItemReader`'s `@MainActor` loaders with `@Sendable` completion closures (NSItemProvider
+   calls them off the main thread).
+3. **`BackgroundTransfer`** (`NSObject` + `Sendable` + `Mutex<URLSession?>`): if the compiler
+   rejects `Sendable` on the `NSObject` subclass, use `@unchecked Sendable` with a comment.
+4. **App Intents**: `static let title` / `static let description` on `SaveToStashIntent` under
+   Swift 6, the optional `@Parameter`, and the App Shortcut phrase (it must contain
+   `\(.applicationName)`).
+5. **XcodeGen**: build settings inside `info.properties` and `entitlements.properties`
+   (`$(STASH_BUNDLE_ID)`, `$(AppIdentifierPrefix)`), `${APPLE_TEAM_ID}` left empty when unset, and
+   the scheme `preActions` running before the package build, and the `StashUITests` target
+   (`bundle.ui-testing`, `TEST_TARGET_NAME`).
+6. **Liquid Glass APIs**: `.buttonStyle(.glass)`, `.buttonStyle(.glassProminent)` and
+   `GlassEffectContainer(spacing:)` in `packages/ios/ui` and `packages/ios/auth`.
+7. **Keychain in the simulator** without signing: `AppIdentifierPrefix` is empty, the access
+   group does not match and `SecItem…` answers `-34018`. Sign for the simulator ("Sign to Run
+   Locally" with the team) to test sign-in there.
+8. **Typed throws**: the `switch error` blocks in `SignInFlow.swift` must stay exhaustive over the
+   generated error enums; a contract change that adds an error case breaks them on purpose.
+9. **Package tests on macOS**: `SharedItemReader` and the UIKit parts are behind `#if os(iOS)`;
+   `Data.WritingOptions.completeFileProtectionUntilFirstUserAuthentication` must exist on macOS.
+10. **App icon**: there is no asset catalog yet. TestFlight refuses a build without an icon; add
+    `App/Assets.xcassets` with a 1024 px `AppIcon` (from the web app's logo,
+    `apps/web/scripts/brand-icons.ts`) and `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`.

@@ -16,6 +16,7 @@ apps/                 bin: entry points only (wiring, configs, manifests, migrat
   mac-agent/          Node process under launchd, reads Safari iCloud Tabs              → apps/mac-agent/CLAUDE.md
   migrate/            one-off import CLI (Zen sessions, Craft export)                   → apps/migrate/CLAUDE.md
   codegen/            writes the Swift API client into packages/ios/api (`pnpm codegen`) → apps/codegen/CLAUDE.md
+  ios/                iPhone app: XcodeGen project, app, share extension, App Intent (Swift) → apps/ios/README.md
 packages/             lib: all the code, each package with its unit tests
   contracts/          the ONLY code shared across contexts (domain schemas, HttpApi, openapi.json, swift-gen) → packages/contracts/CLAUDE.md
   backend/            api features (links, enrichment, search, tabs, auth, users, digest), server → packages/backend/CLAUDE.md
@@ -24,7 +25,7 @@ packages/             lib: all the code, each package with its unit tests
   extension/          extension features                                                → packages/extension/CLAUDE.md
   migrate/            import parsers (Zen, Craft) and the batch importer                → packages/migrate/CLAUDE.md
   mac-agent/          mac-agent features: cloud-tabs (Safari's database), tab-sync      → packages/mac-agent/CLAUDE.md
-  ios/                Swift packages, outside pnpm: api/ (generated client, see its README) → packages/ios/api/README.md
+  ios/                Swift packages, outside pnpm: api/ (generated client), platform/, auth/, capture/, ui/ → packages/ios/CLAUDE.md
   config/             tsconfig/ (per-context bases), oxlint/ (shared config + boundary rules), vitest/ (shared base), app-tests/ (the apps/ test rule)
 docs/                 architecture.md, contributing.md (how to add a package), deploy.md, native.md (plan)
 ```
@@ -90,6 +91,7 @@ two `pnpm turbo run …` at once. Prefer `--filter=...[origin/main]` to a full r
 | `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
 | `apps/codegen` | `contracts/*` |
 | `packages/ios/*` (Swift) | each other; no pnpm package, reads only the generated sources |
+| `apps/ios` (Swift) | `packages/ios/*` |
 | `packages/config/*` | — (consumed by all, as dev tooling) |
 
 - Package names carry the context prefix: `@stash/contracts-*`, `@stash/backend-*`, `@stash/mcp-*`,
