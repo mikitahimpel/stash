@@ -5,8 +5,11 @@ import * as Tag from "@stash/contracts-domain/tag";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import * as Security from "./security.ts";
+import * as Timestamp from "@stash/contracts-domain/timestamp";
 
-export const SearchMode = Schema.Literals(["hybrid", "keyword", "semantic"]);
+export const SearchMode = Schema.Literals(["hybrid", "keyword", "semantic"]).annotate({
+  identifier: "SearchMode",
+});
 export type SearchMode = typeof SearchMode.Type;
 
 /**
@@ -22,20 +25,20 @@ export const SearchQuery = Schema.Struct({
   tag: Schema.optionalKey(Tag.TagName),
   space: Schema.optionalKey(Space.SpaceName),
   deviceId: Schema.optionalKey(Device.DeviceId),
-  since: Schema.optionalKey(Schema.DateTimeUtcFromString),
-});
+  since: Schema.optionalKey(Timestamp.Timestamp),
+}).annotate({ identifier: "SearchQuery" });
 export type SearchQuery = typeof SearchQuery.Type;
 
 /** A match. Higher `score` ranks first; scores compare only within one response. */
 export const SearchHit = Schema.Struct({
   link: Link.Link,
   score: Schema.Finite,
-});
+}).annotate({ identifier: "SearchHit" });
 export type SearchHit = typeof SearchHit.Type;
 
 export const SearchResults = Schema.Struct({
   hits: Schema.Array(SearchHit),
-});
+}).annotate({ identifier: "SearchResults" });
 export type SearchResults = typeof SearchResults.Type;
 
 export class SearchGroup extends HttpApiGroup.make("search")

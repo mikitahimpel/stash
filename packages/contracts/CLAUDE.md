@@ -10,8 +10,8 @@ contracts. Contracts depend on no context.
 
 | Package | Name | Contents |
 |---|---|---|
-| `domain/` | `@stash/contracts-domain` | Effect Schema for link (with the optional `post` of a link to a post on X), stream events (`./link-event`: link changes, `tabs.updated`, a device's new tab set, and `device.updated`), tag, device (with its `mode`, `view` or `control`, #196), tab (with the optional window, last active time and icon of a tab, and `SavedTab`), command, token, digest, user and account (`./user`: role, daily AI quota, today's AI use), invite (`./invite`), sign-in methods (`./sign-in`: passkeys, linked Google accounts, WebAuthn ceremony JSON), and tagged errors |
-| `api/` | `@stash/contracts-api` | `HttpApi` definition with groups links, search, tabs (`GET /tabs` with each device's `lastSeenAt` and `silent`, #224), devices (`DELETE /devices/:id` removes one), tokens, auth, digest, pairings, connect, members (`./members`: the caller's account, and for the owner the list and removing a member), invites (`./invites`: owner-only create / list / revoke, and the open `check`), events (`GET /events`, the live stream: a WebSocket of `LinkEvent` JSON texts from `@stash/contracts-domain/link-event`, 426 for a plain request), signIn (`./sign-in`: passkeys, Google, linking); plus `InternalApi` (`./internal-api`) for Worker-to-Worker calls |
+| `domain/` | `@stash/contracts-domain` | Effect Schema for timestamp (`./timestamp`, every time field), link (with the optional `post` of a link to a post on X), stream events (`./link-event`: link changes, `tabs.updated`, a device's new tab set, and `device.updated`), tag, device (with its `mode`, `view` or `control`, #196), tab (with the optional window, last active time and icon of a tab, and `SavedTab`), command, token, digest, user and account (`./user`: role, daily AI quota, today's AI use), invite (`./invite`), sign-in methods (`./sign-in`: passkeys, linked Google accounts, WebAuthn ceremony JSON), and tagged errors |
+| `api/` | `@stash/contracts-api` | `HttpApi` definition with groups links, search, tabs (`GET /tabs` with each device's `lastSeenAt` and `silent`, #224), devices (`DELETE /devices/:id` removes one), tokens, auth, digest, pairings, connect, members (`./members`: the caller's account, and for the owner the list and removing a member), invites (`./invites`: owner-only create / list / revoke, and the open `check`), events (`GET /events`, the live stream: a WebSocket of `LinkEvent` JSON texts from `@stash/contracts-domain/link-event`, 426 for a plain request), signIn (`./sign-in`: passkeys, Google, linking); plus `InternalApi` (`./internal-api`) for Worker-to-Worker calls. `openapi.json` is the committed OpenAPI spec of `StashApi`, with `LinkEvent` added (`src/link-event-component.ts`) |
 
 ## May depend on
 
@@ -43,6 +43,15 @@ and no implementations. Servers and clients live in their own contexts.
   the change.
 - Model errors as tagged error schemas in `domain` and attach them to endpoints in `api`.
 - Keep validation in schemas (brands, filters) so every client gets the same rules.
+- Every exported schema gets an `identifier` equal to its name, so `openapi.json` has a named
+  component for it. On a transformation (a `decodeTo`, `Trim`, a tagged error) use
+  `Schema.annotateEncoded({ identifier })`: a plain `annotate` gives the component `<Id>Encoded`.
+  A schema used only in a query or path gets none when the HTTP layer re-encodes it (`PageSize`).
+- Every time field is `Timestamp.Timestamp` (`domain/src/timestamp.ts`), never
+  `Schema.DateTimeUtcFromString` directly.
+- After changing a schema or an endpoint, run `pnpm --filter @stash/contracts-api openapi` and
+  commit `api/openapi.json`. `api/test/openapi.test.ts` fails while it is stale. Read its diff: it
+  is what the change does to the wire format for every client.
 
 ## HTTP mapping (`api/`)
 

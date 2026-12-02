@@ -8,24 +8,24 @@ import * as Security from "./security.ts";
 export const RegisterDevice = Schema.Struct({
   name: Device.DeviceName,
   kind: Device.DeviceKind,
-});
+}).annotate({ identifier: "RegisterDevice" });
 export type RegisterDevice = typeof RegisterDevice.Type;
 
 /** The body of `PATCH /devices/:id`: what the device's user may change about it. */
 export const UpdateDevice = Schema.Struct({
   mode: Device.DeviceMode,
-});
+}).annotate({ identifier: "UpdateDevice" });
 export type UpdateDevice = typeof UpdateDevice.Type;
 
 export const ListCommandsQuery = Schema.Struct({
   status: Schema.optionalKey(Command.CommandStatus),
-});
+}).annotate({ identifier: "ListCommandsQuery" });
 export type ListCommandsQuery = typeof ListCommandsQuery.Type;
 
 /** How a device reports a command's outcome. */
 export const AckCommand = Schema.Struct({
   status: Schema.Literals(["done", "failed"]),
-});
+}).annotate({ identifier: "AckCommand" });
 export type AckCommand = typeof AckCommand.Type;
 
 const DeviceIdParams = { id: Device.DeviceId };

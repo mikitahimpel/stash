@@ -7,7 +7,7 @@ import * as Security from "./security.ts";
 
 export const CreateToken = Schema.Struct({
   deviceId: Device.DeviceId,
-});
+}).annotate({ identifier: "CreateToken" });
 export type CreateToken = typeof CreateToken.Type;
 
 export class TokensGroup extends HttpApiGroup.make("tokens")

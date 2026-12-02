@@ -8,16 +8,20 @@ import * as Security from "./security.ts";
 // Passkeys and Sign in with Google (#178), and the linked ways to sign in of a user.
 
 /** Signed in. The response also sets the session cookie. */
-export const SignedIn = Schema.Struct({ me: Security.UserPrincipal });
+export const SignedIn = Schema.Struct({ me: Security.UserPrincipal }).annotate({
+  identifier: "SignedIn",
+});
 export type SignedIn = typeof SignedIn.Type;
 
 export const PasskeySignIn = Schema.Struct({
   challengeId: SignIn.ChallengeId,
   credential: SignIn.PasskeyCredential,
-});
+}).annotate({ identifier: "PasskeySignIn" });
 export type PasskeySignIn = typeof PasskeySignIn.Type;
 
-export const PasskeySignUpOptions = Schema.Struct({ invite: Invite.InviteToken });
+export const PasskeySignUpOptions = Schema.Struct({ invite: Invite.InviteToken }).annotate({
+  identifier: "PasskeySignUpOptions",
+});
 export type PasskeySignUpOptions = typeof PasskeySignUpOptions.Type;
 
 export const PasskeySignUp = Schema.Struct({
@@ -26,7 +30,7 @@ export const PasskeySignUp = Schema.Struct({
   credential: SignIn.PasskeyCredential,
   /** What the new member is called. Defaults to "Member". */
   displayName: Schema.optionalKey(Schema.String.pipe(Schema.check(Schema.isMaxLength(100)))),
-});
+}).annotate({ identifier: "PasskeySignUp" });
 export type PasskeySignUp = typeof PasskeySignUp.Type;
 
 export const AddPasskey = Schema.Struct({
@@ -34,20 +38,22 @@ export const AddPasskey = Schema.Struct({
   credential: SignIn.PasskeyCredential,
   /** Defaults to a name from the authenticator, such as "iCloud Keychain", or "Passkey". */
   name: Schema.optionalKey(SignIn.PasskeyName),
-});
+}).annotate({ identifier: "AddPasskey" });
 export type AddPasskey = typeof AddPasskey.Type;
 
 /**
  * Where to go once signed in: a path on the web origin (`/settings`, or the MCP sign-in's
  * `/authorize/session?state=…`). Anything else (another host, `//host`) opens the start page.
  */
-export const ReturnPath = Schema.String.pipe(Schema.check(Schema.isMaxLength(2048)));
+export const ReturnPath = Schema.String.pipe(Schema.check(Schema.isMaxLength(2048))).annotate({
+  identifier: "ReturnPath",
+});
 
 export const GoogleStart = Schema.Struct({
   /** An invite link's token: a Google account without a user signs up with it. */
   invite: Schema.optionalKey(Invite.InviteToken),
   redirect: Schema.optionalKey(ReturnPath),
-});
+}).annotate({ identifier: "GoogleStart" });
 export type GoogleStart = typeof GoogleStart.Type;
 
 /** What Google sends back to the redirect URI. Other parameters are ignored. */
@@ -55,14 +61,18 @@ export const GoogleCallback = Schema.Struct({
   code: Schema.optionalKey(Schema.String),
   state: Schema.optionalKey(Schema.String),
   error: Schema.optionalKey(Schema.String),
-});
+}).annotate({ identifier: "GoogleCallback" });
 export type GoogleCallback = typeof GoogleCallback.Type;
 
-export const GoogleLink = Schema.Struct({ redirect: Schema.optionalKey(ReturnPath) });
+export const GoogleLink = Schema.Struct({ redirect: Schema.optionalKey(ReturnPath) }).annotate({
+  identifier: "GoogleLink",
+});
 export type GoogleLink = typeof GoogleLink.Type;
 
 /** The Google page to open (a full navigation) to link the account. */
-export const GoogleLinkStarted = Schema.Struct({ url: Schema.String });
+export const GoogleLinkStarted = Schema.Struct({ url: Schema.String }).annotate({
+  identifier: "GoogleLinkStarted",
+});
 export type GoogleLinkStarted = typeof GoogleLinkStarted.Type;
 
 /** The error codes `googleCallback` puts on the page it returns to (`?signin=<code>`). */
@@ -77,7 +87,7 @@ export const GoogleCallbackError = Schema.Literals([
   "google_taken",
   /** Google answered something unexpected. */
   "google_failed",
-]);
+]).annotate({ identifier: "GoogleCallbackError" });
 export type GoogleCallbackError = typeof GoogleCallbackError.Type;
 
 /** The query parameter that carries a `GoogleCallbackError`. */

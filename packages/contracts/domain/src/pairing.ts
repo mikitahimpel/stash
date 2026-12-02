@@ -12,7 +12,7 @@ export const PairingCode = Schema.String.pipe(
     }),
   ),
   Schema.brand("PairingCode"),
-);
+).annotate({ identifier: "PairingCode" });
 export type PairingCode = typeof PairingCode.Type;
 
 /** How long an approved pairing waits for the extension to claim it. */

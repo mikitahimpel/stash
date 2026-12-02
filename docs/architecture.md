@@ -65,7 +65,7 @@ packages/
   config/             tsconfig/ (per-context bases) oxlint/ (shared config + boundary rules) vitest/ (shared base)
 ```
 
-Native apps (an iOS app in Swift), the Swift client generated from the contracts and the rule that `apps/` holds entry points only are planned in [native.md](native.md).
+Native apps (an iOS app in Swift), the Swift client generated from `openapi.json` and the rule that `apps/` holds entry points only are planned in [native.md](native.md).
 
 Workspace globs are `apps/*` and `packages/*/*`. **Packages are never nested inside another package** (Turborepo rejects it, and it would break isolation).
 
@@ -91,6 +91,29 @@ Enforced by:
 4. **A `CLAUDE.md` in each context** (`packages/<context>/CLAUDE.md` and the matching `apps/<x>/CLAUDE.md`) describing its patterns and allowed imports.
 
 Cross-context features start with a change in `packages/contracts`, then each context implements its side. Duplicating small logic between contexts is acceptable and preferred over sharing it.
+
+### OpenAPI spec
+
+Effect Schema in `packages/contracts` is the only source of truth. Clients that cannot import
+TypeScript (the planned Swift client, [native.md](native.md)) read
+`packages/contracts/api/openapi.json` instead: the OpenAPI 3.1 spec of `StashApi` from
+`OpenApi.fromApi`, committed so that a contract change shows up in review as a change to the wire
+format.
+
+- `pnpm --filter @stash/contracts-api openapi` rewrites it, and `test/openapi.test.ts` fails when
+  it is stale. oxfmt skips it: the file is exactly what the generator writes.
+- Every exported schema has an `identifier`, which makes it a named component referenced with
+  `$ref` (`Link`, `LinkId`, `Device`, …). A schema that is a transformation (`Timestamp`,
+  `LinkStatusInput`, `SpaceName`, the error schemas) sets it with `Schema.annotateEncoded`, or
+  effect names the component `<Id>Encoded`. A test rejects component names ending in `Encoded`.
+- Brands are lost on the wire: an ID is a string component whose name ends in `Id`.
+- Every time field uses `Timestamp` (`@stash/contracts-domain/timestamp`), an ISO 8601 string.
+  effect@4.0.6 drops `format: "date-time"`, so the name is how a client knows it is a date.
+- Unions of structs are `anyOf` with no discriminator; each member has a one-value `type` (or
+  `kind`, `state`, `_tag`) enum.
+- `LinkEvent` travels over the WebSocket of `GET /events`, which OpenAPI cannot describe. An
+  `OpenApi.Transform` on `StashApi` (`api/src/link-event-component.ts`) adds it and its parts to
+  `components.schemas`.
 
 ## Package conventions
 

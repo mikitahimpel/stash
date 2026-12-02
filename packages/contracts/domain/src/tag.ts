@@ -9,11 +9,11 @@ export const TagName = Schema.String.pipe(
     Schema.isPattern(/^[^A-Z]*$/, { message: "Expected a lowercase tag name" }),
   ),
   Schema.brand("TagName"),
-);
+).annotate({ identifier: "TagName" });
 export type TagName = typeof TagName.Type;
 
 export const Tag = Schema.Struct({
   name: TagName,
   linkCount: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
-});
+}).annotate({ identifier: "Tag" });
 export type Tag = typeof Tag.Type;

@@ -7,12 +7,13 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import * as ErrorStatuses from "./error-statuses.ts";
 import * as Security from "./security.ts";
+import * as Timestamp from "@stash/contracts-domain/timestamp";
 
 /** The body of `PUT /devices/:id/tabs`. The device comes from the path. */
 export const ReportTabs = Schema.Struct({
-  takenAt: Schema.DateTimeUtcFromString,
+  takenAt: Timestamp.Timestamp,
   tabs: Schema.Array(Tab.OpenTab),
-});
+}).annotate({ identifier: "ReportTabs" });
 export type ReportTabs = typeof ReportTabs.Type;
 
 /**
@@ -28,9 +29,9 @@ export const DeviceTabs = Schema.Struct({
   device: Device.Device,
   snapshot: Schema.NullOr(Tab.TabsSnapshot),
   saved: Schema.optionalKey(Schema.Array(Tab.SavedTab)),
-  lastSeenAt: Schema.optionalKey(Schema.NullOr(Schema.DateTimeUtcFromString)),
+  lastSeenAt: Schema.optionalKey(Schema.NullOr(Timestamp.Timestamp)),
   silent: Schema.optionalKey(Schema.Boolean),
-});
+}).annotate({ identifier: "DeviceTabs" });
 export type DeviceTabs = typeof DeviceTabs.Type;
 
 /**
@@ -40,8 +41,8 @@ export type DeviceTabs = typeof DeviceTabs.Type;
  */
 export const AllTabs = Schema.Struct({
   devices: Schema.Array(DeviceTabs),
-  at: Schema.optionalKey(Schema.DateTimeUtcFromString),
-});
+  at: Schema.optionalKey(Timestamp.Timestamp),
+}).annotate({ identifier: "AllTabs" });
 export type AllTabs = typeof AllTabs.Type;
 
 /**
@@ -56,14 +57,14 @@ export const ArchiveTab = Schema.Struct({
   title: Schema.optionalKey(Link.LinkTitle),
   /** The tab's space, which the saved link moves to (as `SaveLinkInput.space`). */
   space: Schema.optionalKey(Space.Space),
-});
+}).annotate({ identifier: "ArchiveTab" });
 export type ArchiveTab = typeof ArchiveTab.Type;
 
 /** The done link, and the `close-tab` command, or `null` when the device is view only. */
 export const ArchivedTab = Schema.Struct({
   link: Link.Link,
   command: Schema.NullOr(Command.Command),
-});
+}).annotate({ identifier: "ArchivedTab" });
 export type ArchivedTab = typeof ArchivedTab.Type;
 
 export class TabsGroup extends HttpApiGroup.make("tabs")

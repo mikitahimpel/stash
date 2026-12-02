@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import * as Device from "./device.ts";
 import * as Link from "./link.ts";
 import * as Tab from "./tab.ts";
+import * as Timestamp from "./timestamp.ts";
 
 // What the live stream (`GET /events`, a WebSocket) carries: changes of links, the open tabs
 // that a device reported, and changes of a device. The server sends each event as one
@@ -12,18 +13,18 @@ import * as Tab from "./tab.ts";
 /** A link changed: enrichment finished, its metadata was filled, or a client edited it. */
 export const LinkUpdated = Schema.Struct({
   type: Schema.Literal("link.updated"),
-  at: Schema.DateTimeUtcFromString,
+  at: Timestamp.Timestamp,
   /** The whole link as it is now, so a client replaces its copy and asks for nothing. */
   link: Link.Link,
-});
+}).annotate({ identifier: "LinkUpdated" });
 export type LinkUpdated = typeof LinkUpdated.Type;
 
 /** A link was deleted. */
 export const LinkDeleted = Schema.Struct({
   type: Schema.Literal("link.deleted"),
-  at: Schema.DateTimeUtcFromString,
+  at: Timestamp.Timestamp,
   id: Link.LinkId,
-});
+}).annotate({ identifier: "LinkDeleted" });
 export type LinkDeleted = typeof LinkDeleted.Type;
 
 /**
@@ -33,12 +34,12 @@ export type LinkDeleted = typeof LinkDeleted.Type;
  */
 export const TabsUpdated = Schema.Struct({
   type: Schema.Literal("tabs.updated"),
-  at: Schema.DateTimeUtcFromString,
+  at: Timestamp.Timestamp,
   device: Device.Device,
   snapshot: Tab.TabsSnapshot,
   /** The tabs of `snapshot` whose page is a stored link. */
   saved: Schema.Array(Tab.SavedTab),
-});
+}).annotate({ identifier: "TabsUpdated" });
 export type TabsUpdated = typeof TabsUpdated.Type;
 
 /**
@@ -47,16 +48,16 @@ export type TabsUpdated = typeof TabsUpdated.Type;
  */
 export const DeviceUpdated = Schema.Struct({
   type: Schema.Literal("device.updated"),
-  at: Schema.DateTimeUtcFromString,
+  at: Timestamp.Timestamp,
   device: Device.Device,
-});
+}).annotate({ identifier: "DeviceUpdated" });
 export type DeviceUpdated = typeof DeviceUpdated.Type;
 
 /** The first message of every stream: it is open, and this is the server's time. */
 export const StreamReady = Schema.Struct({
   type: Schema.Literal("stream.ready"),
-  at: Schema.DateTimeUtcFromString,
-});
+  at: Timestamp.Timestamp,
+}).annotate({ identifier: "StreamReady" });
 export type StreamReady = typeof StreamReady.Type;
 
 /** One message of the live stream, discriminated by `type`. */
@@ -66,7 +67,7 @@ export const LinkEvent = Schema.Union([
   TabsUpdated,
   DeviceUpdated,
   StreamReady,
-]);
+]).annotate({ identifier: "LinkEvent" });
 export type LinkEvent = typeof LinkEvent.Type;
 
 /** A `LinkEvent` as the text of one stream message. */

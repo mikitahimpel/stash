@@ -13,14 +13,14 @@ import * as ErrorStatuses from "./error-statuses.ts";
 export const CreateMcpTokenForSession = Schema.Struct({
   /** The `stash_session` cookie the browser sent to the MCP sign-in page. */
   session: Schema.String.pipe(Schema.check(Schema.isNonEmpty(), Schema.isMaxLength(512))),
-});
+}).annotate({ identifier: "CreateMcpTokenForSession" });
 export type CreateMcpTokenForSession = typeof CreateMcpTokenForSession.Type;
 
 /** The token, and whose it is (the grant's user id). */
 export const McpTokenForSession = Schema.Struct({
   ...ApiToken.CreatedApiToken.fields,
   userId: User.UserId,
-});
+}).annotate({ identifier: "McpTokenForSession" });
 export type McpTokenForSession = typeof McpTokenForSession.Type;
 
 export class InternalGroup extends HttpApiGroup.make("internal").add(

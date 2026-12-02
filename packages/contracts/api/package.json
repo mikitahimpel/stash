@@ -26,7 +26,8 @@
     "lint": "oxlint .",
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "openapi": "vitest run test/openapi.test.ts --update"
   },
   "dependencies": {
     "@stash/contracts-domain": "workspace:*",

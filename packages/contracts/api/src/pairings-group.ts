@@ -10,12 +10,12 @@ export const ApprovePairing = Schema.Struct({
   code: Pairing.PairingCode,
   /** The name of the Zen device the extension will act as. Approving registers it. */
   name: Device.DeviceName,
-});
+}).annotate({ identifier: "ApprovePairing" });
 export type ApprovePairing = typeof ApprovePairing.Type;
 
 export const ClaimPairing = Schema.Struct({
   code: Pairing.PairingCode,
-});
+}).annotate({ identifier: "ClaimPairing" });
 export type ClaimPairing = typeof ClaimPairing.Type;
 
 /**
