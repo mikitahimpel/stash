@@ -1,0 +1,8 @@
+# Written by `xcodegen` from project.yml.
+Stash.xcodeproj/
+App/Info.plist
+App/Stash.entitlements
+ShareExtension/Info.plist
+ShareExtension/StashShare.entitlements
+# xcodebuild -derivedDataPath build
+build/

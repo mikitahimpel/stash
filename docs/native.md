@@ -71,7 +71,9 @@ for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm 
 - **Sign-in.** Native passkeys (`ASAuthorization`) with the web app's RP id, which needs an
   `apple-app-site-association` file on the web origin. The Team ID in it comes from env (public
   repo hygiene). After sign-in the app registers an `ios` device and keeps its token in the
-  shared Keychain, where the extensions read it.
+  shared Keychain, where the extensions read it. A user who signs in only with Google first adds
+  a passkey on the web (Settings → Account); signing the app in through the web, like the
+  extension's pairing, is a possible later addition.
 - **Saving.** The share extension puts the link into a queue in the App Group and uploads it with
   a background `URLSession`, so nothing is lost offline. The App Intent reuses `capture` and shows
   up in Shortcuts, Spotlight and on the Action button. It replaces the hand-built Shortcut.
@@ -88,7 +90,11 @@ for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm 
    tests out of it ([architecture.md](architecture.md#tests-in-apps)).
 3. Done (#214): `packages/contracts/swift-gen`, `apps/codegen`, `packages/ios/api` (generated
    sources gitignored) and the conformance fixtures.
-4. `apps/ios` skeleton: sign-in, device token, share extension, App Intent. Needs a Mac.
+4. Written, not compiled yet (#215): `apps/ios` (XcodeGen) and `packages/ios/{platform,auth,capture,ui}`
+   with passkey sign-in, the `ios` device token (the existing `POST /devices` and `POST /tokens`
+   under the passkey's session, no api change), the share extension and the App Intent; the web
+   Worker serves apple-app-site-association from `APPLE_TEAM_ID`. Next: a Mac builds, tests, signs
+   and uploads it to TestFlight ([apps/ios/README.md](../apps/ios/README.md)).
 5. Safari Web Extension build of `apps/extension` and iPhone tabs. Needs a Mac.
 6. Native Inbox, search and Open now. Needs a Mac.
 

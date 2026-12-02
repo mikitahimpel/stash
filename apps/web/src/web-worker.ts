@@ -10,6 +10,9 @@
 //    Binding, with the URL unchanged. The binding exists only on a stage with a custom domain.
 // 3. On an old `*.workers.dev` host of a stage that moved to a custom domain, it answers a GET of
 //    anything else with a 301 to the same path on the new host.
+// 4. It answers `/.well-known/apple-app-site-association`, which lets the iPhone app use the site's
+//    passkeys (`webcredentials`). The app id in it needs the Apple Team ID, which comes from env
+//    (`APPLE_TEAM_ID`, public repo hygiene); without one the file is a 404.
 //
 // Everything else is the assets layer's: a file, or `index.html` for the client router.
 
@@ -29,6 +32,10 @@ export interface WorkerEnv {
    * the build bakes it into the extension it puts under `/downloads/` (see `alchemy.run.ts`).
    */
   readonly STASH_WEB_ORIGIN?: string;
+  /** The Apple Team ID (10 letters and digits) the iPhone app is signed with. */
+  readonly APPLE_TEAM_ID?: string;
+  /** The iPhone app's bundle id, when it is not `defaultAppleBundleId`. */
+  readonly APPLE_BUNDLE_ID?: string;
   /** The built SPA (`apps/web/dist`), with the SPA fallback to `index.html`. */
   readonly ASSETS: Fetcher;
 }
@@ -55,6 +62,42 @@ const isMcpPath = (pathname: string): boolean =>
   pathname.startsWith(mcpMetadataPrefix) ||
   mcpPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
+const appleAssociationPath = "/.well-known/apple-app-site-association";
+
+/** The bundle id in `apps/ios/project.yml` (`STASH_BUNDLE_ID`). Keep the two in sync. */
+const defaultAppleBundleId = "app.stash.ios";
+
+// Apple Team IDs are 10 upper-case letters and digits; anything else would make a file Apple
+// rejects, so it is treated as unset.
+const appleTeamIdPattern = /^[A-Z0-9]{10}$/;
+const bundleIdPattern = /^[A-Za-z0-9.-]+$/;
+
+// Apple's CDN fetches the file again about once a day; an hour keeps a changed Team ID quick.
+const appleAssociationMaxAgeSeconds = 3600;
+
+/**
+ * The association file for the iPhone app: its app id may use this site's passkeys. `undefined`
+ * when the Team ID or the bundle id is missing or malformed.
+ */
+const appleAssociation = (env: WorkerEnv): string | undefined => {
+  const teamId = env.APPLE_TEAM_ID?.trim() ?? "";
+  const bundleId = env.APPLE_BUNDLE_ID?.trim() || defaultAppleBundleId;
+  if (!appleTeamIdPattern.test(teamId) || !bundleIdPattern.test(bundleId)) return undefined;
+  return JSON.stringify({ webcredentials: { apps: [`${teamId}.${bundleId}`] } });
+};
+
+const appleAssociationResponse = (request: Request, env: WorkerEnv): Response => {
+  const body = appleAssociation(env);
+  if (body === undefined) return new Response("Not found", { status: 404 });
+  const headers = {
+    "content-type": "application/json",
+    "cache-control": `public, max-age=${appleAssociationMaxAgeSeconds}`,
+  };
+  return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
+};
+
+const isRead = (request: Request): boolean => request.method === "GET" || request.method === "HEAD";
+
 /** The site's own origin as a URL, or `undefined` when it is unset or not a URL. */
 const siteOrigin = (env: WorkerEnv): URL | undefined => {
   try {
@@ -78,9 +121,13 @@ export default {
       // are kept as they came, and the answer goes back untouched (a 101 keeps its socket).
       return env.API.fetch(new Request(url, request));
     }
+    // On every host, so the old `workers.dev` one does not redirect Apple's fetch of it.
+    if (url.pathname === appleAssociationPath && isRead(request)) {
+      return Promise.resolve(appleAssociationResponse(request, env));
+    }
     const site = siteOrigin(env);
     if (site !== undefined && isOldHost(url, site)) {
-      if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
+      if (!isRead(request)) return env.ASSETS.fetch(request);
       const target = new URL(`${url.pathname}${url.search}`, site);
       return Promise.resolve(
         new Response(null, { status: 301, headers: { location: target.href } }),
