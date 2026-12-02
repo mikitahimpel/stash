@@ -127,18 +127,19 @@ swift build --package-path packages/ios/ui     # no tests
 # The Safari extension's web part (the StashSafari target also runs this before it compiles)
 pnpm --filter @stash/extension build:safari    # → apps/extension/.output/safari-mv2/
 
-# The app for the simulator, unsigned
+# The app for the simulator, signed ad hoc ("Sign to Run Locally", no team): an unsigned build
+# has no entitlements, so the App Group has no folder and the app stops at "Stash can't start"
 cd apps/ios
 xcodegen generate
 xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath build CODE_SIGN_IDENTITY=- build
 
 # The app's UI tests (e2e/): the passkey sign-in, then the demo screens in light and dark
 xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -derivedDataPath build -resultBundlePath build/StashUITests.xcresult \
-  CODE_SIGNING_ALLOWED=NO test
+  CODE_SIGN_IDENTITY=- test
 
 # The screenshots StashDemoUITests kept (inbox, open-now, search; -light and -dark)
 xcrun xcresulttool export attachments --path build/StashUITests.xcresult \
