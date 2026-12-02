@@ -12,7 +12,7 @@ contracts. Contracts depend on no context.
 |---|---|---|
 | `domain/` | `@stash/contracts-domain` | Effect Schema for timestamp (`./timestamp`, every time field), link (with the optional `post` of a link to a post on X), stream events (`./link-event`: link changes, `tabs.updated`, a device's new tab set, and `device.updated`), tag, device (with its `mode`, `view` or `control`, #196), tab (with the optional window, last active time and icon of a tab, and `SavedTab`), command, token, digest, user and account (`./user`: role, daily AI quota, today's AI use), invite (`./invite`), sign-in methods (`./sign-in`: passkeys, linked Google accounts, WebAuthn ceremony JSON), and tagged errors |
 | `api/` | `@stash/contracts-api` | `HttpApi` definition with groups links, search, tabs (`GET /tabs` with each device's `lastSeenAt` and `silent`, #224), devices (`DELETE /devices/:id` removes one), tokens, auth, digest, pairings, connect, members (`./members`: the caller's account, and for the owner the list and removing a member), invites (`./invites`: owner-only create / list / revoke, and the open `check`), events (`GET /events`, the live stream: a WebSocket of `LinkEvent` JSON texts from `@stash/contracts-domain/link-event`, 426 for a plain request), signIn (`./sign-in`: passkeys, Google, linking); plus `InternalApi` (`./internal-api`) for Worker-to-Worker calls. `openapi.json` is the committed OpenAPI spec of `StashApi`, with `LinkEvent` added (`src/link-event-component.ts`); `./openapi.json` exports it. `./conformance-fixtures`: synthetic wire values, each through its schema, that the Swift tests decode |
-| `swift-gen/` | `@stash/contracts-swift-gen` | `./generate`: the Swift models, group clients and conformance table for `packages/ios/api` from `openapi.json` (never from the TypeScript schemas). Pure: returns files, `apps/codegen` writes them. Tests snapshot the Swift text (`test/snapshots/`); after a contract change run `pnpm --filter @stash/contracts-swift-gen test -u` and read the diff |
+| `swift-gen/` | `@stash/contracts-swift-gen` | `./generate`: the Swift models, group clients and conformance table for `packages/ios/api` from `openapi.json` (never from the TypeScript schemas). Pure: returns files, `apps/codegen` writes them. Tests snapshot the Swift of a small fixture spec (`test/snapshots/fixture/`; after a generator change run `pnpm --filter @stash/contracts-swift-gen test -u` and read the diff) and check that the real `openapi.json` generates |
 
 ## May depend on
 
@@ -52,8 +52,8 @@ and no implementations. Servers and clients live in their own contexts.
   `Schema.DateTimeUtcFromString` directly.
 - After changing a schema or an endpoint, run `pnpm --filter @stash/contracts-api openapi` and
   commit `api/openapi.json`. `api/test/openapi.test.ts` fails while it is stale. Read its diff: it
-  is what the change does to the wire format for every client. Then update the Swift snapshots
-  (`pnpm --filter @stash/contracts-swift-gen test -u`): a shape the generator cannot map fails there.
+  is what the change does to the wire format for every client. A shape the Swift generator cannot
+  map fails `swift-gen`'s tests (`UnsupportedSchema`).
 
 ## HTTP mapping (`api/`)
 

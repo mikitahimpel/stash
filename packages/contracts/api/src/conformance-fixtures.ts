@@ -5,6 +5,7 @@ import * as Errors from "@stash/contracts-domain/errors";
 import * as Link from "@stash/contracts-domain/link";
 import * as LinkEvent from "@stash/contracts-domain/link-event";
 import * as SignIn from "@stash/contracts-domain/sign-in";
+import * as Space from "@stash/contracts-domain/space";
 import * as User from "@stash/contracts-domain/user";
 import { Schema } from "effect";
 import * as LinksGroup from "./links-group.ts";
@@ -26,6 +27,9 @@ export type Fixture = {
 
 const at = "2026-01-02T03:04:05.000Z";
 const later = "2026-01-03T04:05:06.000Z";
+// Times with milliseconds: a client must write them back as read (`updatedSince` of a resync).
+const editedAt = "2026-01-03T04:05:06.123Z";
+const activeAt = "2026-01-03T04:05:06.987Z";
 
 const fixture = <T, E>(
   schema: string,
@@ -126,7 +130,7 @@ const enrichedLink = {
   sourceDeviceId: "device-1",
   enrichedAt: later,
   post,
-  updatedAt: later,
+  updatedAt: editedAt,
   space: { name: "Research", color: "blue" },
 };
 
@@ -135,7 +139,7 @@ const openTab = {
   title: null,
   openedAt: null,
   lastSeenAt: at,
-  lastActiveAt: later,
+  lastActiveAt: activeAt,
   window: { id: "window-1", name: "Research" },
   space: { name: "Research" },
   faviconUrl: "https://example.com/favicon.ico",
@@ -161,6 +165,16 @@ const links: ReadonlyArray<Fixture> = [
   }),
   fixture("SearchResults", SearchGroup.SearchResults, "search hits", {
     hits: [{ link: enrichedLink, score: 0.5 }],
+  }),
+  fixture("Spaces", LinksGroup.Spaces, "the spaces of the links", {
+    spaces: [
+      { name: "Research", color: "blue", linkCount: 2 },
+      { name: "Reading", linkCount: 0 },
+    ],
+  }),
+  fixture("SpaceSummary", Space.SpaceSummary, "a space without a color", {
+    name: "Inbox zero",
+    linkCount: 1,
   }),
   fixture("SaveLinkInput", Link.SaveLinkInput, "a save with every field", {
     url: "https://example.com/a",
@@ -265,6 +279,14 @@ const accounts: ReadonlyArray<Fixture> = [
     _tag: "NotFound",
     resource: "link",
     id: "link-9",
+  }),
+  fixture("Unauthorized", Errors.Unauthorized, "a revoked token", {
+    _tag: "Unauthorized",
+    message: "Invalid token",
+  }),
+  fixture("Forbidden", Errors.Forbidden, "an owner-only endpoint", {
+    _tag: "Forbidden",
+    message: "Only the owner may do this",
   }),
   fixture("RateLimited", Errors.RateLimited, "rate limited", {
     _tag: "RateLimited",

@@ -47,6 +47,18 @@ extension StashClient {
             heartbeat.cancel()
             socket.cancel(with: .goingAway, reason: nil)
         }
+        // `receive()` does not end on task cancellation; closing the socket makes it throw.
+        try await withTaskCancellationHandler {
+            try await receiveEvents(from: socket, into: continuation)
+        } onCancel: {
+            socket.cancel(with: .goingAway, reason: nil)
+        }
+    }
+
+    private func receiveEvents(
+        from socket: URLSessionWebSocketTask,
+        into continuation: AsyncThrowingStream<LinkEvent, any Error>.Continuation
+    ) async throws {
         let decoder = StashJSON.makeDecoder()
         while !Task.isCancelled {
             let message = try await socket.receive()

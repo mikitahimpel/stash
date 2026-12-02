@@ -3,7 +3,7 @@ import Foundation
 /// The Stash HTTP API. The group clients (`client.links`, `client.tabs`, …) and the models are
 /// generated from the contracts into `Generated/`; this type holds the connection and does the HTTP.
 public struct StashClient: Sendable {
-    /// The origin of the api, such as the web app's (`https://<host>`).
+    /// Where the api answers: on the web app's origin it is under `/api` (`https://<host>/api`).
     public let baseURL: URL
     let session: URLSession
     /// The bearer token of this device, read before every request (it may change after sign-in).

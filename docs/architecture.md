@@ -133,15 +133,17 @@ packages/ios/api                      Swift package; Package.swift and hand-writ
 - `pnpm codegen` writes the generated Swift and the conformance fixtures, and must run before
   every Swift build and test (`swift test --package-path packages/ios/api`, see its README). Only
   `openapi.json` is committed, so a review reads a contract change once, as its wire format.
-- The generator is tested in Vitest: the Swift text for a small fixture spec and for the real
-  `openapi.json` is snapshotted (`packages/contracts/swift-gen/test/snapshots/`). A schema it has
-  no mapping for fails the run (`UnsupportedSchema`) instead of producing Swift that drifts.
+- The generator is tested in Vitest: the Swift text for a small fixture spec is snapshotted
+  (`packages/contracts/swift-gen/test/snapshots/fixture/`), and the real `openapi.json` must
+  generate, with a few shapes checked by name. A schema it has no mapping for fails the run
+  (`UnsupportedSchema`) instead of producing Swift that drifts.
 - Conformance fixtures: `@stash/contracts-api/conformance-fixtures` holds synthetic wire values,
   each decoded and encoded by its TypeScript schema. `pnpm codegen` writes them to
   `Tests/StashAPITests/Generated/fixtures.json`, and the Swift tests decode each with its generated
   type and encode it again, so a format drift fails on both sides.
 - The client: `StashClient(baseURL:token:)` (hand-written: URLSession, bearer token, JSON and
   dates) with one generated group client per `HttpApi` group, `try await stash.links.get(id:)`.
+  An endpoint named after its group is the group's `callAsFunction`: `stash.search(q:)`.
   `GET /events` (a WebSocket) is hand-written as `stash.events()`; the Google redirects are
   browser-only and not generated.
 

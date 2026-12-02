@@ -51,6 +51,7 @@ let stash = StashClient(baseURL: URL(string: "https://stash.example.com/api")!) 
 }
 
 let page = try await stash.links.list(status: .new, limit: 20)
+let hits = try await stash.search(q: "economics")   // the search group's callAsFunction
 do {
     let link = try await stash.links.get(id: LinkID("link-1"))
 } catch .notFound {
@@ -72,6 +73,7 @@ for try await event in stash.events() {
 - `swift test` passes: `fixturesRoundTripThroughTheSwiftTypes` decodes every fixture the
   TypeScript schemas wrote and encodes it back to the same JSON (ignoring `null`s), so a failure
   there is a real drift between the contracts and the generated Swift.
-- Dates come back as `2026-01-02T03:04:05.000Z` (milliseconds, `Z`).
+- Dates come back as `2026-01-02T03:04:05.000Z` (milliseconds, `Z`), and a fixture time such as
+  `…06.123Z` is written back unchanged (not `.122`), which `links.list(updatedSince:)` relies on.
 - Against a real api (`pnpm dev:api`, then a device token): `stash.links.list()` and
   `stash.events()` receive `stream.ready`.

@@ -10,6 +10,7 @@ import Foundation
 extension StashClient {
     public var notes: NotesClient { NotesClient(client: self) }
     public var blocks: BlocksClient { BlocksClient(client: self) }
+    public var search: SearchClient { SearchClient(client: self) }
 }
 
 public struct NotesClient: Sendable {
@@ -128,6 +129,28 @@ public struct BlocksClient: Sendable {
 }
 
 public enum BlocksLatestError: Error, Sendable {
+    /// A failure the spec does not describe: transport, an undeclared status, a bad body.
+    case unexpected(StashFailure)
+}
+
+public struct SearchClient: Sendable {
+    let client: StashClient
+
+    /// `GET /search`
+    public func callAsFunction(q: String) async throws(SearchError) -> [Note] {
+        var request = StashRequest(method: "GET", path: "/search")
+        request.addQuery("q", q)
+        let response = try await client.send(request, orThrow: SearchError.unexpected)
+        switch response.status {
+        case 200:
+            return try client.decode([Note].self, from: response, orThrow: SearchError.unexpected)
+        default:
+            throw SearchError.unexpected(.status(response.status, response.body))
+        }
+    }
+}
+
+public enum SearchError: Error, Sendable {
     /// A failure the spec does not describe: transport, an undeclared status, a bad body.
     case unexpected(StashFailure)
 }

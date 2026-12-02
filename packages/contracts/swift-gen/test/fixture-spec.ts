@@ -127,6 +127,14 @@ export const fixtureSpec: OpenApi.Spec = {
         responses: { "204": noContent, "426": json(ref("Missing")) },
       },
     },
+    "/search": {
+      get: {
+        operationId: "search.search",
+        tags: ["search"],
+        parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }],
+        responses: { "200": json({ type: "array", items: ref("Note") }) },
+      },
+    },
     "/login": {
       get: {
         operationId: "auth.start",

@@ -161,8 +161,27 @@ const bodyTypeOf = (spec: OpenApi.Spec, operation: OpenApi.Operation, where: str
 const groupKey = (operation: OpenApi.Operation): string =>
   operation.tags?.[0] ?? operation.operationId.split(".")[0] ?? operation.operationId;
 
-const methodName = (operationId: string): string =>
-  Names.identifier(operationId.slice(operationId.indexOf(".") + 1));
+const operationName = (operationId: string): string =>
+  operationId.slice(operationId.indexOf(".") + 1);
+
+/**
+ * An endpoint named after its group (`search.search`) is the group's `callAsFunction`, so the call
+ * reads `stash.search(q:)` instead of `stash.search.search(q:)`.
+ */
+const isGroupCall = (operation: OpenApi.Operation): boolean =>
+  operationName(operation.operationId) === groupKey(operation);
+
+const methodName = (operation: OpenApi.Operation): string =>
+  isGroupCall(operation)
+    ? "callAsFunction"
+    : Names.identifier(operationName(operation.operationId));
+
+/** `LinksGetError`, or `SearchError` for the group call of `search`. */
+const errorTypeName = (operation: OpenApi.Operation): string => {
+  const group = Names.upperCamel(groupKey(operation));
+  const name = isGroupCall(operation) ? "" : Names.upperCamel(operationName(operation.operationId));
+  return `${group}${name}Error`;
+};
 
 const endpointOf = (
   spec: OpenApi.Spec,
@@ -176,12 +195,11 @@ const endpointOf = (
     parameter: parameterOf(spec, p, where),
   }));
   const query = parameters.filter((p) => p.in === "query").map((p) => p.parameter);
-  const name = methodName(operation.operationId);
   return {
     method: method.toUpperCase(),
     path,
-    name,
-    errorType: `${Names.upperCamel(groupKey(operation))}${Names.upperCamel(name)}Error`,
+    name: methodName(operation),
+    errorType: errorTypeName(operation),
     pathParameters: parameters.filter((p) => p.in === "path").map((p) => p.parameter),
     // Required query parameters first, so the optional ones can default to nil at the end.
     queryParameters: [...query.filter((p) => p.required), ...query.filter((p) => !p.required)],

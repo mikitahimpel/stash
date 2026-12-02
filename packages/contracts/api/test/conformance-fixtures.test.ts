@@ -16,6 +16,11 @@ describe("conformance fixtures", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it("include times with milliseconds", () => {
+    const text = JSON.stringify(ConformanceFixtures.fixtures);
+    expect(text).toMatch(/T\d\d:\d\d:\d\d\.(?!000)\d{3}Z/);
+  });
+
   it("cover every member of LinkEvent", () => {
     const types = ConformanceFixtures.fixtures
       .filter(({ schema }) => schema === "LinkEvent")

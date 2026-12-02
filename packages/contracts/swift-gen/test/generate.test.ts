@@ -5,9 +5,9 @@ import * as Generate from "../src/generate.ts";
 import type * as OpenApi from "../src/open-api.ts";
 import { fixtureSpec } from "./fixture-spec.ts";
 
-// The generated Swift is snapshotted as text: nothing on this machine compiles Swift, so a review
-// of the snapshot diff is how a generator change is checked here. `swift test` in packages/ios/api
-// compiles and runs it on a Mac.
+// The Swift for a small fixture spec is snapshotted as text: nothing on this machine compiles
+// Swift, so a review of that snapshot's diff is how a generator change is checked here. `swift test`
+// in packages/ios/api compiles and runs the Swift for the real spec on a Mac.
 
 const generateSync = (spec: OpenApi.Spec) => Effect.runSync(Generate.generate(spec));
 
@@ -63,18 +63,41 @@ describe("swift-gen", () => {
     });
   });
 
+  // The Swift for the real spec is not committed (openapi.json is the only committed generated
+  // file): it must generate, and a few shapes the iOS app relies on are checked by name.
   describe("openapi.json of StashApi", () => {
     const files = generateSync(stashSpec as OpenApi.Spec);
-
-    for (const name of swiftFiles) {
-      it(`renders ${name}`, async () => {
-        await expect(contentsOf(files, name)).toMatchFileSnapshot(`snapshots/stash/${name}`);
-      });
-    }
+    const models = contentsOf(files, "Models.swift");
+    const endpoints = contentsOf(files, "Endpoints.swift");
 
     it("decodes LinkEvent by its type", () => {
-      const models = contentsOf(files, "Models.swift");
       expect(models).toContain('case "link.updated":\n            self = .linkUpdated(');
+    });
+
+    it("decodes PostMedia by kind, with both kinds of a video", () => {
+      expect(models).toContain('case "video", "gif":\n            self = .postVideo(');
+    });
+
+    it("encodes a required nullable field of OpenTab as null", () => {
+      expect(models).toContain("try container.encode(title, forKey: .title)");
+    });
+
+    it("has a group client per API group with typed errors", () => {
+      expect(endpoints).toContain("public var links: LinksClient { LinksClient(client: self) }");
+      expect(endpoints).toContain(
+        "public func get(id: LinkID) async throws(LinksGetError) -> Link {",
+      );
+      expect(endpoints).toContain("case notFound(NotFound)");
+    });
+
+    it("calls search as stash.search(q:)", () => {
+      expect(endpoints).toContain("public func callAsFunction(");
+      expect(endpoints).toContain(") async throws(SearchError) -> SearchResults {");
+    });
+
+    it("leaves the event stream and the Google redirects to hand-written code", () => {
+      expect(endpoints).toContain("// - events.stream: a WebSocket (426 for a plain request)");
+      expect(endpoints).toContain("// - signIn.googleStart: a browser redirect");
     });
   });
 
