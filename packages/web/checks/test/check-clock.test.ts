@@ -1,20 +1,25 @@
-// The browser checks run on their own clock, not the wall clock (#188): see `scripts/check-clock.ts`.
+// The browser checks run on their own clock, not the wall clock (#188): see
+// `src/fixtures/check-clock.ts`.
 import * as Fs from "node:fs";
 import * as Path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as CheckClock from "../scripts/check-clock.ts";
-import * as Fixtures from "../scripts/layout-fixtures.ts";
+import * as CheckClock from "../src/fixtures/check-clock.ts";
+import * as Fixtures from "../src/fixtures/layout-fixtures.ts";
 
-const scripts = Path.resolve(import.meta.dirname, "../scripts");
-const read = (name: string) => Fs.readFileSync(Path.join(scripts, name), "utf8");
+const src = Path.resolve(import.meta.dirname, "../src");
+/** Every module of the checks by its file name, in whichever scenario folder it sits. */
+const modules = new Map(
+  Fs.readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".ts"))
+    .map((path) => [Path.basename(path), Path.join(src, path)]),
+);
+const read = (name: string) => Fs.readFileSync(modules.get(name) ?? name, "utf8");
 
 /** Against a real api only, whose own clock dates the data. */
 const onTheWallClock = ["sign-in-walk.ts", "live-session-check.ts"];
-/** Draws icons: no page of the app, nothing dated. */
-const noApp = ["brand-icons.ts"];
 
-const browserScripts = Fs.readdirSync(scripts).filter(
-  (name) => name.endsWith(".ts") && read(name).includes("chromium.launch("),
+const browserScripts = [...modules.keys()].filter((name) =>
+  read(name).includes("chromium.launch("),
 );
 
 describe("the browser checks' clock", () => {
@@ -32,7 +37,7 @@ describe("the browser checks' clock", () => {
     "Date.now() < deadline",
   ];
 
-  for (const name of browserScripts.filter((n) => ![...onTheWallClock, ...noApp].includes(n))) {
+  for (const name of browserScripts.filter((n) => !onTheWallClock.includes(n))) {
     it(`${name} runs its synthetic pages and fixtures on the checks' clock`, () => {
       const source = read(name);
       expect(source).toContain("CheckClock.newContext(browser");

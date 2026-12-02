@@ -1,0 +1,35 @@
+{
+  "name": "@stash/web-checks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./connect-walk": "./src/walks/connect-walk.ts",
+    "./layout-audit": "./src/layout-audit/layout-audit.ts",
+    "./live-session-check": "./src/live-session/live-session-check.ts",
+    "./live-updates": "./src/live-updates/live-updates.ts",
+    "./loading-states": "./src/loading-states/loading-states.ts",
+    "./screenshots": "./src/screenshots/screenshots.ts",
+    "./sign-in-walk": "./src/walks/sign-in-walk.ts",
+    "./tab-switch": "./src/tab-switch/tab-switch.ts"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "playwright": "catalog:"
+  },
+  "devDependencies": {
+    "@stash/config-tsconfig": "workspace:*",
+    "@stash/config-vitest": "workspace:*",
+    "@types/node": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

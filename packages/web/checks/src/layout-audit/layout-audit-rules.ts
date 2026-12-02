@@ -1,4 +1,4 @@
-// The rules of the layout audit (`scripts/layout-audit.ts`), as plain functions over what the
+// The rules of the layout audit (`layout-audit.ts`), as plain functions over what the
 // in-page probe (`layout-audit-probe.ts`) measured, so they are unit tested without a browser.
 // See docs/design.md, "Tokens" and "Layout audit".
 

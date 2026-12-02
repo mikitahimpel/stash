@@ -112,7 +112,8 @@
     "./disclosure": "./src/disclosure/disclosure.vue",
     "./section-nav": "./src/section-nav/section-nav.vue",
     "./section-nav-item": "./src/section-nav/section-nav-item.vue",
-    "./section-layout": "./src/section-nav/section-layout.vue"
+    "./section-layout": "./src/section-nav/section-layout.vue",
+    "./ui-gallery-page": "./src/ui-gallery/ui-gallery-page.vue"
   },
   "scripts": {
     "lint": "oxlint .",

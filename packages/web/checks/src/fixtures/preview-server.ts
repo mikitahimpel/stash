@@ -3,9 +3,6 @@
 // `process.kill(-server.pid, "SIGTERM")`.
 import { type ChildProcess, spawn } from "node:child_process";
 import * as Http from "node:http";
-import * as Path from "node:path";
-
-const appDir = Path.resolve(import.meta.dirname, "..");
 
 // node:http keeps the script off the `fetch` global, which oxlint reserves for platform packages.
 export const status = (url: string): Promise<number> =>
@@ -17,8 +14,11 @@ export const status = (url: string): Promise<number> =>
     req.on("error", () => resolve(0));
   });
 
-/** Serves the built app on `port` with `vite preview`, unless something already answers there. */
-export const serve = async (port: number): Promise<ChildProcess | undefined> => {
+/**
+ * Serves the built app in `appDir` on `port` with `vite preview`, unless something already
+ * answers there.
+ */
+export const serve = async (appDir: string, port: number): Promise<ChildProcess | undefined> => {
   const baseUrl = `http://localhost:${port}`;
   if ((await status(`${baseUrl}/login`)) === 200) return undefined;
   const child = spawn(

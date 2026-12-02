@@ -28,7 +28,7 @@ export const devRoutes: ReadonlyArray<RouteRecordRaw> = import.meta.env.DEV
       {
         path: "/_ui",
         name: "ui-gallery",
-        component: () => import("./ui-gallery-page.vue"),
+        component: () => import("./ui-gallery-route.vue"),
         // Opens without a session, outside the app layout.
         meta: { public: true },
       },

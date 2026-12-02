@@ -1,5 +1,5 @@
-// Synthetic api answers for the layout audit (`scripts/layout-audit.ts`): the same picture as the
-// screenshot seed (`/_smoke/seed`: three devices, a month of links with tags and statuses, open
+// Synthetic api answers for the layout audit (`../layout-audit/layout-audit.ts`): the same
+// picture as the screenshot seed (`/_smoke/seed`: three devices, a month of links with tags and statuses, open
 // tabs of every age, tokens), served from the browser so the audit needs no api. Everything is
 // invented: example.com URLs, made-up titles, authors and device names. Ages are relative to `now`.
 // Videos and some articles name a preview image under `PreviewImages.origin`, which the scripts
@@ -816,7 +816,7 @@ interface Created {
  * The seeded api plus what the Connect guides write: registering devices, creating tokens and
  * approving pairings answer like the api (status 201) and show up in later reads. `arrive` and
  * `useClaude` stand in for a device's first save or check-in and Claude's first use, which the
- * guides wait for. For the Connect walk (`scripts/connect-walk.ts`).
+ * guides wait for. For the Connect walk (`../walks/connect-walk.ts`).
  */
 export const connectable = (now: number) => {
   const base = seeded(now);

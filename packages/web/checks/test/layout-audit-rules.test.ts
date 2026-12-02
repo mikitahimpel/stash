@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audit, type Control, type Snapshot } from "../scripts/layout-audit-rules.ts";
+import { audit, type Control, type Snapshot } from "../src/layout-audit/layout-audit-rules.ts";
 
 const content = { left: 264, right: 1176 };
 const page = (patch: Partial<Snapshot>): Snapshot => ({
