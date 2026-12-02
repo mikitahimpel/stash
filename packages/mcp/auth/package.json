@@ -5,10 +5,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./authorize-pages": "./src/authorize-pages.ts",
     "./login-not-configured": "./src/login-not-configured.ts",
     "./oauth-handler": "./src/oauth-handler.ts",
-    "./oauth-provider": "./src/oauth-provider.ts"
+    "./oauth-provider": "./src/oauth-provider.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "lint": "oxlint .",
