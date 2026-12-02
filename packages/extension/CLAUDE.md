@@ -14,6 +14,7 @@ Features of the Zen / Firefox extension. Keep a later Safari Web Extension port 
 | `options/` | `@stash/ext-options` | The options page: pairing with the web app (`pair-extension`), a device token by hand (`save-config`), the connection and last activity (`options-view`), and the page with its `options-actions` |
 | `tab-sync/` | `@stash/ext-tab-sync` | Open-tab snapshots to the API on every tab change (debounced 1.5 s, sent only when the hash changed; window, last active and first seen time per tab; private windows left out), on start and every 5 min as a safety net, a retry alarm after a failure, and when they were last in sync |
 | `device-commands/` | `@stash/ext-device-commands` | Poll and execute remote commands (for example close a tab); `device-mode`: this browser's mode (#196), read back on every poll and kept in storage, set from the options page; in `view` every command is refused (acked `failed`) |
+| `build/` | `@stash/ext-build` | What the build and its packaging compute, free of browser and Node APIs: `build-origin` (the Stash a build belongs to, from `STASH_WEB_ORIGIN`, as Vite's `define`), `xpi-version` (the dated version of a signed `.xpi`), `xpi-info` (the `{ signed }` file beside it, which the web app's Connect page reads) |
 | `platform/` | `@stash/ext-platform` | `browser.*` services and the api client; `browser-spaces`: `SpaceOf`, the space of a tab (the Zen workspace, else its tab group (a Zen folder), else its container (a Zen workspace's default container), else none), over a feature-detected `TabGroups` and `Containers`; `OpenInSpace`, which opens a link in its space's tab group (created when missing) |
 
 The prefix is `ext-`, not `extension-`.
@@ -33,7 +34,8 @@ Never import `@stash/backend-*`, `@stash/mcp-*` or `@stash/web-*`. oxlint enforc
 `@stash/config-tsconfig/extension.json`: ES2024 with DOM and `firefox-webext-browser` types. Add
 `@types/firefox-webext-browser` (`catalog:`) to the package's devDependencies. If a package has
 `.vue` files (a page), follow the vue-tsc convention in
-`packages/config/oxlint/README.md`.
+`packages/config/oxlint/README.md`. `@stash/ext-build` runs in the build (Node) and in the bundle,
+so it uses `@stash/config-tsconfig/base.json` and no runtime at all.
 
 ## Platform
 
@@ -52,7 +54,7 @@ future Safari port, live only here.
 - Background work is driven by alarms through the platform's `alarms` service, not by `setInterval`,
   because event pages get suspended.
 - The API token comes from extension storage, set on the options page. Never hardcode it, and
-  never commit a Stash address: the build gets its own from env (`apps/extension/build-origin.ts`).
+  never commit a Stash address: the build gets its own from env (`@stash/ext-build/build-origin`).
 
 ## Pages
 

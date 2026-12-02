@@ -1,6 +1,6 @@
 // The D1 schema as the migrations in `apps/api/migrations` leave it, for tests: the statements
 // SQLite keeps for the migrated database, in the order they were created. Packages never reach
-// into another package's files, so this is a copy; `apps/api/test/d1-schema.test.ts` fails when
+// into another package's files, so this is a copy; `apps/api/smoke/d1-schema.test.ts` fails when
 // it differs from the migrations and prints the text to paste here.
 
 /** Every table, index and trigger. Run it on an empty database. */

@@ -2,8 +2,8 @@ import * as Links from "@stash/contracts-api/links";
 import { Config, Console, Effect, FileSystem, Layer, Option, Path } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 import * as CraftExportParser from "@stash/migrate-craft/craft-export-parser";
-import * as BatchImporter from "@stash/migrate-importer/batch-importer";
-import type * as StashApiClient from "@stash/migrate-importer/stash-api-client";
+import * as BatchImporter from "./batch-importer.ts";
+import type * as StashApiClient from "./stash-api-client.ts";
 import * as MozLz4 from "@stash/migrate-zen/mozlz4";
 import * as ZenSessionParser from "@stash/migrate-zen/zen-session-parser";
 

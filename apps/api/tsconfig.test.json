@@ -1,0 +1,7 @@
+{
+  "extends": "@stash/config-tsconfig/node.json",
+  "compilerOptions": {
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+  "include": ["smoke", "e2e", "vitest.config.ts"]
+}

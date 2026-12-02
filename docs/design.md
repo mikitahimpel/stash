@@ -34,7 +34,7 @@ One control language for every interactive element, so a page can't read as two 
   actions are `lg`.
 - **Feature code doesn't style controls or rows.** `packages/web/{links,search,open-tabs,settings,auth}`
   and `apps/web` use layout utilities only (flex, grid, gap on the scale, widths, overflow,
-  visibility at a breakpoint) plus the text roles and colors above. `apps/web/test/feature-classes.test.ts`
+  visibility at a breakpoint) plus the text roles and colors above. `apps/web/smoke/feature-classes.test.ts`
   scans every template and fails on heights, padding, margins, radii, borders, backgrounds,
   fonts or text sizes. What a page needs beyond that becomes a kit component.
 

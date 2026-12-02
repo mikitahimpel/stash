@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +25,15 @@ const write = (path: string, content: unknown): void =>
   writeFileSync(join(root, path), typeof content === "string" ? content : JSON.stringify(content));
 
 cpSync(join(repoRoot, "turbo.json"), join(root, "turbo.json"));
-cpSync(join(repoRoot, "package.json"), join(root, "package.json"));
+// The root `check:app-tests` reads the repo's `apps/`, which the fixture has none of, and every
+// `test` waits for it. Keep the task (turbo.json names it) and make it do nothing.
+const rootManifest = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
+  scripts: Record<string, string>;
+};
+write("package.json", {
+  ...rootManifest,
+  scripts: { ...rootManifest.scripts, "check:app-tests": "node --eval ''" },
+});
 write("pnpm-workspace.yaml", "packages:\n  - packages/*\n");
 mkdirSync(join(root, "running"));
 mkdirSync(join(root, "seen"));

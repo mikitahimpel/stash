@@ -107,7 +107,7 @@ export const downloads: Atom.Writable<Layer.Layer<HttpClient.HttpClient>> = Atom
 
 const downloadsRuntime = Atom.runtime((get) => get(downloads));
 
-/** Where the build says whether the `.xpi` is signed (see `apps/extension/scripts/xpi-info.ts`). */
+/** Where the build says whether the `.xpi` is signed (see `@stash/ext-build/xpi-info`). */
 export const extensionInfoPath = "/downloads/stash-extension.json";
 
 const ExtensionInfo = Schema.Struct({ signed: Schema.Boolean });

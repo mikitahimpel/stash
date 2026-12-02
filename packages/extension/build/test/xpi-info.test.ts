@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as XpiInfo from "../scripts/xpi-info.ts";
+import * as XpiInfo from "../src/xpi-info.ts";
 
 describe("xpi info", () => {
   it("sits beside the .xpi", () => {

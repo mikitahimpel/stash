@@ -34,7 +34,7 @@ platform services. WXT-generated code is the only exception.
 - Target Firefox/Zen first. Keep the manifest free of Chrome-only features so the Safari Web
   Extension conversion stays possible.
 - The build knows its Stash. The web app's deploy sets `STASH_WEB_ORIGIN` for the build, and
-  `wxt.config.ts` bakes it in (`build-origin.ts`). Never commit an address: a build without the
+  `wxt.config.ts` bakes it in (`@stash/ext-build/build-origin`). Never commit an address: a build without the
   variable has no built-in origin, and the options page asks for one. `entrypoints/options/main.ts`
   hands the built-in origin to `@stash/ext-options`.
 - A fresh install opens the options page (`firstRun` in `entrypoints/background.ts`).
@@ -49,20 +49,20 @@ platform services. WXT-generated code is the only exception.
 
 ## Testing
 
-Minimal wiring tests: entrypoints build their layers with `@stash/ext-platform/testing`. Feature
-and page behavior is tested in `packages/extension/*`.
+Smoke tests only ([docs/architecture.md](../../docs/architecture.md#tests-in-apps)): the background entrypoint builds its layers
+with `@stash/ext-platform/testing` (`smoke/background.test.ts`), and `wxt.config.ts` takes the
+build-time origin from env (`smoke/wxt-config.test.ts`). Feature and page behavior is tested in
+`packages/extension/*`, the build-time helpers in `@stash/ext-build`.
 
 ## File naming
 
 - `wxt.config.ts`, `entrypoints/background.ts` (WXT dictates the `entrypoints/` layout). Each page
   is a directory entrypoint with only `index.html` and `main.ts`: `entrypoints/popup/`,
-  `entrypoints/options/`, `entrypoints/save-all-and-close/`. `build-origin.ts` is at the app root,
-  because `wxt.config.ts` and the options entrypoint both import it. `assets/svg-module.d.ts`
+  `entrypoints/options/`, `entrypoints/save-all-and-close/`. `assets/svg-module.d.ts`
   types the SVG imports of the mounted pages and `import.meta.env`.
 - `preview/popup/` mounts the popup page over made-up states for the screenshots; it is not an
   entrypoint and is not in the build. `preview/options/` does the same for the options page.
-- `test/background.test.ts`, `test/build-origin.test.ts`, `test/xpi-info.test.ts`,
-  `test/xpi-version.test.ts`
+- `smoke/background.test.ts`, `smoke/wxt-config.test.ts`
 
 ## Commands
 

@@ -121,5 +121,9 @@ packages/backend/links/
 - Name files `<concept>-<role>`. Keep the package flat until it has more than about 5–7 files, then
   add one folder per use case.
 - Tests use synthetic data only.
+- Unit tests live in packages. An app (`apps/*`) keeps only smoke tests in `smoke/` and
+  end-to-end tests in `e2e/`, and its `vitest.config.ts` includes those two folders only;
+  `pnpm check:app-tests` fails otherwise (see
+  [architecture.md](architecture.md#tests-in-apps)).
 
 Then run `pnpm install` so the workspace links the package, and run the checks above.

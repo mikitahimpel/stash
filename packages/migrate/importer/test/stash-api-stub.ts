@@ -6,7 +6,7 @@ import * as User from "@stash/contracts-domain/user";
 import { Context, DateTime, Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
-import * as StashApiClient from "@stash/migrate-importer/stash-api-client";
+import * as StashApiClient from "../src/stash-api-client.ts";
 
 // A fake `apps/api` that serves the real links group from memory. It dedupes by URL like the real
 // api, so a rerun stores nothing twice. The importer reaches it through its own `StashApiClient`
@@ -29,7 +29,7 @@ export class StubApi extends Context.Service<
     /** The size of every batch the stub received, failed calls included. */
     readonly calls: Effect.Effect<ReadonlyArray<number>>;
   }
->()("@stash/migrate/test/StubApi") {}
+>()("@stash/migrate-importer/test/StubApi") {}
 
 // Only the links group: the full `StashApi` client calls the same paths.
 class LinksApi extends HttpApi.make("stash").add(Links.LinksGroup) {}

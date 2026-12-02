@@ -13,7 +13,8 @@
     "format:check:root": "oxfmt --check . '!apps/**' '!packages/**'",
     "typecheck": "turbo run typecheck",
     "typecheck:root": "tsc --noEmit -p tsconfig.json",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "check:app-tests": "node packages/config/app-tests/src/main.ts"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",

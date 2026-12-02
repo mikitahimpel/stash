@@ -122,7 +122,7 @@ so the plan shows `create (local)` for all of them and makes **no Cloudflare API
 
 ### Smoke test
 
-`apps/api/test/local-dev-smoke.test.ts` (run by `pnpm --filter @stash/api test`, so also by
+`apps/api/e2e/local-dev-smoke.test.ts` (run by `pnpm --filter @stash/api test`, so also by
 turbo and CI) spawns `alchemy dev --stage smoke` from the repo root with every `CLOUDFLARE_*`
 variable removed and `STASH_API_PORT=8788` (or `STASH_SMOKE_PORT`). It then checks:
 
@@ -149,7 +149,8 @@ feature endpoints cover the schema, token issuing and the queue.
 
 The Worker builds the `HttpRouter.toWebHandler` app once, at module scope, from the `env` export
 of `cloudflare:workers`, on Effect's sync scheduler (global scope allows no timers). The same
-wiring runs on Node in `apps/api/test/worker.test.ts` against the in-memory platform layers.
+wiring runs on Node in `packages/backend/server/test/api-layer.test.ts` against the in-memory
+platform layers.
 
 A cold run takes about 5 s on a laptop.
 

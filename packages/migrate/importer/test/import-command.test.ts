@@ -1,8 +1,8 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import * as CraftTesting from "@stash/migrate-craft/testing";
-import * as BatchImporter from "@stash/migrate-importer/batch-importer";
-import type * as StashApiClient from "@stash/migrate-importer/stash-api-client";
+import * as BatchImporter from "../src/batch-importer.ts";
+import type * as StashApiClient from "../src/stash-api-client.ts";
 import * as ZenTesting from "@stash/migrate-zen/testing";
 import { Context, Effect, FileSystem, Layer } from "effect";
 import { Command } from "effect/cli";

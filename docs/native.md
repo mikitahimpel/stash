@@ -1,4 +1,4 @@
-# Native apps and the bin/lib layout (plan)
+# Native apps (plan)
 
 This is a plan, not a description of what exists. [architecture.md](architecture.md) describes the
 system as it is. When a step below lands, its part moves into architecture.md and leaves this file.
@@ -33,31 +33,6 @@ The cost is Swift code beside the TypeScript. It stays small: the server keeps a
 the Swift API client is generated from the contracts (see below). Effect UI is worth another look
 once it is stable, more likely for the web app than for iOS.
 
-## `apps` are bin, `packages` are lib
-
-The repository already follows this split, and the plan makes it a rule:
-
-- `packages/` holds the code: features, platform services, UI kits.
-- `apps/` holds entry points only: composition roots that wire layers, build configs, manifests,
-  launchd plists, migrations and install scripts.
-- **No unit tests in `apps/`.** If a file needs a unit test, it is library code and belongs in a
-  package. Smoke and end-to-end checks of the whole app stay in the app.
-
-Code that lives in `apps/` today and moves to `packages/`:
-
-| App | Library code in it | Moves to |
-|---|---|---|
-| `apps/mcp` | `oauth-handler`, `oauth-provider`, `authorize-pages` (#199 deletes `device-flow-store` and `github-identity`) | new `packages/mcp/auth` |
-| `apps/mac-agent` | `cloud-tabs-reader`, `cloud-tabs-watcher`, `device-map`, `post-snapshots` | new context `packages/mac-agent/*` (`cloud-tabs`, `tab-sync`) |
-| `apps/migrate` | the Zen and Craft parsers, `mozlz4`, `batch-importer`, `stash-api-client` | new context `packages/migrate/*` |
-| `apps/extension` | the popup, options and save-all-and-close pages and their actions | `packages/extension/popup`, new `options`, `capture` |
-| `apps/web` | `app-header`, `ui-gallery-page`, the logic of `scripts/` | a new shell package, `packages/web/ui`, a new checks package with thin scripts left in `apps/web/scripts` |
-| `apps/api` | `smoke-seed` | `packages/backend/testing` |
-
-`mac-agent` and `migrate` become contexts with their own row in the isolation table: each depends
-on `contracts/*` and its own packages. The `apps/web` and `apps/mcp` moves wait for #200 and #199,
-which change the same files.
-
 ## Contracts for clients that are not TypeScript
 
 Done (#206, #214): `packages/contracts/api/openapi.json` is the language-neutral description of
@@ -74,6 +49,7 @@ apps/ios/                 bin: Xcode project generated from project.yml (XcodeGe
   ShareExtension/         entry point; hands the link to packages/ios/capture
   SafariExtension/        embeds the Safari build of apps/extension
   Intents/                the "Save to Stash" App Intent
+  e2e/                    UI tests (XCUITest) that launch the built app, and no other tests
 packages/ios/             lib: Swift packages, one job each
   api/                    generated from openapi.json
   auth/                   passkeys, device token in the shared Keychain
@@ -85,7 +61,9 @@ packages/ios/             lib: Swift packages, one job each
 ```
 
 The rules are those of every context: `packages/ios/*` depend on `packages/ios/api` and on each
-other, features never know `apps/ios`, and only `platform` touches runtime services. pnpm and turbo
+other, features never know `apps/ios`, and only `platform` touches runtime services. Unit tests
+live in each package's `Tests/`; `apps/ios` keeps only UI tests in `e2e/`, as
+[architecture.md](architecture.md#tests-in-apps) requires. pnpm and turbo
 skip these folders (no `package.json`). They are checked with `swift test` and `xcodebuild` on a
 Mac (no macOS CI job for now). Both run `pnpm codegen` first: a pre-build script in `project.yml`
 for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm install`.
@@ -106,8 +84,8 @@ for Xcode, a command before `swift test`. So a Swift build needs Node and `pnpm 
 ## Steps
 
 1. Done (#206): contracts publish `openapi.json` ([architecture.md](architecture.md#openapi-spec)).
-2. Move library code out of `apps/` (one PR per app; `apps/web` and `apps/mcp` after #200 and #199), then the
-   "no unit tests in `apps/`" check.
+2. Done (#207–#213): library code moved out of `apps/`, and `pnpm check:app-tests` keeps unit
+   tests out of it ([architecture.md](architecture.md#tests-in-apps)).
 3. Done (#214): `packages/contracts/swift-gen`, `apps/codegen`, `packages/ios/api` (generated
    sources gitignored) and the conformance fixtures.
 4. `apps/ios` skeleton: sign-in, device token, share extension, App Intent. Needs a Mac.

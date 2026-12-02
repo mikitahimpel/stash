@@ -5,9 +5,9 @@ Read the root [CLAUDE.md](../../CLAUDE.md) and [packages/backend/CLAUDE.md](../.
 ## Purpose
 
 The Cloudflare Worker that owns all data. It is the composition root of the backend context: it
-serves the `HttpApi` from `@stash/contracts-api`, applies the auth middleware and CORS, consumes the
-enrichment queue, and runs cron triggers. It holds no business logic. Logic lives in
-`packages/backend/*`.
+builds the live platform layers from `env` and serves `@stash/backend-server` with them (the
+`HttpApi` from `@stash/contracts-api` with the auth middleware and CORS, the enrichment queue
+consumer, the cron jobs). It holds no business logic. Logic lives in `packages/backend/*`.
 
 ## May depend on
 
@@ -38,24 +38,25 @@ and the `fetch` / `queue` / `scheduled` handler arguments. Nothing else here sho
   the contracts `HttpApi`.
 - `worker.ts` exports two ways in. The default `fetch` (the `*.workers.dev` route and the web
   Worker's `/api/*` proxy, which is how the custom domain reaches it) serves `StashApi` only. The named entrypoint `InternalApi` serves
-  `StashApi` plus the contracts `InternalApi` (`api-layer.ts` → `internalLayer`), and only
+  `StashApi` plus the contracts `InternalApi` (`@stash/backend-server/api-layer` →
+  `internalLayer`), and only
   `apps/mcp`'s `API` binding targets it. Never add internal routes to the default `fetch`.
 
 ## Testing
 
-Wiring tests only: the composed layer builds, routes respond, and auth is required. Use the
-`@stash/backend-platform/testing` layers. Feature behavior is tested in `packages/backend/*`.
+Only checks of the whole Worker (see [docs/architecture.md](../../docs/architecture.md#tests-in-apps)):
+the D1 migrations as files (`smoke/`) and the real Worker under `alchemy dev` (`e2e/`). The
+composed layer, its wiring and user isolation are tested in `@stash/backend-server`, features in
+their packages.
 
 ## File naming
 
-- `src/worker.ts` (entry), `src/api-layer.ts`, `src/queue-handler.ts`, `src/scheduled-handler.ts`
-- `src/handlers.ts`: one handler layer per `StashApi` group, each from its feature package (listed
-  in `dependencies`).
-- `src/queue-handler.ts`: the enrichment consumer. A message names only a link; the consumer
-  finds the link's user and runs the pipeline as them.
-- `src/scheduled-handler.ts`: the cron expressions and the job each one runs, once per user, as
-  that user (`ForEachUser`).  A user whose run fails does not stop the others. Keep them in sync
-  with `crons` on the `Api` Worker in the root `alchemy.run.ts`.
+- `src/worker.ts` (entry): the live layers from `env`, the `fetch`, `queue` and `scheduled`
+  handlers over `@stash/backend-server` (`api-layer`, `events-upgrade`, `queue-handler`,
+  `scheduled-handler`; see [packages/backend/CLAUDE.md](../../packages/backend/CLAUDE.md)), the
+  `InternalApi` entrypoint and the `LinkEvents` Durable Object class. The cron expressions in
+  `@stash/backend-server/scheduled-handler` stay in sync with `crons` on the `Api` Worker in the
+  root `alchemy.run.ts`.
 - `src/smoke-routes.ts`: dev-only `/_smoke/*` routes (on only under `alchemy dev`), with the
   synthetic screenshot data in `@stash/backend-testing/smoke-seed`; `/_smoke/invite` and
   `/_smoke/sign-in-methods` seed an invite and the owner's passkeys for the screenshots and the
@@ -63,26 +64,18 @@ Wiring tests only: the composed layer builds, routes respond, and auth is requir
 - `worker.ts` answers 503 on `/auth/google/*` until both `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET` are set (`@stash/backend-auth/login-not-configured`). Passkeys always
   work.
-- `src/events-upgrade.ts`: the WebSocket upgrade of `GET /events`. Effect's router cannot return
-  a Workers WebSocket response, so the Worker asks the router first without the upgrade headers
-  (the same `Authorization` middleware answers 401, or 426 when the caller may connect) and then
-  hands the request to the user's `LinkEvents` Durable Object (one per user: the Worker asks the
-  router for `/members/me` with the caller's credentials and names the object by that id). A stream opened with the session
-  cookie must name `WEB_ORIGIN` as its `Origin` (403 otherwise; a dev page on another host
-  name then falls back to asking), and the object refuses streams past `maxStreams`. `worker.ts` exports that class
-  (`LinkEvents`, a thin shell over `LinkEventsObject` from `@stash/backend-platform`); the
-  binding `LINK_EVENTS` and its class migration are declared in `alchemy.run.ts`.
+- `worker.ts` hands a WebSocket upgrade of `GET /events` to `handleEvents`
+  (`@stash/backend-server/events-upgrade`), which passes it to the user's `LinkEvents` Durable
+  Object. `worker.ts` exports that class (`LinkEvents`, a thin shell over `LinkEventsObject` from
+  `@stash/backend-platform`); the binding `LINK_EVENTS` and its class migration are declared in
+  `alchemy.run.ts`.
 - `src/worker-env.ts`: binding types. Keep it in sync with the `Api` Worker's `env` in the root
   `alchemy.run.ts` (see [docs/alchemy.md](../../docs/alchemy.md)).
 - `migrations/NNNN-<name>.sql`: the D1 schema, one forward-only file per change (never edit an
   applied file). A new table with user data has `user_id TEXT NOT NULL REFERENCES users (id) ON
   DELETE CASCADE` and its indexes start with it; no LIKE or GLOB pattern over 50 bytes; after a
-  change, paste the schema the test prints into `packages/backend/platform/src/testing-schema.ts`. Alchemy applies them in numeric order on every `alchemy dev` / deploy.
-  `test/d1-schema.test.ts` applies them to a fresh SQLite and checks tables, constraints and FTS5.
-- `test/worker.test.ts`
-- `test/user-isolation.test.ts`: every endpoint of `StashApi` (read from the definition), called
-  as one user against another's data on the composed layer: 404 (or 403 for owner-only ones),
-  nothing of the other user in the answer, nothing of theirs changed. **A new endpoint needs a
-  case in its `cases` table**, or the test fails.
-- `test/local-dev-smoke.test.ts` boots `alchemy dev` and checks health, D1, queue delivery and the live stream over the Durable Object. It is
-  the only test that runs the real Worker in workerd.
+  change, paste the schema the test prints into `packages/backend/platform/src/testing-schema.ts`.
+  Alchemy applies them in numeric order on every `alchemy dev` / deploy.
+  `smoke/d1-schema.test.ts` applies them to a fresh SQLite and checks tables, constraints and FTS5.
+- `e2e/local-dev-smoke.test.ts` boots `alchemy dev` and checks health, D1, queue delivery and the
+  live stream over the Durable Object. It is the only test that runs the real Worker in workerd.

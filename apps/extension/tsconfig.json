@@ -7,13 +7,5 @@
   "vueCompilerOptions": {
     "strictTemplates": true
   },
-  "include": [
-    "assets",
-    "build-origin.ts",
-    "entrypoints",
-    "preview",
-    "test",
-    "wxt.config.ts",
-    "vitest.config.ts"
-  ]
+  "include": ["assets", "entrypoints", "preview", "smoke", "wxt.config.ts", "vitest.config.ts"]
 }

@@ -1,16 +1,19 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path } from "effect";
-import { Command } from "effect/cli";
-import * as CodegenCommand from "../src/codegen-command.ts";
+import { execFileSync } from "node:child_process";
 
-// End to end: the command writes a Swift package's generated folders and fixtures from scratch,
-// and replaces what an earlier run left there.
+// End to end: `src/main.ts` in its own Node process, as `pnpm codegen` runs it, writes a Swift
+// package's generated folders and fixtures from scratch, and replaces what an earlier run left.
 
-const run = (args: ReadonlyArray<string>) =>
-  Command.runWith(CodegenCommand.command, { version: "0.0.0" })(args);
+const appDir = new URL("..", import.meta.url);
 
-describe("generate", () => {
+const runCodegen = (args: ReadonlyArray<string>) =>
+  Effect.sync(() =>
+    execFileSync(process.execPath, ["src/main.ts", ...args], { cwd: appDir, encoding: "utf8" }),
+  );
+
+describe("pnpm codegen", () => {
   it.effect("writes the Swift sources, the conformance table and the fixtures", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -20,7 +23,8 @@ describe("generate", () => {
       yield* fs.makeDirectory(path.dirname(stale), { recursive: true });
       yield* fs.writeFileString(stale, "// left by an earlier run\n");
 
-      yield* run(["--out", root]);
+      const output = yield* runCodegen(["--out", root]);
+      expect(output).toContain(`to ${root}`);
 
       const models = yield* fs.readFileString(
         path.join(root, "Sources/StashAPI/Generated/Models.swift"),

@@ -87,7 +87,7 @@ export const disconnect = Effect.flatMap(
 
 /**
  * The options page's actions on `runtime`: the live platform in the page, in-memory layers in
- * tests. `builtInOrigin` is the Stash this build belongs to (`apps/extension/build-origin.ts`).
+ * tests. `builtInOrigin` is the Stash this build belongs to (`@stash/ext-build/build-origin`).
  */
 export const make = (
   runtime: ManagedRuntime.ManagedRuntime<Live.Services, never>,

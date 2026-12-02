@@ -6,7 +6,7 @@ export default mergeConfig(
   defineProject({
     test: {
       name: "migrate",
-      include: ["test/**/*.test.ts"],
+      include: ["e2e/**/*.test.ts"],
     },
   }),
 );

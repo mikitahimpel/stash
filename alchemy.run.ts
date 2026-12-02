@@ -236,7 +236,7 @@ export default Alchemy.Stack(
       },
       // Auto-done of stale Zen tabs (daily), the weekly digest (Mondays) and the requeue of links
       // still waiting for enrichment (hourly), in UTC. Must match the expressions in
-      // apps/api/src/scheduled-handler.ts, which dispatches on them.
+      // packages/backend/server/src/scheduled-handler.ts, which dispatches on them.
       crons: ["0 3 * * *", "0 6 * * 1", "0 * * * *"],
       dev: { host, port, strictPort: true },
     });
@@ -282,7 +282,7 @@ export default Alchemy.Stack(
     // installer (`stash-mac-agent.mjs`, `install-mac-agent.sh`). `alchemy dev` skips them and keeps
     // the plain build, which starts much faster. The build gets the site's own origin as
     // `STASH_WEB_ORIGIN` (`env` also reaches the build command), and the extension build bakes it
-    // in (apps/extension/build-origin.ts), so the `.xpi` this site serves pairs with this site
+    // in (`@stash/ext-build/build-origin`), so the `.xpi` this site serves pairs with this site
     // without asking for an address.
     //
     // With a domain, Alchemy attaches the hostname to this Worker as a Cloudflare custom domain
@@ -290,7 +290,7 @@ export default Alchemy.Stack(
     // Worker also serves the MCP server on it: `/mcp`, `/authorize*`, `/token`, `/register` and
     // `/.well-known/oauth-*` go to `Mcp` through the `MCP` binding with the URL unchanged, so the
     // OAuth discovery documents name this host. The SPA has no route under those paths
-    // (apps/web/test/web-worker.test.ts). The Worker keeps its `workers.dev` address: there it
+    // (apps/web/smoke/web-worker.test.ts). The Worker keeps its `workers.dev` address: there it
     // answers a GET of a page with a 301 to the domain, and still serves `/api` to old clients.
     const web = yield* Cloudflare.Website.StaticSite("Web", {
       cwd: "./apps/web",

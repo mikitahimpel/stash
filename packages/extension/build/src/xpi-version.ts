@@ -1,4 +1,4 @@
-// Pure helpers of `package-xpi.ts`, kept free of Node APIs so the extension's tests cover them.
+// The signed version of `apps/extension/scripts/package-xpi.ts`, free of Node APIs.
 
 /**
  * A version for a signed build. AMO refuses a version it signed before, so each signing gets a

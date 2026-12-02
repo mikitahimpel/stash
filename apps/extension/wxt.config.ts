@@ -1,5 +1,5 @@
 import { defineConfig } from "wxt";
-import * as BuildOrigin from "./build-origin.ts";
+import * as BuildOrigin from "@stash/ext-build/build-origin";
 
 // Firefox / Zen first. WXT builds Firefox as Manifest V2 by default. Keep the manifest free of
 // Chrome-only keys so the Safari Web Extension conversion stays possible.
@@ -13,7 +13,7 @@ export default defineConfig({
     // Add it with the workspace sources when the extension goes to addons.mozilla.org.
     zipSources: false,
   },
-  // The Stash this build pairs with, from `STASH_WEB_ORIGIN` (see `build-origin.ts`).
+  // The Stash this build pairs with, from `STASH_WEB_ORIGIN` (see `@stash/ext-build/build-origin`).
   vite: () => ({ define: BuildOrigin.define(process.env) }),
   hooks: {
     // `imports: false` still runs unimport over every bundled file outside `node_modules`, which
