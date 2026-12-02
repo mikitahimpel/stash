@@ -51,17 +51,22 @@ public enum SharedItemReader {
         return nil
     }
 
+    // On the main actor like their caller, so the non-Sendable provider never crosses an
+    // isolation boundary. The completion closures are `@Sendable` so they are not inferred to be
+    // main-actor isolated: NSItemProvider calls them on a background queue.
+    @MainActor
     private static func loadURL(_ provider: NSItemProvider) async -> URL? {
         await withCheckedContinuation { continuation in
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+            _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in
                 continuation.resume(returning: url)
             }
         }
     }
 
+    @MainActor
     private static func loadText(_ provider: NSItemProvider) async -> String? {
         await withCheckedContinuation { continuation in
-            _ = provider.loadObject(ofClass: String.self) { text, _ in
+            _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in
                 continuation.resume(returning: text)
             }
         }

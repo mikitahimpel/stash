@@ -118,12 +118,27 @@ targets:
           - group.$(STASH_BUNDLE_ID)
         keychain-access-groups:
           - $(AppIdentifierPrefix)$(STASH_BUNDLE_ID).shared
+  # The only tests of the app itself: UI tests that launch the built app (XCUIApplication).
+  # Library code is tested in packages/ios/<package>/Tests (pnpm check:app-tests enforces it).
+  StashUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - e2e
+    dependencies:
+      - target: Stash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STASH_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Stash
 schemes:
   Stash:
     build:
       targets:
         Stash: all
         StashShare: all
+        StashUITests: [test]
       # The Swift client is generated, not committed: write it before Xcode resolves and builds
       # the packages. A scheme pre-action runs before the package build; a target's script phase
       # would run after it.
@@ -135,5 +150,9 @@ schemes:
             cd "$SRCROOT/../.." && pnpm codegen
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - StashUITests
     archive:
       config: Release

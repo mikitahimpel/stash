@@ -19,6 +19,7 @@ apps/ios/
   ShareExtension/             ShareViewController: reads the shared link, hands it to capture
   Intents/                    SaveToStashIntent and the App Shortcut
   Shared/                     CaptureWiring, compiled into the app and the extension
+  e2e/                        StashUITests: launches the built app (XCUIApplication), the app's only tests
 ```
 
 This code was written on a Linux host without a Swift toolchain and has **not been compiled
@@ -84,7 +85,16 @@ xcodegen generate
 xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+# The app's UI test (e2e/): launches it and finds the passkey sign-in
+xcodebuild -project Stash.xcodeproj -scheme Stash \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
 ```
+
+Apps hold no unit tests (`pnpm check:app-tests`): Swift tests of library code go in
+`packages/ios/<package>/Tests`, and `apps/ios/e2e/` holds only UI tests that launch the app with
+`XCUIApplication`, without `@testable import`.
 
 The scheme runs `pnpm codegen` as a build pre-action, so an Xcode build regenerates the client by
 itself (it adds `/opt/homebrew/bin` and `/usr/local/bin` to `PATH` for `pnpm`).
@@ -142,7 +152,9 @@ Fix these first if the build fails, roughly in order of likelihood:
    whether `AuthorizationController` can be stored in a `@MainActor` struct.
 2. **Swift 6 concurrency** around the app delegate's `completionHandler`
    (`apps/ios/App/AppDelegate.swift`, `nonisolated(unsafe)`), the `@MainActor @Sendable` handler in
-   `BackgroundTransfer`, and `NSItemProvider` crossing into continuations in `SharedItemReader`.
+   `BackgroundTransfer` (it remembers events that end before the handler arrives), and
+   `SharedItemReader`'s `@MainActor` loaders with `@Sendable` completion closures (NSItemProvider
+   calls them off the main thread).
 3. **`BackgroundTransfer`** (`NSObject` + `Sendable` + `Mutex<URLSession?>`): if the compiler
    rejects `Sendable` on the `NSObject` subclass, use `@unchecked Sendable` with a comment.
 4. **App Intents**: `static let title` / `static let description` on `SaveToStashIntent` under
@@ -150,7 +162,8 @@ Fix these first if the build fails, roughly in order of likelihood:
    `\(.applicationName)`).
 5. **XcodeGen**: build settings inside `info.properties` and `entitlements.properties`
    (`$(STASH_BUNDLE_ID)`, `$(AppIdentifierPrefix)`), `${APPLE_TEAM_ID}` left empty when unset, and
-   the scheme `preActions` running before the package build.
+   the scheme `preActions` running before the package build, and the `StashUITests` target
+   (`bundle.ui-testing`, `TEST_TARGET_NAME`).
 6. **Liquid Glass APIs**: `.buttonStyle(.glass)`, `.buttonStyle(.glassProminent)` and
    `GlassEffectContainer(spacing:)` in `packages/ios/ui` and `packages/ios/auth`.
 7. **Keychain in the simulator** without signing: `AppIdentifierPrefix` is empty, the access

@@ -23,7 +23,7 @@ public final class BackgroundTransfer: NSObject, URLSessionTaskDelegate, Sendabl
     public let identifier: String
     private let onOutcome: @Sendable (TransferOutcome) -> Void
     private let session = Mutex<URLSession?>(nil)
-    private let finishedEvents = Mutex<(@MainActor @Sendable () -> Void)?>(nil)
+    private let finishedEvents = Mutex<FinishedEvents>(.pending)
 
     /// `appGroupID` is the container the files live in; an extension's background session needs
     /// it to hand its uploads to the system.
@@ -64,9 +64,20 @@ public final class BackgroundTransfer: NSObject, URLSessionTaskDelegate, Sendabl
     }
 
     /// The handler the system gave the app when it woke it for this session's events. It is
-    /// called once every event has been delivered.
+    /// called once every event has been delivered, or at once if that already happened: the
+    /// session may deliver its events before the app delegate gets to hand the handler over.
     public func setFinishedEventsHandler(_ handler: @escaping @MainActor @Sendable () -> Void) {
-        finishedEvents.withLock { $0 = handler }
+        let deliveredAlready = finishedEvents.withLock { state in
+            if case .finished = state {
+                state = .pending
+                return true
+            }
+            state = .waiting(handler)
+            return false
+        }
+        if deliveredAlready {
+            Self.callOnMain(handler)
+        }
     }
 
     public func urlSession(
@@ -84,17 +95,33 @@ public final class BackgroundTransfer: NSObject, URLSessionTaskDelegate, Sendabl
     }
 
     public func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        let handler = finishedEvents.withLock { stored in
-            let taken = stored
-            stored = nil
-            return taken
+        let handler = finishedEvents.withLock { state -> (@MainActor @Sendable () -> Void)? in
+            if case .waiting(let handler) = state {
+                state = .pending
+                return handler
+            }
+            state = .finished
+            return nil
         }
-        guard let handler else {
-            return
+        if let handler {
+            Self.callOnMain(handler)
         }
-        // The system's completion handler must run on the main thread.
+    }
+
+    /// The system's completion handler must run on the main thread.
+    private static func callOnMain(_ handler: @escaping @MainActor @Sendable () -> Void) {
         Task { @MainActor in
             handler()
         }
     }
+}
+
+/// Where the session is between a wake-up's handler and the end of its events.
+private enum FinishedEvents: Sendable {
+    /// Neither the handler nor the end of the events has come.
+    case pending
+    /// The handler came first and waits for the end of the events.
+    case waiting(@MainActor @Sendable () -> Void)
+    /// The events ended before any handler came; the next one is called at once.
+    case finished
 }
