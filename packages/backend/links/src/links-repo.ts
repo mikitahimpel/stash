@@ -133,7 +133,6 @@ const PostColumn = Schema.NullOr(Schema.String).pipe(
   ),
 );
 
-/** The stored space, or none: a value another version wrote that this one can't read is none. */
 /** A link row as selected below: tags arrive as a JSON array, the space as two columns. */
 const LinkRow = Schema.Struct({
   ...Link.Link.fields,

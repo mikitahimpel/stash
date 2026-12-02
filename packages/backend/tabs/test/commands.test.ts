@@ -84,6 +84,23 @@ describe("commands", () => {
     }).pipe(Effect.provide(TabsTestLayer.layer)),
   );
 
+  it.effect("queues nothing for a device that never polls, even one left in control", () =>
+    Effect.gen(function* () {
+      // The synthetic Mac agent and iPhone are `control`, as migration 0029 left old devices.
+      for (const deviceId of [TabsTestLayer.macAgent, TabsTestLayer.iphone]) {
+        const refused = yield* EnqueueCommand.enqueueCommand(
+          deviceId,
+          closeTab("https://example.com/a"),
+        ).pipe(Effect.flip);
+        expect(refused).toBeInstanceOf(Errors.Conflict);
+        expect(refused.message).toContain("only reports its tabs");
+        expect(
+          yield* ListPendingCommands.listCommands(TabsTestLayer.user, deviceId, "pending"),
+        ).toEqual([]);
+      }
+    }).pipe(Effect.provide(TabsTestLayer.layer)),
+  );
+
   it.effect("answers NotFound for an unknown device or command", () =>
     Effect.gen(function* () {
       const unknown = Device.DeviceId.make("device-unknown");

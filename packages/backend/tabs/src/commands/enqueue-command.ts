@@ -6,20 +6,29 @@ import * as Effect from "effect/Effect";
 import * as FindDevice from "../devices/find-device.ts";
 import * as CommandsRepo from "./commands-repo.ts";
 
-/** Whether Stash may act in the device's browser (`Device.mode`, #196). */
-export const takesCommands = (device: Device.Device): boolean => device.mode === "control";
+/**
+ * Whether the device asks for commands at all: only a browser with the extension does. The Mac
+ * agent (and the iPhone whose tabs it posts) only reports tabs, so a command to it would wait
+ * forever, whatever its mode (migration 0029 left the old ones in `control`).
+ */
+export const pollsCommands = (device: Device.Device): boolean => device.kind === "zen";
 
-/** The answer for a command to a view-only device, worded for the person who sent it. */
+/** Whether Stash may act in the device's browser: it polls commands and its mode allows it. */
+export const takesCommands = (device: Device.Device): boolean =>
+  pollsCommands(device) && device.mode === "control";
+
+/** The answer for a command to a device that takes none, worded for the person who sent it. */
 export const viewOnly = (device: Device.Device): Errors.Conflict =>
   new Errors.Conflict({
-    message:
-      `${device.name} is view only, so Stash changes nothing in its browser. ` +
-      "To let it, choose Control browser in Settings → Devices & connections.",
+    message: pollsCommands(device)
+      ? `${device.name} is view only, so Stash changes nothing in its browser. ` +
+        "To let it, choose Control browser in Settings → Devices & connections."
+      : `${device.name} only reports its tabs, so Stash can't change anything in it.`,
   });
 
 /**
  * Queues a pending command for a device that takes commands, and answers `null`, queuing nothing,
- * for a view-only one. For callers that act on a device as a side effect (Done, auto-done).
+ * for one that doesn't (view only, or a device that never polls). For callers that act on a device as a side effect (Done, auto-done).
  */
 export const enqueueIfControlled = Effect.fn("enqueueIfControlled")(function* (
   device: Device.Device,
@@ -41,7 +50,7 @@ export const enqueueIfControlled = Effect.fn("enqueueIfControlled")(function* (
 
 /**
  * Queues a pending command for the device, which picks it up on its next poll. `Conflict` when the
- * device is view only: nothing is queued.
+ * device takes no commands: nothing is queued.
  */
 export const enqueueCommand = Effect.fn("enqueueCommand")(function* (
   deviceId: Device.DeviceId,

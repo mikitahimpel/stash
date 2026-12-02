@@ -4,11 +4,22 @@ import * as Option from "effect/Option";
 import * as Spaces from "../src/browser-spaces.ts";
 import * as Testing from "../src/testing.ts";
 
-// The space of a tab (#195): a Zen workspace, else a tab group, else none. Synthetic tabs only.
+// The space of a tab (#195): a Zen workspace, else a tab group (a Zen folder), else its container
+// (a Zen workspace's default container, #201), else none. Synthetic tabs only.
 
 const learningGroup: Spaces.TabGroup = { id: 7, title: " Learning ", color: "green" };
 const untitledGroup: Spaces.TabGroup = { id: 8, title: "", color: "blue" };
 const oddColorGroup: Spaces.TabGroup = { id: 9, title: "Work", color: "teal" };
+const workContainer: Spaces.Container = {
+  id: "firefox-container-1",
+  name: "Work",
+  color: "turquoise",
+};
+const toolbarContainer: Spaces.Container = {
+  id: "firefox-container-2",
+  name: "Errands",
+  color: "toolbar",
+};
 
 const spacesOf = (tabs: ReadonlyArray<ReturnType<typeof Testing.tab>>) =>
   Effect.flatMap(Spaces.SpaceOf, (spaceOf) => spaceOf.spaces(tabs));
@@ -57,6 +68,31 @@ describe("SpaceOf", () => {
       ]);
       expect(byTab.size).toBe(0);
     }).pipe(Effect.provide(Testing.make({ tabGroups: [untitledGroup] }))),
+  );
+
+  it.effect("names a tab in no folder by its container, as a Zen workspace's default one", () =>
+    Effect.gen(function* () {
+      const byTab = yield* spacesOf([
+        Testing.tab({ id: 1, containerId: workContainer.id }),
+        Testing.tab({ id: 2, containerId: workContainer.id, groupId: 7 }),
+        Testing.tab({ id: 3, containerId: toolbarContainer.id }),
+        Testing.tab({ id: 4, containerId: "firefox-container-42" }),
+      ]);
+      // Turquoise is the groups' cyan; the toolbar's color has no match.
+      expect(byTab.get(1)).toEqual({ name: "Work", color: "cyan" });
+      // A folder wins over the container.
+      expect(byTab.get(2)).toEqual({ name: "Learning", color: "green" });
+      expect(byTab.get(3)).toEqual({ name: "Errands" });
+      // A container that is gone is no space.
+      expect(byTab.has(4)).toBe(false);
+    }).pipe(
+      Effect.provide(
+        Testing.make({
+          tabGroups: [learningGroup],
+          containers: [workContainer, toolbarContainer],
+        }),
+      ),
+    ),
   );
 });
 

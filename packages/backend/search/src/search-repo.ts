@@ -131,7 +131,6 @@ const LinkRow = Schema.Struct({
   spaceColor: Schema.NullOr(Schema.String),
 });
 
-/** The stored space, or none: a value another version wrote that this one can't read is none. */
 /** The row as a `Link`: a link that is no post has no `post` key, and `space` is always there. */
 const toLink = ({ post, spaceName, spaceColor, ...row }: typeof LinkRow.Type): Link.Link => {
   const link = { ...row, space: SpaceColumns.fromColumns(spaceName, spaceColor) };

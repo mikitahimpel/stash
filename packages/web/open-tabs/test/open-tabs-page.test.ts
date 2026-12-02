@@ -298,7 +298,7 @@ describe("open-tabs-page", () => {
     expect(titles(wrapper)).toHaveLength(4);
   });
 
-  it("walks the rows with ↓ in the order of the drawn parts, windows first, a space named", async () => {
+  it("walks the rows with ↓ in the drawn parts' order, windows first, a space named", async () => {
     // A tab strip x, [Learning: g1, g2], y: Window 1 holds x and y, Learning g1 and g2.
     const inWindow = (path: string) => ({
       ...Fixtures.windowTab(path, { id: "1" }),

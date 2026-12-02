@@ -38,6 +38,7 @@ export const tab = (fields: Partial<Tab> & { readonly id: number }): Tab => ({
   incognito: false,
   lastAccessed: null,
   groupId: null,
+  containerId: null,
   ...fields,
 });
 
@@ -375,6 +376,14 @@ export const layerTabGroups = (
     }),
   );
 
+/** The in-memory `Containers`: these containers exist, any other id is gone. */
+export const layerContainers = (
+  containers: ReadonlyArray<Spaces.Container> = [],
+): Layer.Layer<Spaces.Containers> =>
+  Layer.succeed(Spaces.Containers)({
+    get: (ids) => Effect.succeed(containers.filter((container) => ids.includes(container.id))),
+  });
+
 /** Test controls for the in-memory `ToolbarAction`. */
 export class TestToolbarAction extends Context.Service<
   TestToolbarAction,
@@ -470,6 +479,8 @@ export interface Options {
   readonly workspaceTabIds?: ReadonlyArray<number>;
   /** The tab groups that exist (`Tab.groupId` points at them). */
   readonly tabGroups?: ReadonlyArray<Spaces.TabGroup>;
+  /** The containers that exist (`Tab.containerId` points at them). */
+  readonly containers?: ReadonlyArray<Spaces.Container>;
   /** Answers the requests `StashApiClient` sends. */
   readonly handler?: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<Response>;
 }
@@ -509,6 +520,7 @@ export const make = (options: Options = {}): Layer.Layer<Live.Services | Control
         layerCommands(options.commands),
         layerWorkspaces(workspaceOptions),
         layerTabGroups(options.tabGroups),
+        layerContainers(options.containers),
         layerToolbarAction,
         layerExtensionPages,
         layerHttpClient(options.handler),

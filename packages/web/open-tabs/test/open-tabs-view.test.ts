@@ -140,14 +140,18 @@ describe("group", () => {
   });
 
   it("lets only a device in control mode offer its close actions (#196)", () => {
+    const mac = Fixtures.deviceTabs("mac", [Fixtures.tab("c")]);
     const view = Fixtures.allTabs(
       Fixtures.viewOnly(Fixtures.deviceTabs("laptop", [Fixtures.tab("a")])),
       Fixtures.deviceTabs("desktop", [Fixtures.tab("b")]),
+      // A Mac agent's device left in control by migration 0029: it never polls commands.
+      { ...mac, device: { ...mac.device, kind: "mac-agent" } },
     );
     const groups = OpenTabsView.group(decode(view), opts());
     expect(groups.map((group) => group.tabs.map((tab) => tab.controlled))).toEqual([
       [false],
       [true],
+      [false],
     ]);
   });
 

@@ -28,6 +28,11 @@ export interface Tab {
   readonly lastAccessed: number | null;
   /** The tab group the tab is in, `null` when it is in none or the browser has no groups. */
   readonly groupId: number | null;
+  /**
+   * The container (contextual identity) the tab is in, `null` for the default and private cookie
+   * stores and in a browser without containers.
+   */
+  readonly containerId: string | null;
 }
 
 /** Which tabs to return. Every field that is set must match. */
@@ -61,13 +66,20 @@ export class Tabs extends Context.Service<
     /**
      * Emits whenever the set of open tabs may have changed: a tab was opened, closed, moved,
      * attached to another window, activated, shown or hidden, its URL, title, icon or group
-     * changed or it finished loading, a tab group was renamed or removed, or a window was
-     * closed. Bursts are not coalesced. Run it when the background page starts, like
+     * changed or it finished loading, a tab group or a container was renamed or removed, or a
+     * window was closed. Bursts are not coalesced. Run it when the background page starts, like
      * `Alarms.fired`.
      */
     readonly changed: Stream.Stream<void>;
   }
 >()("@stash/ext-platform/Tabs") {}
+
+// Firefox names the cookie stores of containers `firefox-container-<n>`; the others
+// (`firefox-default`, `firefox-private`) are no container.
+const containerPrefix = "firefox-container-";
+
+const containerOf = (cookieStoreId: string | undefined): string | null =>
+  cookieStoreId?.startsWith(containerPrefix) === true ? cookieStoreId : null;
 
 const fromBrowser = (tab: browser.tabs.Tab): Option.Option<Tab> =>
   tab.id === undefined || tab.id === browser.tabs.TAB_ID_NONE || tab.windowId === undefined
@@ -85,6 +97,7 @@ const fromBrowser = (tab: browser.tabs.Tab): Option.Option<Tab> =>
         lastAccessed: tab.lastAccessed ?? null,
         // Firefox marks "no group" with `TAB_GROUP_ID_NONE`, which is -1.
         groupId: tab.groupId === undefined || tab.groupId < 0 ? null : tab.groupId,
+        containerId: containerOf(tab.cookieStoreId),
       });
 
 const queryInfo = (filter: TabsFilter): browser.tabs._QueryQueryInfo => {
@@ -127,14 +140,20 @@ const changed = Stream.callback<void>((queue) => {
   const groupEvents = (
     groups === undefined ? [] : [groups.onUpdated, groups.onRemoved]
   ) as ReadonlyArray<WebExtEvent<() => void>>;
+  // A container renamed changes the space of its tabs too. Without the API there are none.
+  const containers = "contextualIdentities" in browser ? browser.contextualIdentities : undefined;
+  const containerEvents = (
+    containers === undefined ? [] : [containers.onUpdated, containers.onRemoved]
+  ) as ReadonlyArray<WebExtEvent<() => void>>;
+  const listened = [...events, ...groupEvents, ...containerEvents];
   return Effect.acquireRelease(
     Effect.sync(() => {
-      for (const event of [...events, ...groupEvents]) event.addListener(notify);
+      for (const event of listened) event.addListener(notify);
       browser.tabs.onUpdated.addListener(onUpdated);
     }),
     () =>
       Effect.sync(() => {
-        for (const event of [...events, ...groupEvents]) event.removeListener(notify);
+        for (const event of listened) event.removeListener(notify);
         browser.tabs.onUpdated.removeListener(onUpdated);
       }),
   );
