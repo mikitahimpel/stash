@@ -40,7 +40,7 @@ final class ShareViewController: UIViewController {
             state.phase = .failed(error.localizedDescription)
             return
         } catch {
-            state.phase = .failed("This build of Stash is missing its setup.")
+            state.phase = .failed("This build of SeeLater is missing its setup.")
             return
         }
         try? await Task.sleep(for: Self.closeDelay)

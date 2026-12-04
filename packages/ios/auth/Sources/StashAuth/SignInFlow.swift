@@ -153,9 +153,9 @@ extension SignInError {
         case .transport:
             self = .offline
         case .status(let status, _):
-            self = .unexpected("Stash answered \(status).")
+            self = .unexpected("SeeLater answered \(status).")
         case .decoding, .encoding, .invalidURL, .notHTTP:
-            self = .unexpected("Stash's answer was not understood.")
+            self = .unexpected("SeeLater's answer was not understood.")
         }
     }
 
@@ -164,7 +164,7 @@ extension SignInError {
         if let failure = Self.failure(in: endpointError) {
             self.init(failure)
         } else {
-            self = .unexpected("Stash refused to register this iPhone.")
+            self = .unexpected("SeeLater refused to register this iPhone.")
         }
     }
 
