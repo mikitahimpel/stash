@@ -9,7 +9,7 @@ import { tryCall, type BrowserError } from "./browser-error.ts";
  * argument is still required, so it names that app. It is fixed on purpose and doesn't follow
  * `STASH_BUNDLE_ID` in `apps/ios/project.yml`: a build with another bundle id works unchanged.
  */
-export const applicationId = "app.stash.ios";
+export const applicationId = "link.seelater.ios";
 
 /**
  * The native app that contains the extension (Safari on iPhone). Each request is one message to

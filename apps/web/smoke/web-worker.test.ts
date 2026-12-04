@@ -199,7 +199,7 @@ describe("apple-app-site-association", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/json");
     expect(await response.json()).toEqual({
-      webcredentials: { apps: [`${teamId}.app.stash.ios`] },
+      webcredentials: { apps: [`${teamId}.link.seelater.ios`] },
     });
     expect(seen).toEqual([]);
   });

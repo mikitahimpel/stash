@@ -42,10 +42,10 @@ most likely to.
   `POST /api/auth/passkey/sign-in`, which opens a web session. With that session the app calls
   `POST /api/devices` (`kind: "ios"`) and `POST /api/tokens`, then `POST /api/auth/logout`. The
   session cookie only ever lives in an ephemeral `URLSession`. The device token goes to the shared
-  Keychain group `<Team ID>.app.stash.ios.shared`, where the extension reads it. No api change was
+  Keychain group `<Team ID>.link.seelater.ios.shared`, where the extension reads it. No api change was
   needed for this.
 - **Saving.** The share extension and the App Intent write the body of `POST /api/links` as one
-  JSON file per link into `capture-queue/` in the App Group `group.app.stash.ios`, then upload the
+  JSON file per link into `capture-queue/` in the App Group `group.link.seelater.ios`, then upload the
   files with a background `URLSession` (`<bundle id>.capture`). A file is deleted on 2xx or 400 and
   kept otherwise; the app uploads what is left each time it becomes active. A link uploaded twice
   is harmless: saving is idempotent per canonical URL.
@@ -86,7 +86,7 @@ most likely to.
   Devices) signs it out, and the screens' session is dropped with it. Sign out revokes the token.
 - **Passkeys need the site's association file.** The web Worker serves
   `https://<host>/.well-known/apple-app-site-association` with
-  `{"webcredentials":{"apps":["<APPLE_TEAM_ID>.app.stash.ios"]}}`, from the deploy's
+  `{"webcredentials":{"apps":["<APPLE_TEAM_ID>.link.seelater.ios"]}}`, from the deploy's
   `APPLE_TEAM_ID` (404 without it). See [docs/deploy.md](../../docs/deploy.md).
 
 ## What a build needs
@@ -102,11 +102,11 @@ Identifiers (change them in `project.yml` settings and in the Worker's `APPLE_BU
 
 | What | Value |
 |---|---|
-| App bundle id | `app.stash.ios` (`STASH_BUNDLE_ID`) |
-| Share extension | `app.stash.ios.share` |
-| Safari Web Extension | `app.stash.ios.safari` |
-| App Group | `group.app.stash.ios` |
-| Keychain group | `$(AppIdentifierPrefix)app.stash.ios.shared` |
+| App bundle id | `link.seelater.ios` (`STASH_BUNDLE_ID`) |
+| Share extension | `link.seelater.ios.share` |
+| Safari Web Extension | `link.seelater.ios.safari` |
+| App Group | `group.link.seelater.ios` |
+| Keychain group | `$(AppIdentifierPrefix)link.seelater.ios.shared` |
 | Associated domain | `webcredentials:stash.mikitahimpel.com` (`STASH_HOST`) |
 
 ## Commands (on the Mac, from the repo root)
@@ -148,7 +148,7 @@ xcrun xcresulttool export attachments --path build/StashUITests.xcresult \
 # Or by hand: the demo launch in the simulator
 xcrun simctl boot 'iPhone 17' 2>/dev/null; open -a Simulator
 xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Stash.app
-xcrun simctl launch booted app.stash.ios -demo
+xcrun simctl launch booted link.seelater.ios -demo
 xcrun simctl ui booted appearance dark       # or light
 xcrun simctl io booted screenshot inbox-dark.png
 ```
@@ -181,10 +181,10 @@ xcodebuild -exportArchive -archivePath build/Stash.xcarchive -exportPath build/e
 Before the first signed build, in the Apple Developer account (Xcode's automatic signing does most
 of it once the team is set):
 
-1. App IDs `app.stash.ios` and `app.stash.ios.share`, both with **App Groups**
-   (`group.app.stash.ios`) and **Keychain Sharing**; the app also with **Associated Domains**.
-   `app.stash.ios.safari` (the Safari extension) with **Keychain Sharing** only.
-2. An App Store Connect record for `app.stash.ios`, for TestFlight.
+1. App IDs `link.seelater.ios` and `link.seelater.ios.share`, both with **App Groups**
+   (`group.link.seelater.ios`) and **Keychain Sharing**; the app also with **Associated Domains**.
+   `link.seelater.ios.safari` (the Safari extension) with **Keychain Sharing** only.
+2. An App Store Connect record for `link.seelater.ios`, for TestFlight.
 3. Deploy the web Worker with `APPLE_TEAM_ID` set (docs/deploy.md), then check the file:
    `curl -s https://stash.mikitahimpel.com/.well-known/apple-app-site-association` answers the
    JSON above. Apple's CDN caches it; a fresh install may take a while to see a change. For
