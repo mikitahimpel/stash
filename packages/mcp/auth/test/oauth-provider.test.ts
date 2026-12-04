@@ -189,16 +189,21 @@ describe("api token per grant", () => {
 });
 
 // A deploy that moved the server to the site's host: the Worker is still reached at its old
-// `workers.dev` address by connectors added before the move.
+// `workers.dev` address and at a former custom domain by connectors added before the move.
 describe("a server that moved to another host", () => {
-  const legacyOrigin = "https://stash-mcp.example-account.workers.dev";
+  const legacyOrigins = [
+    "https://stash-mcp.example-account.workers.dev",
+    "https://old.example.com",
+  ];
 
   beforeEach(() => {
-    provider = makeProvider({ env: { MCP_ORIGIN: origin, MCP_LEGACY_ORIGIN: legacyOrigin } });
+    provider = makeProvider({
+      env: { MCP_ORIGIN: origin, MCP_LEGACY_ORIGINS: ` ${legacyOrigins.join(" , ")}, ` },
+    });
   });
 
   it("names each host as its own issuer and resource", async () => {
-    for (const at of [origin, legacyOrigin]) {
+    for (const at of [origin, ...legacyOrigins]) {
       const server = await sendTo(at, "/.well-known/oauth-authorization-server");
       expect(await server.json()).toMatchObject({
         issuer: at,
@@ -214,8 +219,8 @@ describe("a server that moved to another host", () => {
     }
   });
 
-  it("serves /mcp on both hosts: a request without a token is challenged, not lost", async () => {
-    for (const at of [origin, legacyOrigin]) {
+  it("serves /mcp on every host: a request without a token is challenged, not lost", async () => {
+    for (const at of [origin, ...legacyOrigins]) {
       const response = await sendTo(at, mcpPath, {
         method: "POST",
         headers: { "content-type": "application/json" },

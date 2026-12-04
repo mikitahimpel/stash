@@ -53,7 +53,7 @@ context, which the client's auth middleware reads.
 - The public origin is `MCP_ORIGIN`: the OAuth issuer and, with `/mcp`, the resource. On a stage
   with a custom domain it is the site's host, and requests arrive from the web Worker over a
   Service Binding with the public URL. The Worker then also answers on its old `workers.dev`
-  origin (`MCP_LEGACY_ORIGIN`) with a provider of that origin (`OAuthProvider.make`), so
+  origin (`MCP_LEGACY_ORIGINS`) with a provider of that origin (`OAuthProvider.make`), so
   connectors added before the move keep working. Never derive an origin from the request alone.
 
 ## Testing
