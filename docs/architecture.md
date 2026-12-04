@@ -51,7 +51,7 @@ Claude ──OAuth──► apps/mcp (Worker) ─┘    └─ Queue ─► enri
 
 ```
 apps/                 bin: entry points only (composition roots, build configs, manifests, migrations, install scripts)
-  api/  mcp/  web/  extension/  mac-agent/  migrate/  codegen/
+  api/  mcp/  web/  extension/  mac-agent/  migrate/  codegen/  landing/ (the static landing page)
 packages/             lib: all the code (features, platform services, UI kits), each with its unit tests
   contracts/          the ONLY code shared across contexts
     domain/           Effect Schema: link, tab, device, tag, errors (depends only on effect)
@@ -111,6 +111,7 @@ Each context (backend, mcp, web, extension, mac-agent, migrate) is isolated, so 
 | `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
 | `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
 | `apps/codegen` | `contracts/*` |
+| `apps/landing` | — (only `config/*`, as dev tooling) |
 | `packages/ios/*` (Swift, outside pnpm) | each other (see [Swift client](#swift-client)) |
 | `packages/config/*` | — (consumed by all) |
 
