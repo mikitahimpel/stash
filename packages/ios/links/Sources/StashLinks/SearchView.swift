@@ -41,7 +41,7 @@ public struct SearchView: View {
         let query = model.query.trimmingCharacters(in: .whitespacesAndNewlines)
         if query.isEmpty {
             ContentUnavailableView(
-                "Search your Stash",
+                "Search your links",
                 systemImage: "magnifyingglass",
                 description: Text("Titles, summaries and what the pages are about.")
             )

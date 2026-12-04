@@ -62,8 +62,8 @@ public struct OpenTabsView: View {
                 ContentUnavailableView(
                     "No open tabs",
                     systemImage: "macbook.and.iphone",
-                    description: Text("Tabs open in Zen with the Stash extension, or in Safari "
-                        + "on a Mac with the Stash agent, show up here.")
+                    description: Text("Tabs open in Zen with the SeeLater extension, or in Safari "
+                        + "on a Mac with the SeeLater agent, show up here.")
                 )
             } else {
                 ProgressView()

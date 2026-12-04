@@ -31,7 +31,7 @@ struct StashApp: App {
             RootView(model: model)
         case .failure(let error):
             ContentUnavailableView(
-                "Stash can't start",
+                "SeeLater can't start",
                 systemImage: "exclamationmark.triangle",
                 description: Text(String(describing: error))
             )

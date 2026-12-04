@@ -23,21 +23,21 @@ public struct AccountView: View {
             StashMark(subtitle: "This iPhone is connected.")
             StatusMessage(
                 systemImage: "square.and.arrow.up",
-                title: "Share to Stash",
-                detail: "Tap Share in any app and pick Stash. Saves upload in the background, "
+                title: "Share to SeeLater",
+                detail: "Tap Share in any app and pick SeeLater. Saves upload in the background, "
                     + "also after you go offline."
             )
             StatusMessage(
                 systemImage: "safari",
                 title: "Your Safari tabs",
-                detail: "Turn on Stash in Settings → Apps → Safari → Extensions and allow it on "
-                    + "all websites. Open now in Stash then lists this iPhone's tabs."
+                detail: "Turn on SeeLater in Settings → Apps → Safari → Extensions and allow it on "
+                    + "all websites. Open now in SeeLater then lists this iPhone's tabs."
             )
             if waitingUploads > 0 {
                 StatusMessage(
                     systemImage: "clock.arrow.circlepath",
                     title: waitingTitle,
-                    detail: "They upload as soon as Stash can be reached."
+                    detail: "They upload as soon as SeeLater can be reached."
                 )
             }
             Spacer()
@@ -46,7 +46,7 @@ public struct AccountView: View {
         .safeAreaInset(edge: .bottom) {
             FloatingGlassBar {
                 Link(destination: webURL) {
-                    Label("Open Stash", systemImage: "safari")
+                    Label("Open SeeLater", systemImage: "safari")
                 }
                 .buttonStyle(.glass)
                 Button(role: .destructive) {
@@ -60,7 +60,7 @@ public struct AccountView: View {
         }
         .tint(.primary)
         .confirmationDialog(
-            "Sign out of Stash on this iPhone?",
+            "Sign out of SeeLater on this iPhone?",
             isPresented: $confirmsSignOut,
             titleVisibility: .visible
         ) {
@@ -68,7 +68,7 @@ public struct AccountView: View {
                 Task { await account.signOut() }
             }
         } message: {
-            Text("Sharing to Stash and reporting Safari tabs stop until you sign in again.")
+            Text("Sharing to SeeLater and reporting Safari tabs stop until you sign in again.")
         }
     }
 

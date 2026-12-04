@@ -6,6 +6,8 @@
 // - `public/icons/apple-touch-icon.png` (180), `icon-{192,512}.png`: the full mark on an opaque
 //   square of its own body colour, because iOS and Android cut the corners themselves
 // - `public/icons/icon-maskable-512.png`: the same with the mark inside the maskable safe zone
+// - the iPhone app's 1024 px icon in `apps/ios/App/Assets.xcassets/AppIcon.appiconset`, opaque
+//   like the home screen icons, because App Store Connect refuses an icon with transparency
 // - `docs/screenshots/brand-icons.png`: every size side by side, and the 16 px favicon in a drawn
 //   browser tab on dark and light, to check by eye
 //
@@ -19,6 +21,7 @@ import { chromium, type Page } from "playwright";
 const appDir = Path.resolve(import.meta.dirname, "..");
 const publicDir = Path.join(appDir, "public");
 const sheetFile = Path.resolve(appDir, "../../docs/screenshots/brand-icons.png");
+const iosAppIcon = Path.resolve(appDir, "../ios/App/Assets.xcassets/AppIcon.appiconset/icon.png");
 
 const read = (specifier: string) =>
   Fs.readFileSync(fileURLToPath(import.meta.resolve(specifier)), "utf8");
@@ -31,6 +34,7 @@ const dataUrl = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).t
 const body = "linear-gradient(180deg,#32343a,#17181b)";
 
 interface Icon {
+  /** Relative to `public/`, or an absolute path. */
   readonly file: string;
   readonly size: number;
   readonly svg: string;
@@ -46,6 +50,7 @@ const icons: ReadonlyArray<Icon> = [
   { file: "icons/icon-512.png", size: 512, svg: full, opaque: { scale: 1 } },
   // A maskable icon may lose everything outside the central 80% circle.
   { file: "icons/icon-maskable-512.png", size: 512, svg: full, opaque: { scale: 0.72 } },
+  { file: iosAppIcon, size: 1024, svg: full, opaque: { scale: 1 } },
 ];
 
 const iconHtml = (icon: Icon) => {
@@ -61,10 +66,10 @@ const draw = async (page: Page, icon: Icon) => {
   await page.setViewportSize({ width: icon.size, height: icon.size });
   await page.setContent(iconHtml(icon));
   await page.locator("img").evaluate((img: HTMLImageElement) => img.decode());
-  const target = Path.join(publicDir, icon.file);
+  const target = Path.resolve(publicDir, icon.file);
   Fs.mkdirSync(Path.dirname(target), { recursive: true });
   await page.locator("div").screenshot({ path: target, omitBackground: icon.opaque === undefined });
-  console.log(`✓ public/${icon.file}`);
+  console.log(`✓ ${Path.relative(appDir, target)}`);
 };
 
 /** The PNGs just written, so the sheet shows the files themselves and not a fresh rendering. */

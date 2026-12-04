@@ -14,7 +14,7 @@ public struct StashMark: View {
                 .font(.system(size: 44))
                 .foregroundStyle(.primary)
                 .accessibilityHidden(true)
-            Text("Stash")
+            Text("SeeLater")
                 .font(.largeTitle.bold())
             Text(subtitle)
                 .font(.body)
