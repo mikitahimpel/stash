@@ -95,8 +95,8 @@ most likely to.
 - Node 24 and pnpm (the version in the root `package.json`): the Swift client is generated.
 - `xcodegen`. Install it the way the Mac records its tools (on the owner's Mac, the `homebrew`
   list of the dotfiles flake), not by hand.
-- For signing only: the Apple Team ID in `APPLE_TEAM_ID` (developer.apple.com → Membership).
-  It is personal: set it in the shell, never in a committed file.
+- For signing only: the Apple Team ID in `APPLE_TEAM_ID`, from `pass://Stash/Apple/APPLE_TEAM_ID`
+  (the root `.env`, run through `pp run`). It is personal: never put the value in a committed file.
 
 Identifiers (change them in `project.yml` settings and in the Worker's `APPLE_BUNDLE_ID` together):
 
@@ -168,7 +168,8 @@ target builds the extension's web part the same way, in a pre-build script phase
 
 ```sh
 cd apps/ios
-APPLE_TEAM_ID=<Team ID> xcodegen generate     # writes DEVELOPMENT_TEAM into the project
+PROTON_PASS_AGENT_REASON="stash ios signing" \
+  pp run --env-file ../../.env -- xcodegen generate   # writes DEVELOPMENT_TEAM into the project
 open Stash.xcodeproj                           # first time: let Xcode create the App IDs
 xcodebuild -project Stash.xcodeproj -scheme Stash -destination 'generic/platform=iOS' \
   -archivePath build/Stash.xcarchive -allowProvisioningUpdates archive
