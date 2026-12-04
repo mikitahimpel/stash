@@ -160,6 +160,34 @@ describe("web worker", () => {
     expect(seen.map((s) => s.binding)).toEqual(["assets"]);
   });
 
+  it("redirects a page on a former domain, and keeps serving the api and the MCP server there", async () => {
+    const { env, seen } = moved();
+    const former = "https://old.example.com";
+    const withFormer = { ...env, STASH_FORMER_HOSTS: " old.example.com , other.example.org" };
+    const page = await WebWorker.fetch(new Request(`${former}/links/abc?from=inbox`), withFormer);
+    expect(page.status).toBe(301);
+    expect(page.headers.get("location")).toBe(`${site}/links/abc?from=inbox`);
+    for (const path of ["/api/links", "/mcp", "/token"]) {
+      await WebWorker.fetch(new Request(`${former}${path}`, { method: "POST" }), withFormer);
+    }
+    expect(seen.map((s) => [s.binding, s.request.url])).toEqual([
+      ["api", `${former}/links`],
+      ["mcp", `${former}/mcp`],
+      ["mcp", `${former}/token`],
+    ]);
+  });
+
+  it("treats no other custom host as old", async () => {
+    const { env, seen } = moved();
+    const withFormer = { ...env, STASH_FORMER_HOSTS: "old.example.com" };
+    const response = await WebWorker.fetch(
+      new Request("https://elsewhere.example.net/links"),
+      withFormer,
+    );
+    expect(response.status).toBe(200);
+    expect(seen.map((s) => s.binding)).toEqual(["assets"]);
+  });
+
   it("does not redirect a stage that lives on workers.dev, or a local host", async () => {
     const { env, seen } = bindings();
     await WebWorker.fetch(new Request(`${oldHost}/links`), { ...env, STASH_WEB_ORIGIN: oldHost });

@@ -8,10 +8,11 @@ export interface Bindings {
   /** Public origin of this Worker (`https://…`, or `http://localhost:<port>` in dev). */
   readonly MCP_ORIGIN: string;
   /**
-   * The origin this Worker was reached at before it moved to `MCP_ORIGIN` (its `workers.dev`
-   * address, on a stage with a custom domain). It keeps answering there for old connectors.
+   * The origins this Worker was reached at before it moved to `MCP_ORIGIN`, comma-separated: its
+   * `workers.dev` address on a stage with a custom domain, and the stage's former custom domains.
+   * It keeps answering there for old connectors.
    */
-  readonly MCP_LEGACY_ORIGIN?: string;
+  readonly MCP_LEGACY_ORIGINS?: string;
   /**
    * The web app's origin. When it is `MCP_ORIGIN` too (a custom domain), the sign-in pages use the
    * web app's sign-in (passkey or Google) through its session cookie; on other origins they answer
@@ -24,7 +25,7 @@ export interface Bindings {
 export type ProviderEnv = Bindings & { readonly OAUTH_PROVIDER: OAuthHelpers };
 
 export interface Options {
-  readonly env: Pick<Bindings, "MCP_ORIGIN" | "MCP_LEGACY_ORIGIN" | "WEB_ORIGIN">;
+  readonly env: Pick<Bindings, "MCP_ORIGIN" | "MCP_LEGACY_ORIGINS" | "WEB_ORIGIN">;
   /** The MCP endpoint (`/mcp`). The provider protects this path and everything under it. */
   readonly mcpPath: string;
   /** Serves an authenticated MCP request, calling the api with the grant's `apiToken`. */
@@ -49,27 +50,33 @@ export const sharesWebOrigin = (
 
 /**
  * The Worker's `fetch`. A deploy that moved the server to another host keeps answering on the old
- * one (`MCP_LEGACY_ORIGIN`), so connectors added with the old URL keep working: the provider
+ * ones (`MCP_LEGACY_ORIGINS`), so connectors added with an old URL keep working: the provider
  * serves only its own resource (a request for `/mcp` on any other origin gets 404) and names its
- * origin as the issuer, so each origin gets a provider of its own. Both read the same KV, and a
+ * origin as the issuer, so each origin gets a provider of its own. All read the same KV, and a
  * grant stays bound to the resource it was made for. A request on any other host gets the
  * provider of `MCP_ORIGIN`.
  */
 export const make = (options: Options) => {
-  const { MCP_ORIGIN, MCP_LEGACY_ORIGIN } = options.env;
-  const current = makeFor(new URL(MCP_ORIGIN).origin, options);
-  if (MCP_LEGACY_ORIGIN === undefined || MCP_LEGACY_ORIGIN === "") return current;
-  const legacyOrigin = new URL(MCP_LEGACY_ORIGIN).origin;
-  if (legacyOrigin === new URL(MCP_ORIGIN).origin) return current;
-  const legacy = makeFor(legacyOrigin, options);
+  const currentOrigin = new URL(options.env.MCP_ORIGIN).origin;
+  const current = makeFor(currentOrigin, options);
+  const legacyOrigins = parseOrigins(options.env.MCP_LEGACY_ORIGINS).filter(
+    (origin) => origin !== currentOrigin,
+  );
+  if (legacyOrigins.length === 0) return current;
+  const legacy = new Map(legacyOrigins.map((origin) => [origin, makeFor(origin, options)]));
   return {
-    fetch: (request: Request, env: ProviderEnv, ctx: ExecutionContext) =>
-      (new URL(request.url).origin === legacyOrigin ? legacy : current).fetch(
-        request as never,
-        env,
-        ctx,
-      ),
+    fetch: (request: Request, env: ProviderEnv, ctx: ExecutionContext) => {
+      const provider = legacy.get(new URL(request.url).origin) ?? current;
+      return provider.fetch(request as never, env, ctx);
+    },
   };
+};
+
+/** The distinct origins of a comma-separated list of URLs; blank entries are skipped. */
+const parseOrigins = (list: string | undefined): ReadonlyArray<string> => {
+  const entries = (list ?? "").split(",").map((entry) => entry.trim());
+  const origins = entries.filter((entry) => entry !== "").map((entry) => new URL(entry).origin);
+  return [...new Set(origins)];
 };
 
 /**

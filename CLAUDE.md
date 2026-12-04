@@ -163,11 +163,11 @@ behind services.
 
 - The repo is public. Never commit secrets, tokens, account IDs, domains, real e-mail addresses or
   logins. Personal values come from env (the owner's address is `OWNER_EMAIL`). The one exception,
-  committed at the owner's request as the prod default in `alchemy.run.ts`, is the prod hostname
-  `stash.mikitahimpel.com` (which the README and `docs/deploy.md` also name). No other domain, and
-  never the account's `workers.dev` subdomain.
-- The landing page's apex `seelater.link` (`LANDING_DOMAIN` in `alchemy.run.ts`, the owner's
-  decision) and the web app's `app.seelater.link`, which the landing links to, are committed too.
+  committed at the owner's request in `alchemy.run.ts`, is the prod domain: `seelater.link` (the
+  landing page, `LANDING_DOMAIN`) with `app.seelater.link` (the app, `/api`, `/mcp`), and the former
+  prod hostname `stash.mikitahimpel.com`, which still redirects there. The README, `docs/deploy.md`
+  and `apps/ios/project.yml` name them too. No other domain, and never the account's `workers.dev`
+  subdomain.
 - Never hardcode, log or print secret values. That includes command output, test snapshots and
   error messages.
 - User data never enters git. Test fixtures are synthetic: invented URLs (`https://example.com/...`),

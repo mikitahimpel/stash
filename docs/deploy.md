@@ -1,8 +1,9 @@
 # Deploying Stash
 
 Stash deploys to Cloudflare with Alchemy, from the root [`alchemy.run.ts`](../alchemy.run.ts).
-Stage `prod` is served on the custom domain **`stash.mikitahimpel.com`** (see
-[Custom domain](#custom-domain)); any other stage stays on `*.workers.dev` unless `STASH_DOMAIN`
+Stage `prod` is served on the custom domain **`app.seelater.link`** (see
+[Custom domain](#custom-domain)); its former domain `stash.mikitahimpel.com` stays attached and
+redirects pages there (see [Former domain](#former-domain)); any other stage stays on `*.workers.dev` unless `STASH_DOMAIN`
 is set. [alchemy.md](alchemy.md) covers the stack itself, local
 dev and the config table. This page covers a real deploy: credentials, the command, what it
 creates, how to check it, and how to tear it down.
@@ -150,7 +151,7 @@ same way. The api's CORS for `WEB_ORIGIN` stays only for a SPA built with a cros
 `Api` also gets the plain vars `WEB_ORIGIN`, `MCP_ORIGIN`, `OWNER_EMAIL` and `GOOGLE_CLIENT_ID`
 (when set) and `SMOKE_ROUTES=off`, and the secrets `ANTHROPIC_API_KEY` and
 `GOOGLE_CLIENT_SECRET` (when set). `Mcp` gets
-`MCP_ORIGIN`, `WEB_ORIGIN`, `MCP_LEGACY_ORIGIN` (with a domain), and its `API` binding targets the `Api`
+`MCP_ORIGIN`, `WEB_ORIGIN`, `MCP_LEGACY_ORIGINS` (with a domain), and its `API` binding targets the `Api`
 Worker's `InternalApi` entrypoint. It has no secrets: each Claude sign-in mints its own api token
 (see [mcp-connector.md](mcp-connector.md#the-connectors-api-token)).
 
@@ -198,8 +199,24 @@ until they are moved:
 | `https://stash-web.<subdomain>.workers.dev/<page>` | a `GET` (or `HEAD`) answers **301** to `https://<domain>/<page>`, path and query kept. That covers bookmarks, the home-screen app and the Shortcut's `/save?…` page |
 | `https://stash-web.<subdomain>.workers.dev/api/*` | still served, any method, no redirect: an extension paired with the old address, the Mac agent and a token-based Shortcut keep calling it |
 | `https://stash-web.<subdomain>.workers.dev/assets/*`, `/downloads/*` | still served (static files never reach the Worker) |
-| `https://stash-mcp.<subdomain>.workers.dev` | still served, with itself as issuer and resource (`MCP_LEGACY_ORIGIN`), so a connector added with the old URL keeps its grant and refreshes its token. It has no sign-in (that is the web app's, on the domain): `/authorize` answers **503** with the new URL, so such a connector is added again once its grant runs out |
+| `https://stash-mcp.<subdomain>.workers.dev` | still served, with itself as issuer and resource (`MCP_LEGACY_ORIGINS`), so a connector added with the old URL keeps its grant and refreshes its token. It has no sign-in (that is the web app's, on the domain): `/authorize` answers **503** with the new URL, so such a connector is added again once its grant runs out |
 | `https://stash-api.<subdomain>.workers.dev` | unchanged: the api has no custom domain of its own |
+
+### Former domain
+
+`prod` moved from `stash.mikitahimpel.com` to `app.seelater.link`. The former domain stays attached
+to the `Web` Worker as an alias (`PROD_FORMER_DOMAINS` in `alchemy.run.ts`, passed to the Worker as
+`STASH_FORMER_HOSTS`) and answers like an old `workers.dev` address:
+
+| On `stash.mikitahimpel.com` | After the move |
+|---|---|
+| a page (`GET`, `HEAD`) | **301** to the same path and query on `https://app.seelater.link` |
+| `/api/*` | still served, any method: paired extensions and the Mac agent keep working |
+| `/mcp` and the OAuth paths | still served by `Mcp`, with the former origin as issuer and resource (`MCP_LEGACY_ORIGINS`), so a connector added with the old URL keeps its grant. Its sign-in page answers **503**, so such a connector is added again with the new URL once its grant runs out |
+| `/.well-known/apple-app-site-association` | still answered, without a redirect |
+
+Session cookies and passkeys belong to a host, so everyone signs in once more on the new domain,
+with Google, and adds a passkey there.
 
 Nothing but a `GET`/`HEAD` of a page is ever redirected: a redirect would drop the
 `Authorization` header and turn a `POST` into a `GET`. To move a client: install the extension
@@ -374,8 +391,8 @@ Sign in with Google (#178) is an OAuth **web application** client in Google Clou
 
 | Field | Value |
 |---|---|
-| Authorized JavaScript origins | `https://stash.mikitahimpel.com` |
-| Authorized redirect URIs | `https://stash.mikitahimpel.com/api/auth/google/callback` |
+| Authorized JavaScript origins | `https://app.seelater.link` |
+| Authorized redirect URIs | `https://app.seelater.link/api/auth/google/callback` |
 
 That one redirect URI also serves Claude (MCP): on the domain, the MCP sign-in goes through the web
 app's own login page on the same host and returns to `/authorize/session`, so Google never
@@ -384,8 +401,9 @@ redirects to an MCP path. Another stage or domain registers
 item `Google` (fields `CLIENT_ID`, `CLIENT_SECRET`, as `.env.example` references them), and
 deploy. Until then the Google button stays hidden.
 
-Passkeys need no setup: their RP id is the host of `WEB_ORIGIN` (`stash.mikitahimpel.com` on
-`prod`), so a passkey made there works only there.
+Passkeys need no setup: their RP id is the host of `WEB_ORIGIN` (`app.seelater.link` on
+`prod`), so a passkey made there works only there. Passkeys made on the former domain do not work
+on the new one: sign in with Google once and add a passkey in Settings → Account.
 
 ### Check the MCP login
 
@@ -424,7 +442,7 @@ On the old `workers.dev` MCP address, `/authorize` answers 503 instead.
 
 The move to the custom domain (#179) is not deployed yet. Its first deploy changes `Web` (the
 custom domain, the `MCP` binding, the Worker running first), `Mcp` (`MCP_ORIGIN`,
-`MCP_LEGACY_ORIGIN`) and `Api` (`WEB_ORIGIN`, `MCP_ORIGIN`), and rebuilds the extension with the
+`MCP_LEGACY_ORIGINS`) and `Api` (`WEB_ORIGIN`, `MCP_ORIGIN`), and rebuilds the extension with the
 new address. It needs the [token permissions](#deploy-token-permissions) above.
 
 Commit `ea4e92f` on 2026-10-31, stage `prod`, from the #133 branch (same-origin api under `/api`).
