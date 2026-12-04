@@ -65,7 +65,7 @@ const isMcpPath = (pathname: string): boolean =>
 const appleAssociationPath = "/.well-known/apple-app-site-association";
 
 /** The bundle id in `apps/ios/project.yml` (`STASH_BUNDLE_ID`). Keep the two in sync. */
-const defaultAppleBundleId = "app.stash.ios";
+const defaultAppleBundleId = "link.seelater.ios";
 
 // Apple Team IDs are 10 upper-case letters and digits; anything else would make a file Apple
 // rejects, so it is treated as unset.

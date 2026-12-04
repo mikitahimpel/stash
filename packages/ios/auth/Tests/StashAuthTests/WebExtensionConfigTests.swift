@@ -8,8 +8,8 @@ struct WebExtensionConfigTests {
     // Synthetic values only.
     let configuration = AppConfiguration(
         host: "stash.example.com",
-        appGroupID: "group.app.stash.ios",
-        keychainAccessGroup: "TEAMID.app.stash.ios.shared"
+        appGroupID: "group.link.seelater.ios",
+        keychainAccessGroup: "TEAMID.link.seelater.ios.shared"
     )
     let credentials = DeviceCredentials(
         deviceID: DeviceID("device-1"),

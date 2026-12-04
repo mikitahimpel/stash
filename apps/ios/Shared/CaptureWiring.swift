@@ -19,7 +19,7 @@ struct CaptureWiring: Sendable {
     /// The process's own background session: `<bundle id>.capture`, so the app and the share
     /// extension never share one identifier.
     static var ownSessionIdentifier: String {
-        "\(Bundle.main.bundleIdentifier ?? "app.stash.ios").capture"
+        "\(Bundle.main.bundleIdentifier ?? "link.seelater.ios").capture"
     }
 
     static func make() throws -> CaptureWiring {
