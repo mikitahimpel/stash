@@ -24,11 +24,16 @@ import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-// The hostname stage `prod` is served on, given by the owner (#179): the web app, the api under
-// `/api` and the MCP server under `/mcp`. Its zone is in the deploy's Cloudflare account. Env
+// The hostname stage `prod` is served on, given by the owner: the web app, the api under `/api`
+// and the MCP server under `/mcp`. Its zone is in the deploy's Cloudflare account. Env
 // (`STASH_DOMAIN`) overrides it. Any other deployed stage has no domain unless env sets one, and
-// stays on `workers.dev`.
-const PROD_DOMAIN = "stash.mikitahimpel.com";
+// stays on `workers.dev`. The apex `seelater.link` is the landing page.
+const PROD_DOMAIN = "app.seelater.link";
+
+// Hostnames stage `prod` was served on before (#179), still attached to the `Web` Worker on its
+// default domain: there it redirects pages to `PROD_DOMAIN` and keeps serving `/api` and `/mcp`,
+// so paired extensions, the Mac agent and MCP connectors keep working with the old address.
+const PROD_FORMER_DOMAINS = ["stash.mikitahimpel.com"];
 
 // Physical names of the prod storage, fixed to the resources the first deploys created (#46), so a
 // deploy adopts them by name even without state and never creates a second set. Other stages keep
@@ -117,6 +122,9 @@ export default Alchemy.Stack(
           ),
           (name) => name !== "",
         );
+    // Only prod on its default domain has former domains; an overridden domain starts fresh.
+    const usesProdDomain = stage === "prod" && Option.contains(domain, PROD_DOMAIN);
+    const formerDomains = usesProdDomain ? PROD_FORMER_DOMAINS : [];
     // The public origins. Everything that names the site derives from them: the api's CORS and
     // the origin its live stream accepts (`WEB_ORIGIN`), the Connect page's MCP URL, the OAuth
     // issuer and MCP resource (`MCP_ORIGIN`), and the origin baked into the extension the site
@@ -125,13 +133,13 @@ export default Alchemy.Stack(
     // With a domain, the site and the MCP server share it (`https://<domain>` and
     // `https://<domain>/mcp`): the `Web` Worker owns the hostname and hands the MCP paths to `Mcp`
     // through a Service Binding (see `Web` below), and `STASH_WEB_ORIGIN` / `STASH_MCP_ORIGIN` are
-    // not read. `mcpLegacy` is then the `workers.dev` address `Mcp` had before, where it keeps
-    // answering for connectors added with the old URL. Without a domain the origins are derived
+    // not read. `mcpLegacy` is then the `workers.dev` address `Mcp` had before and the former
+    // domains, where it keeps answering for connectors added with an old URL. Without a domain the origins are derived
     // from the fixed names and the account's workers.dev subdomain, unless set.
     const origins: {
       readonly web: string;
       readonly mcp: string;
-      readonly mcpLegacy?: string;
+      readonly mcpLegacy?: ReadonlyArray<string>;
     } = dev
       ? {
           web: yield* Config.String("STASH_WEB_ORIGIN").pipe(
@@ -147,7 +155,8 @@ export default Alchemy.Stack(
             `https://${workerName(role)}.${subdomain}.workers.dev`;
           if (Option.isSome(domain)) {
             const origin = `https://${domain.value}`;
-            return { web: origin, mcp: origin, mcpLegacy: workersDev("mcp") };
+            const formerOrigins = formerDomains.map((name) => `https://${name}`);
+            return { web: origin, mcp: origin, mcpLegacy: [workersDev("mcp"), ...formerOrigins] };
           }
           return {
             web: yield* Config.String("STASH_WEB_ORIGIN").pipe(
@@ -267,7 +276,10 @@ export default Alchemy.Stack(
         // On a custom domain the two origins are one: the sign-in pages then use the web app's
         // own sign-in (passkey or Google) through its session cookie.
         WEB_ORIGIN: origins.web,
-        ...optional("MCP_LEGACY_ORIGIN", Option.fromNullishOr(origins.mcpLegacy)),
+        ...optional(
+          "MCP_LEGACY_ORIGINS",
+          Option.map(Option.fromNullishOr(origins.mcpLegacy), (list) => list.join(",")),
+        ),
       },
       dev: { host, port: mcpPort, strictPort: true },
     });
@@ -296,7 +308,8 @@ export default Alchemy.Stack(
     // `/.well-known/oauth-*` go to `Mcp` through the `MCP` binding with the URL unchanged, so the
     // OAuth discovery documents name this host. The SPA has no route under those paths
     // (apps/web/smoke/web-worker.test.ts). The Worker keeps its `workers.dev` address: there it
-    // answers a GET of a page with a 301 to the domain, and still serves `/api` to old clients.
+    // answers a GET of a page with a 301 to the domain, and still serves `/api` to old clients. The
+    // former domains are attached as aliases and answer the same way, and also serve the MCP paths.
     const web = yield* Cloudflare.Website.StaticSite("Web", {
       cwd: "./apps/web",
       command: dev ? "pnpm run build" : "pnpm run build:deploy",
@@ -308,10 +321,13 @@ export default Alchemy.Stack(
         API: api,
         ...(Option.isSome(domain) ? { MCP: mcp } : {}),
         STASH_WEB_ORIGIN: origins.web,
+        ...(formerDomains.length > 0 ? { STASH_FORMER_HOSTS: formerDomains.join(",") } : {}),
         ...optional("APPLE_TEAM_ID", appleTeamId),
         ...optional("APPLE_BUNDLE_ID", appleBundleId),
       },
-      ...(Option.isSome(domain) ? { domain: domain.value } : {}),
+      ...(Option.isSome(domain)
+        ? { domain: { name: domain.value, aliases: [...formerDomains] } }
+        : {}),
       assets: {
         notFoundHandling: "single-page-application",
         runWorkerFirst: ["/*", "!/assets/*", "!/downloads/*"],

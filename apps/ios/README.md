@@ -107,7 +107,7 @@ Identifiers (change them in `project.yml` settings and in the Worker's `APPLE_BU
 | Safari Web Extension | `link.seelater.ios.safari` |
 | App Group | `group.link.seelater.ios` |
 | Keychain group | `$(AppIdentifierPrefix)link.seelater.ios.shared` |
-| Associated domain | `webcredentials:stash.mikitahimpel.com` (`STASH_HOST`) |
+| Associated domain | `webcredentials:app.seelater.link` (`STASH_HOST`) |
 
 ## Commands (on the Mac, from the repo root)
 
@@ -186,9 +186,9 @@ of it once the team is set):
    `link.seelater.ios.safari` (the Safari extension) with **Keychain Sharing** only.
 2. An App Store Connect record for `link.seelater.ios`, for TestFlight.
 3. Deploy the web Worker with `APPLE_TEAM_ID` set (docs/deploy.md), then check the file:
-   `curl -s https://stash.mikitahimpel.com/.well-known/apple-app-site-association` answers the
+   `curl -s https://app.seelater.link/.well-known/apple-app-site-association` answers the
    JSON above. Apple's CDN caches it; a fresh install may take a while to see a change. For
-   development, `webcredentials:stash.mikitahimpel.com?mode=developer` with Developer Mode on
+   development, `webcredentials:app.seelater.link?mode=developer` with Developer Mode on
    the phone skips the CDN.
 
 ## Check by hand (simulator first, then a device)

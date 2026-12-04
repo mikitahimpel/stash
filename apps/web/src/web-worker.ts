@@ -5,11 +5,13 @@
 //    Binding with the `/api` prefix stripped, so the api keeps its root paths for every other
 //    client. The session cookie it sets is then first-party on the web origin. This holds on every
 //    host, so clients that still call an old address keep working.
-// 2. On the site's own host it serves the MCP server and its OAuth endpoints (`/mcp`, `/authorize`,
-//    `/token`, `/register`, `/.well-known/oauth-*`) from the `Mcp` Worker through the `MCP` Service
-//    Binding, with the URL unchanged. The binding exists only on a stage with a custom domain.
-// 3. On an old `*.workers.dev` host of a stage that moved to a custom domain, it answers a GET of
-//    anything else with a 301 to the same path on the new host.
+// 2. On the site's own host and on its former domains it serves the MCP server and its OAuth
+//    endpoints (`/mcp`, `/authorize`, `/token`, `/register`, `/.well-known/oauth-*`) from the `Mcp`
+//    Worker through the `MCP` Service Binding, with the URL unchanged. The binding exists only on
+//    a stage with a custom domain.
+// 3. On an old host of a stage that moved (its `*.workers.dev` address, or a former domain in
+//    `STASH_FORMER_HOSTS`), it answers a GET of anything else with a 301 to the same path on the
+//    new host.
 // 4. It answers `/.well-known/apple-app-site-association`, which lets the iPhone app use the site's
 //    passkeys (`webcredentials`). The app id in it needs the Apple Team ID, which comes from env
 //    (`APPLE_TEAM_ID`, public repo hygiene); without one the file is a 404.
@@ -32,6 +34,11 @@ export interface WorkerEnv {
    * the build bakes it into the extension it puts under `/downloads/` (see `alchemy.run.ts`).
    */
   readonly STASH_WEB_ORIGIN?: string;
+  /**
+   * Hostnames the site was served on before `STASH_WEB_ORIGIN`, comma-separated. They still reach
+   * this Worker: pages redirect to the site, `/api` and the MCP paths keep answering.
+   */
+  readonly STASH_FORMER_HOSTS?: string;
   /** The Apple Team ID (10 letters and digits) the iPhone app is signed with. */
   readonly APPLE_TEAM_ID?: string;
   /** The iPhone app's bundle id, when it is not `defaultAppleBundleId`. */
@@ -107,9 +114,22 @@ const siteOrigin = (env: WorkerEnv): URL | undefined => {
   }
 };
 
-/** Whether `url` is on a `workers.dev` host that the site has moved away from. */
-const isOldHost = (url: URL, site: URL): boolean =>
-  url.hostname.endsWith(".workers.dev") && url.hostname !== site.hostname;
+/** The hostnames in `STASH_FORMER_HOSTS`, lower-cased; blank entries are skipped. */
+const formerHosts = (env: WorkerEnv): ReadonlyArray<string> =>
+  (env.STASH_FORMER_HOSTS ?? "")
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter((name) => name !== "");
+
+/** Whether `url` is on a former domain of the site. */
+const isFormerDomain = (url: URL, env: WorkerEnv): boolean =>
+  formerHosts(env).includes(url.hostname);
+
+/** Whether `url` is on a host that the site has moved away from. */
+const isOldHost = (url: URL, site: URL, env: WorkerEnv): boolean => {
+  if (url.hostname === site.hostname) return false;
+  return url.hostname.endsWith(".workers.dev") || isFormerDomain(url, env);
+};
 
 export default {
   fetch(request: Request, env: WorkerEnv): Promise<Response> {
@@ -126,7 +146,11 @@ export default {
       return Promise.resolve(appleAssociationResponse(request, env));
     }
     const site = siteOrigin(env);
-    if (site !== undefined && isOldHost(url, site)) {
+    // Connectors added with a former domain keep their issuer and resource there.
+    if (env.MCP !== undefined && isFormerDomain(url, env) && isMcpPath(url.pathname)) {
+      return env.MCP.fetch(request);
+    }
+    if (site !== undefined && isOldHost(url, site, env)) {
       if (!isRead(request)) return env.ASSETS.fetch(request);
       const target = new URL(`${url.pathname}${url.search}`, site);
       return Promise.resolve(
