@@ -17,6 +17,7 @@ apps/                 bin: entry points only (wiring, configs, manifests, migrat
   migrate/            one-off import CLI (Zen sessions, Craft export)                   → apps/migrate/CLAUDE.md
   codegen/            writes the Swift API client into packages/ios/api (`pnpm codegen`) → apps/codegen/CLAUDE.md
   ios/                iPhone app: XcodeGen project, app, share extension, App Intent (Swift) → apps/ios/README.md
+  landing/            the public landing page at seelater.link: static Vite build, no JS → apps/landing/CLAUDE.md
 packages/             lib: all the code, each package with its unit tests
   contracts/          the ONLY code shared across contexts (domain schemas, HttpApi, openapi.json, swift-gen) → packages/contracts/CLAUDE.md
   backend/            api features (links, enrichment, search, tabs, auth, users, digest), server → packages/backend/CLAUDE.md
@@ -90,6 +91,7 @@ two `pnpm turbo run …` at once. Prefer `--filter=...[origin/main]` to a full r
 | `packages/migrate/*`, `apps/migrate` | `contracts/*`, `migrate/*` |
 | `packages/mac-agent/*`, `apps/mac-agent` | `contracts/*`, `mac-agent/*` |
 | `apps/codegen` | `contracts/*` |
+| `apps/landing` | — (no `@stash/*` package but `config/*`) |
 | `packages/ios/*` (Swift) | each other; no pnpm package, reads only the generated sources |
 | `apps/ios` (Swift) | `packages/ios/*` |
 | `packages/config/*` | — (consumed by all, as dev tooling) |
@@ -164,6 +166,8 @@ behind services.
   committed at the owner's request as the prod default in `alchemy.run.ts`, is the prod hostname
   `stash.mikitahimpel.com` (which the README and `docs/deploy.md` also name). No other domain, and
   never the account's `workers.dev` subdomain.
+- The landing page's apex `seelater.link` (`LANDING_DOMAIN` in `alchemy.run.ts`, the owner's
+  decision) and the web app's `app.seelater.link`, which the landing links to, are committed too.
 - Never hardcode, log or print secret values. That includes command output, test snapshots and
   error messages.
 - User data never enters git. Test fixtures are synthetic: invented URLs (`https://example.com/...`),
