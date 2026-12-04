@@ -123,7 +123,7 @@ public struct InboxView: View {
     private var emptyDetail: String {
         switch model.feed.kind {
         case .inbox, .new:
-            "Share a page to Stash from any app and it shows up here."
+            "Share a page to SeeLater from any app and it shows up here."
         case .done:
             "Swipe a link to the right to mark it done."
         }

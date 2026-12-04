@@ -19,6 +19,6 @@ final class StashUITests: XCTestCase {
         let signIn = app.buttons["sign-in"]
         XCTAssertTrue(signIn.waitForExistence(timeout: Self.launchTimeout))
         XCTAssertTrue(signIn.isEnabled)
-        XCTAssertTrue(app.staticTexts["Stash"].exists)
+        XCTAssertTrue(app.staticTexts["SeeLater"].exists)
     }
 }

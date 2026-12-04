@@ -26,7 +26,7 @@ public struct ShareView: View {
                     .padding(.horizontal, 24)
                 Spacer()
             }
-            .navigationTitle("Stash")
+            .navigationTitle("SeeLater")
             .navigationBarTitleDisplayModeInline()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -45,14 +45,14 @@ public struct ShareView: View {
         case .saved(.uploading):
             StatusMessage(
                 systemImage: "checkmark.circle",
-                title: "Saved to Stash",
+                title: "Saved to SeeLater",
                 detail: "It uploads in the background, also if you're offline now."
             )
         case .saved(.waitingForSignIn):
             StatusMessage(
                 systemImage: "person.crop.circle.badge.exclamationmark",
                 title: "Kept for later",
-                detail: "Open Stash and sign in. The link uploads then."
+                detail: "Open SeeLater and sign in. The link uploads then."
             )
         case .failed(let message):
             StatusMessage(

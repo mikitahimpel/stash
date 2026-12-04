@@ -9,7 +9,7 @@ public enum CaptureError: Error, Equatable, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notAWebLink:
-            "Only web links can be saved to Stash."
+            "Only web links can be saved to SeeLater."
         case .storage:
             "This iPhone couldn't keep the link. Try again."
         }

@@ -60,10 +60,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(STASH_BUNDLE_ID)
         PRODUCT_NAME: Stash
+        # `apps/web/scripts/brand-icons.ts` draws it from the web app's mark.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Stash
+        CFBundleDisplayName: SeeLater
+        # Only HTTPS and the system's own encryption: no export compliance documents.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -107,7 +111,7 @@ targets:
     info:
       path: ShareExtension/Info.plist
       properties:
-        CFBundleDisplayName: Stash
+        CFBundleDisplayName: SeeLater
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -151,7 +155,7 @@ targets:
     info:
       path: SafariExtension/Info.plist
       properties:
-        CFBundleDisplayName: Stash
+        CFBundleDisplayName: SeeLater
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
