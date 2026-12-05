@@ -66,6 +66,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: SeeLater
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Only HTTPS and the system's own encryption: no export compliance documents.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
@@ -112,6 +114,8 @@ targets:
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: SeeLater
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -156,6 +160,8 @@ targets:
       path: SafariExtension/Info.plist
       properties:
         CFBundleDisplayName: SeeLater
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
