@@ -10,6 +10,6 @@ let package = Package(
         .library(name: "StashUI", targets: ["StashUI"]),
     ],
     targets: [
-        .target(name: "StashUI"),
+        .target(name: "StashUI", resources: [.process("Resources")]),
     ]
 )

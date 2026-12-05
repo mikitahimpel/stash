@@ -10,10 +10,7 @@ public struct StashMark: View {
 
     public var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "tray.full")
-                .font(.system(size: 44))
-                .foregroundStyle(.primary)
-                .accessibilityHidden(true)
+            AppMark(size: 64)
             Text("SeeLater")
                 .font(.largeTitle.bold())
             Text(subtitle)
