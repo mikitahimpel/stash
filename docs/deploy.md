@@ -29,6 +29,7 @@ Nothing else is needed for stage `prod`. Everything else is optional there:
 | `STASH_DOMAIN` | stage `prod` uses the committed hostname (`PROD_DOMAIN` in [`alchemy.run.ts`](../alchemy.run.ts), committed at the owner's request). Any other stage has no custom domain. Set it empty to keep a stage on `workers.dev` |
 | `STASH_WEB_ORIGIN`, `STASH_MCP_ORIGIN` | read only without a domain, then derived: `https://stash-web.<subdomain>.workers.dev`, `https://stash-mcp.<subdomain>.workers.dev`. With a domain both origins are `https://<domain>` |
 | `CLOUDFLARE_WORKERS_SUBDOMAIN` | read once from the Cloudflare API with the deploy's credentials |
+| `LANDING_DOMAIN` | stage `prod` serves the landing page on the committed apex `seelater.link` (`LANDING_DOMAIN` in [`alchemy.run.ts`](../alchemy.run.ts)). Any other stage has none. Set it empty to keep the landing on `workers.dev`. See [The landing page](#the-landing-page) |
 
 The account id is never written to the repo. It reaches Alchemy only through `pp run`.
 
@@ -128,6 +129,8 @@ other stages the storage gets Alchemy's derived names (`stash-<LogicalId>-<stage
 | `Kv` | KV namespace | api save rate limits |
 | `OAuthState` | KV namespace | mcp OAuth clients, grants, tokens |
 | — | Workers AI binding `AI` on `Api` | deploy only |
+| `Landing` | Worker `stash-landing` | the landing page (`apps/landing`): Workers Static Assets only, no Worker code and no bindings. See [The landing page](#the-landing-page) |
+| — | Custom domain on `Landing` | with a landing domain only: the apex attached to `stash-landing`. Cloudflare creates its DNS record and certificate |
 
 ### Same-origin api
 
@@ -225,6 +228,41 @@ site still answers only on `workers.dev`: there the live updates stream is refus
 accepts a cookie-authenticated WebSocket only from `WEB_ORIGIN`) and the Connect page shows the
 new connector URL, until a redeploy with the fixed token completes the move. Everything else
 keeps working. To avoid that window, run `alchemy plan --stage prod` and check the token first.
+
+## The landing page
+
+The public page of SeeLater, `apps/landing`, is its own resource, `Landing` in
+[`alchemy.run.ts`](../alchemy.run.ts): a `StaticSite` that runs `pnpm run build` in `apps/landing`
+and uploads `dist/` as an assets-only Worker, `stash-landing`. It has no Worker code, no bindings
+and no cookies, and shares nothing with the app, which keeps its own hostname: the page only links
+to `https://app.seelater.link` (sign in). A deploy rebuilds it when a file in `apps/landing` or the
+lockfile changes.
+
+| Stage | Served on |
+|---|---|
+| `prod` | the apex `https://seelater.link` (`LANDING_DOMAIN`, the owner's decision), plus its `workers.dev` address |
+| any other | `https://stash-landing-<stage>.<subdomain>.workers.dev`, unless `LANDING_DOMAIN` names a hostname |
+| `alchemy dev` | `http://localhost:8792` (`STASH_LANDING_PORT`), built once like `Web` |
+
+**Before the first deploy with it:**
+
+- The zone `seelater.link` must be active in the deploy's Cloudflare account. Alchemy attaches the
+  apex to `stash-landing` as a custom domain, the same way as the app's hostname (see
+  [How the hostname is attached](#custom-domain)); nothing is set up by hand.
+- `CLOUDFLARE_API_TOKEN` needs the [custom domain permissions](#deploy-token-permissions)
+  (**Zone: Read** and **Workers Routes: Edit**) on the `seelater.link` zone too, not only on the
+  app's zone.
+- An existing DNS record on the apex (for example a parking page from the registrar) blocks the
+  custom domain: remove it first.
+
+**Check it** after a deploy: `https://seelater.link/` answers 200 with the page, every Sign in
+link goes to `https://app.seelater.link`, and the page loads nothing from another origin (the
+browser's network panel shows only `seelater.link`).
+
+**Work on it locally:** `pnpm --filter @stash/landing dev` (Vite with hot reload on port 5174), or
+`pnpm --filter @stash/landing build && pnpm --filter @stash/landing preview`. Screenshots at
+desktop and phone widths, light and dark: `pnpm --filter @stash/landing screenshots <dir>` after a
+build (see [apps/landing/CLAUDE.md](../apps/landing/CLAUDE.md)).
 
 ## State
 

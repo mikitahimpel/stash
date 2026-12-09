@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)" />
+    <title>SeeLater: links and open tabs from every device in one place</title>
+    <meta
+      name="description"
+      content="SeeLater collects the links you save and the tabs you leave open on your iPhone, Zen, Firefox and Safari into one searchable place, with a short summary of each."
+    />
+    <link rel="canonical" href="https://seelater.link/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://seelater.link/" />
+    <meta property="og:title" content="SeeLater" />
+    <meta
+      property="og:description"
+      content="Links and open tabs from every device in one searchable place."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/landing.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="bar">
+      <div class="bar-inner">
+        <a class="wordmark" href="/" aria-label="SeeLater, home">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" class="mark-body" />
+            <path d="M10 8h12v16l-6-4.5L10 24z" class="mark-ribbon" />
+            <circle cx="24" cy="8" r="5" class="mark-dot" />
+          </svg>
+          <span>SeeLater</span>
+        </a>
+        <nav class="bar-nav" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#open-now">Open now</a>
+          <a href="#claude">Claude</a>
+          <a href="#privacy">Privacy</a>
+        </nav>
+        <a class="button button-small" href="https://app.seelater.link">Sign in</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero frame" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">iPhone · Zen and Firefox · Safari · Claude</p>
+          <h1 id="hero-title">Save it now.<br />See it later.</h1>
+          <p class="lead">
+            SeeLater collects the links you save and the tabs you leave open on every device into
+            one place. Each link gets a short summary, and you find it again by what it was about,
+            not by where you saw it.
+          </p>
+          <div class="actions">
+            <a class="button button-primary" href="https://app.seelater.link">Sign in</a>
+            <span class="button button-pending" aria-disabled="true">
+              <span class="pending-dot" aria-hidden="true"></span>
+              Coming to the App Store
+            </span>
+          </div>
+          <p class="fine">By invitation for now: someone with a SeeLater invites you in.</p>
+        </div>
+
+        <div class="hero-phones" aria-hidden="false">
+          <figure class="phone phone-back">
+            <picture>
+              <source srcset="/screens/open-now-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img
+                src="/screens/open-now-light.webp"
+                width="640"
+                height="1391"
+                alt="Open now on iPhone: the tabs open on a work laptop and on the phone, grouped by device."
+              />
+            </picture>
+          </figure>
+          <figure class="phone phone-front">
+            <picture>
+              <source srcset="/screens/inbox-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img
+                src="/screens/inbox-light.webp"
+                width="640"
+                height="1391"
+                alt="The Inbox on iPhone: saved links, each with a one-line summary, its site and when it was saved."
+              />
+            </picture>
+          </figure>
+        </div>
+      </section>
+
+      <section id="how" class="section frame" aria-labelledby="how-title">
+        <header class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-title">One action to save. Nothing to file.</h2>
+          <p class="section-lead">
+            For anyone whose reading list is a row of open tabs on a laptop, a work computer and a
+            phone.
+          </p>
+        </header>
+        <ol class="cells">
+          <li class="cell">
+            <p class="cell-label"><span class="num">01</span> Save</p>
+            <h3>From wherever you are</h3>
+            <p>
+              The share sheet in any iPhone app, the toolbar button or a hotkey in Zen and Firefox,
+              or Save all &amp; close for a whole window. Saving asks for no folder and no tag.
+            </p>
+            <p class="cell-foot">share sheet · toolbar · hotkey · save all &amp; close</p>
+          </li>
+          <li class="cell">
+            <p class="cell-label"><span class="num">02</span> Sorted for you</p>
+            <h3>Read in the background</h3>
+            <p>
+              Each link gets a title, a short summary, tags and a type: article, video, post or
+              code. A post on X is kept with its words, a YouTube video with its channel.
+            </p>
+            <p class="cell-foot">summaries written by Claude</p>
+          </li>
+          <li class="cell">
+            <p class="cell-label"><span class="num">03</span> Find it again</p>
+            <h3>By what it was about</h3>
+            <p>
+              Search by meaning or by keyword, in English or Russian, and narrow by type, device and
+              date. Paste a link to see whether you saved it already.
+            </p>
+            <p class="cell-foot">meaning + keyword · type · device · date</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="open-now" class="section frame split" aria-labelledby="open-now-title">
+        <div class="split-copy">
+          <p class="eyebrow">Open now</p>
+          <h2 id="open-now-title">Every open tab, on one page.</h2>
+          <p class="section-lead">
+            SeeLater shows the tabs open in Zen on each of your computers and in Safari on your
+            iPhone, grouped by device and updated within seconds.
+          </p>
+          <ul class="facts">
+            <li>
+              <strong>Save, close or both.</strong> Keep a tab as a link, close it on the device it
+              is open on, or mark it done: saved and closed.
+            </li>
+            <li>
+              <strong>Old tabs tidy themselves.</strong> On a device you let SeeLater control, tabs
+              left alone for days are saved and closed for you.
+            </li>
+            <li>
+              <strong>Your choice per device.</strong> A device can also be view-only: SeeLater
+              lists its tabs and never closes one.
+            </li>
+          </ul>
+        </div>
+        <figure class="phone phone-solo">
+          <picture>
+            <source srcset="/screens/open-now-dark.webp" media="(prefers-color-scheme: dark)" />
+            <img
+              src="/screens/open-now-light.webp"
+              width="640"
+              height="1391"
+              loading="lazy"
+              alt="Open now on iPhone: three tabs on a work laptop and two on the phone."
+            />
+          </picture>
+        </figure>
+      </section>
+
+      <section class="section frame split split-reverse" aria-labelledby="search-title">
+        <div class="split-copy">
+          <p class="eyebrow">Search</p>
+          <h2 id="search-title">Remember the gist, not the address.</h2>
+          <p class="section-lead">
+            Search reads the summaries and the pages themselves, so “that video about planned towns”
+            finds the link you saved months ago, even if its title never said so.
+          </p>
+          <ul class="facts">
+            <li>
+              <strong>One field.</strong> Type words to search, or paste a link to open it or save
+              it.
+            </li>
+            <li>
+              <strong>Inbox, then done.</strong> New links wait in the Inbox until you mark them
+              done, and nothing is lost when you do.
+            </li>
+          </ul>
+        </div>
+        <figure class="phone phone-solo phone-cropped">
+          <picture>
+            <source srcset="/screens/search-dark.webp" media="(prefers-color-scheme: dark)" />
+            <img
+              src="/screens/search-light.webp"
+              width="640"
+              height="1391"
+              loading="lazy"
+              alt="Search on iPhone: the word garden finds a saved video about garden cities."
+            />
+          </picture>
+        </figure>
+      </section>
+
+      <section id="claude" class="section frame split" aria-labelledby="claude-title">
+        <div class="split-copy">
+          <p class="eyebrow">Claude</p>
+          <h2 id="claude-title">Ask Claude about what you saved.</h2>
+          <p class="section-lead">
+            Add SeeLater to Claude as a connector, in claude.ai, the desktop and iPhone apps or
+            Claude Code. Claude can then search your links, see the tabs open on your devices, save
+            a link for you and read the weekly digest of what you saved.
+          </p>
+        </div>
+        <figure class="window" aria-labelledby="claude-window-title">
+          <figcaption class="window-bar" id="claude-window-title">
+            <span>Connector</span>
+            <span class="window-url">app.seelater.link/mcp</span>
+          </figcaption>
+          <dl class="tools">
+            <div>
+              <dt>search_links</dt>
+              <dd>by meaning or keyword</dd>
+            </div>
+            <div>
+              <dt>list_links</dt>
+              <dd>by tag, type, space or status</dd>
+            </div>
+            <div>
+              <dt>save_link</dt>
+              <dd>save a page Claude found</dd>
+            </div>
+            <div>
+              <dt>set_link_status</dt>
+              <dd>mark a link done</dd>
+            </div>
+            <div>
+              <dt>list_open_tabs</dt>
+              <dd>tabs on every device</dd>
+            </div>
+            <div>
+              <dt>close_tab_on_device</dt>
+              <dd>where the device allows it</dd>
+            </div>
+            <div>
+              <dt>get_latest_digest</dt>
+              <dd>the week in links</dd>
+            </div>
+          </dl>
+        </figure>
+      </section>
+
+      <section id="devices" class="section frame" aria-labelledby="devices-title">
+        <header class="section-head">
+          <p class="eyebrow">Where it works</p>
+          <h2 id="devices-title">On the devices your tabs are on.</h2>
+        </header>
+        <ul class="devices">
+          <li>
+            <h3>iPhone app</h3>
+            <p>
+              Inbox, search and Open now. Save from any app’s share sheet; reports Safari’s tabs.
+            </p>
+            <p class="device-state device-state-pending">Coming to the App Store</p>
+          </li>
+          <li>
+            <h3>Zen and Firefox</h3>
+            <p>
+              An extension saves the page or a whole window, reports your open tabs and closes the
+              ones you finish elsewhere.
+            </p>
+          </li>
+          <li>
+            <h3>Safari on Mac</h3>
+            <p>
+              A small Mac agent reads Safari’s iCloud Tabs, so the tabs on your iPhone show up too.
+            </p>
+          </li>
+          <li>
+            <h3>Web app</h3>
+            <p>Everything in a browser, at app.seelater.link. Add it to your home screen.</p>
+          </li>
+          <li>
+            <h3>Apple Shortcut</h3>
+            <p>Save from Safari’s share sheet on iPhone, before the app is out.</p>
+          </li>
+          <li>
+            <h3>Claude</h3>
+            <p>A connector for claude.ai, the Claude apps and Claude Code.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="privacy" class="section frame" aria-labelledby="privacy-title">
+        <header class="section-head">
+          <p class="eyebrow">Privacy</p>
+          <h2 id="privacy-title">Your links stay yours.</h2>
+        </header>
+        <dl class="terms">
+          <div>
+            <dt>One account, one store</dt>
+            <dd>
+              Every link, tab and summary belongs to one account. People you invite get their own,
+              and nobody sees anyone else’s.
+            </dd>
+          </div>
+          <div>
+            <dt>What is read</dt>
+            <dd>
+              To summarize a link, SeeLater fetches the page and sends its text to Claude
+              (Anthropic). Tabs in private windows are never reported.
+            </dd>
+          </div>
+          <div>
+            <dt>Who closes tabs</dt>
+            <dd>
+              You choose per device: view-only, or let SeeLater close the tabs you finish elsewhere.
+            </dd>
+          </div>
+          <div>
+            <dt>This page</dt>
+            <dd>No cookies, no analytics and no scripts. Fonts are served from this site.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="closing frame" aria-labelledby="closing-title">
+        <h2 id="closing-title">Close the tabs. Keep the links.</h2>
+        <div class="actions">
+          <a class="button button-primary" href="https://app.seelater.link">Sign in</a>
+          <span class="button button-pending" aria-disabled="true">
+            <span class="pending-dot" aria-hidden="true"></span>
+            Coming to the App Store
+          </span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="foot-inner">
+        <span class="foot-name">SeeLater</span>
+        <nav class="foot-nav" aria-label="Footer">
+          <a href="https://app.seelater.link">Sign in</a>
+          <a href="#claude">Claude connector</a>
+          <a href="#privacy">Privacy</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

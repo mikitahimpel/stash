@@ -288,6 +288,22 @@
       }
     },
     {
+      "files": ["apps/landing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@stash/*", "@stash/*/**", "!@stash/config-*", "!@stash/config-*/**"],
+                "message": "apps/landing may only import @stash/config-* (see Context isolation rules in docs/architecture.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/*/platform/**"],
       "rules": {
         "no-restricted-globals": "off"

@@ -42,6 +42,10 @@ const PROD_NAMES = {
   Vectors: "stash-vectors-prod-7xiz3wsxkfqiiid4",
 } as const;
 
+// The apex the landing page (`Landing` below) is served on, on stage `prod`. The web app has its
+// own hostname (`PROD_DOMAIN`).
+const LANDING_DOMAIN = "seelater.link";
+
 // Deployed stage `prod` keeps its state in D1 (see alchemy-d1-state.ts), so it no longer lives in
 // the checkout that deployed. `alchemy dev` and other stages keep it in the gitignored `.alchemy/`.
 const state = Layer.unwrap(
@@ -320,6 +324,34 @@ export default Alchemy.Stack(
       // in apps/web/scripts/build-memo.ts.
       memo: { include: BuildMemo.include(dev), lockfile: true },
       dev: { host: webHost, port: webPort },
+    });
+
+    // The landing page (apps/landing): a static build with no Worker code of its own, so Cloudflare's
+    // asset layer serves every request. It shares nothing with the app: no bindings, its own
+    // hostname. Stage `prod` serves it on the apex `LANDING_DOMAIN` (owner's decision, a zone in the
+    // deploy's account; Alchemy creates the DNS record and certificate), and env (`LANDING_DOMAIN`)
+    // overrides it. Any other deployed stage stays on `workers.dev` unless env names a domain, and
+    // an empty `LANDING_DOMAIN` keeps `prod` there too.
+    const landingDomain = dev
+      ? Option.none<string>()
+      : Option.filter(
+          yield* Config.option(
+            stage === "prod"
+              ? Config.String("LANDING_DOMAIN").pipe(Config.withDefault(LANDING_DOMAIN))
+              : Config.String("LANDING_DOMAIN"),
+          ),
+          (name) => name !== "",
+        );
+    const landingPort = yield* Config.Port("STASH_LANDING_PORT").pipe(Config.withDefault(8792));
+    yield* Cloudflare.Website.StaticSite("Landing", {
+      cwd: "./apps/landing",
+      command: "pnpm run build",
+      outdir: "dist",
+      ...named("landing"),
+      ...(Option.isSome(landingDomain) ? { domain: landingDomain.value } : {}),
+      // The app itself, gitignored files (node_modules, dist) excluded; it bundles no workspace code.
+      memo: { include: ["**/*"], lockfile: true },
+      dev: { host: webHost, port: landingPort },
     });
 
     // With a domain, `webUrl` is `https://<domain>` and the MCP server is reached through it.
