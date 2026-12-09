@@ -47,7 +47,7 @@ app shell doesn't use them either.
   `*.workers.dev` host with a 301 to the domain (see
   [docs/deploy.md](../../docs/deploy.md#custom-domain)). On every host it answers a GET of
   `/.well-known/apple-app-site-association` itself (`webcredentials` for the iPhone app's
-  `<APPLE_TEAM_ID>.<APPLE_BUNDLE_ID or app.stash.ios>`, 404 without a valid Team ID).
+  `<APPLE_TEAM_ID>.<APPLE_BUNDLE_ID or link.seelater.ios>`, 404 without a valid Team ID).
   Everything else goes to `ASSETS`. **Never
   add an SPA route under one of the MCP paths**: `smoke/web-worker.test.ts` checks the router
   against them. A Workers entry may export only handlers, so it exports nothing but `default` and

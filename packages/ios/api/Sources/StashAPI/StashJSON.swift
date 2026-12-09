@@ -34,9 +34,12 @@ public enum StashJSON {
 public enum StashDate {
     private static let withFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
     private static let withoutFraction = Date.ISO8601FormatStyle()
+    /// The format style truncates to milliseconds, and a parsed `.987` is stored as a Double just
+    /// below it, so it would come back as `.986`. Half a millisecond more makes the cut a rounding.
+    private static let halfMillisecond: TimeInterval = 0.0005
 
     public static func string(from date: Date) -> String {
-        withFraction.format(date)
+        withFraction.format(date.addingTimeInterval(halfMillisecond))
     }
 
     /// Reads a date with or without fractional seconds.

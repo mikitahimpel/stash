@@ -189,12 +189,14 @@ behind services.
   | `STASH_API_TOKEN` | `pass://Stash/migrate/api_token` | planned |
   | `GOOGLE_CLIENT_ID` | `pass://Stash/Google/CLIENT_ID` | item exists (Sign in with Google) |
   | `GOOGLE_CLIENT_SECRET` | `pass://Stash/Google/CLIENT_SECRET` | item exists (Sign in with Google) |
+  | `APPLE_TEAM_ID` | `pass://Stash/Apple/APPLE_TEAM_ID` | item exists (iPhone app signing, apple-app-site-association) |
   | `WEB_EXT_API_KEY` | `pass://Stash/AMO/jwt_issuer` | planned (extension signing) |
   | `WEB_EXT_API_SECRET` | `pass://Stash/AMO/jwt_secret` | planned (extension signing) |
 
-- The `Anthropic`, `Cloudflare` and `Google` items exist. `Anthropic` and `Cloudflare` are all a
+- The `Anthropic`, `Cloudflare`, `Google` and `Apple` items exist. `Anthropic` and `Cloudflare` are all a
   deploy needs (see [docs/deploy.md](docs/deploy.md)); `Google` turns on Sign in with Google, and
-  its fields are upper case (`CLIENT_ID`, `CLIENT_SECRET`). Neither the Cloudflare account id nor any other value from
+  its fields are upper case (`CLIENT_ID`, `CLIENT_SECRET`); `Apple` holds the Team ID the iPhone
+  app is signed with (`APPLE_TEAM_ID`). Neither the Cloudflare account id nor any other value from
   them may appear in a committed file.
 - `OWNER_EMAIL` is not a secret and has no vault item, but it is personal: set it in your own
   `.env` or shell, never in a committed file (see [docs/deploy.md](docs/deploy.md)).

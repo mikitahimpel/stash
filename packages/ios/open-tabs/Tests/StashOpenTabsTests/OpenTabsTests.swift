@@ -36,7 +36,7 @@ struct OpenTabsBoardTests {
 
         #expect(board.sections.map(\.device.id.rawValue) == ["b", "a"])
         #expect(board.sections[1].silent)
-        #expect(board.sections[1].rows.allSatisfy(\.silent))
+        #expect(board.sections[1].rows.allSatisfy { $0.silent })
     }
 
     @Test func aPageOpenTwiceHasTwoRowsAndSavedTabsAreMarked() {

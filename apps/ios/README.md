@@ -42,10 +42,10 @@ most likely to.
   `POST /api/auth/passkey/sign-in`, which opens a web session. With that session the app calls
   `POST /api/devices` (`kind: "ios"`) and `POST /api/tokens`, then `POST /api/auth/logout`. The
   session cookie only ever lives in an ephemeral `URLSession`. The device token goes to the shared
-  Keychain group `<Team ID>.app.stash.ios.shared`, where the extension reads it. No api change was
+  Keychain group `<Team ID>.link.seelater.ios.shared`, where the extension reads it. No api change was
   needed for this.
 - **Saving.** The share extension and the App Intent write the body of `POST /api/links` as one
-  JSON file per link into `capture-queue/` in the App Group `group.app.stash.ios`, then upload the
+  JSON file per link into `capture-queue/` in the App Group `group.link.seelater.ios`, then upload the
   files with a background `URLSession` (`<bundle id>.capture`). A file is deleted on 2xx or 400 and
   kept otherwise; the app uploads what is left each time it becomes active. A link uploaded twice
   is harmless: saving is idempotent per canonical URL.
@@ -86,7 +86,7 @@ most likely to.
   Devices) signs it out, and the screens' session is dropped with it. Sign out revokes the token.
 - **Passkeys need the site's association file.** The web Worker serves
   `https://<host>/.well-known/apple-app-site-association` with
-  `{"webcredentials":{"apps":["<APPLE_TEAM_ID>.app.stash.ios"]}}`, from the deploy's
+  `{"webcredentials":{"apps":["<APPLE_TEAM_ID>.link.seelater.ios"]}}`, from the deploy's
   `APPLE_TEAM_ID` (404 without it). See [docs/deploy.md](../../docs/deploy.md).
 
 ## What a build needs
@@ -95,18 +95,18 @@ most likely to.
 - Node 24 and pnpm (the version in the root `package.json`): the Swift client is generated.
 - `xcodegen`. Install it the way the Mac records its tools (on the owner's Mac, the `homebrew`
   list of the dotfiles flake), not by hand.
-- For signing only: the Apple Team ID in `APPLE_TEAM_ID` (developer.apple.com → Membership).
-  It is personal: set it in the shell, never in a committed file.
+- For signing only: the Apple Team ID in `APPLE_TEAM_ID`, from `pass://Stash/Apple/APPLE_TEAM_ID`
+  (the root `.env`, run through `pp run`). It is personal: never put the value in a committed file.
 
 Identifiers (change them in `project.yml` settings and in the Worker's `APPLE_BUNDLE_ID` together):
 
 | What | Value |
 |---|---|
-| App bundle id | `app.stash.ios` (`STASH_BUNDLE_ID`) |
-| Share extension | `app.stash.ios.share` |
-| Safari Web Extension | `app.stash.ios.safari` |
-| App Group | `group.app.stash.ios` |
-| Keychain group | `$(AppIdentifierPrefix)app.stash.ios.shared` |
+| App bundle id | `link.seelater.ios` (`STASH_BUNDLE_ID`) |
+| Share extension | `link.seelater.ios.share` |
+| Safari Web Extension | `link.seelater.ios.safari` |
+| App Group | `group.link.seelater.ios` |
+| Keychain group | `$(AppIdentifierPrefix)link.seelater.ios.shared` |
 | Associated domain | `webcredentials:stash.mikitahimpel.com` (`STASH_HOST`) |
 
 ## Commands (on the Mac, from the repo root)
@@ -127,18 +127,19 @@ swift build --package-path packages/ios/ui     # no tests
 # The Safari extension's web part (the StashSafari target also runs this before it compiles)
 pnpm --filter @stash/extension build:safari    # → apps/extension/.output/safari-mv2/
 
-# The app for the simulator, unsigned
+# The app for the simulator, signed ad hoc ("Sign to Run Locally", no team): an unsigned build
+# has no entitlements, so the App Group has no folder and the app stops at "Stash can't start"
 cd apps/ios
 xcodegen generate
 xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath build CODE_SIGN_IDENTITY=- build
 
 # The app's UI tests (e2e/): the passkey sign-in, then the demo screens in light and dark
 xcodebuild -project Stash.xcodeproj -scheme Stash \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -derivedDataPath build -resultBundlePath build/StashUITests.xcresult \
-  CODE_SIGNING_ALLOWED=NO test
+  CODE_SIGN_IDENTITY=- test
 
 # The screenshots StashDemoUITests kept (inbox, open-now, search; -light and -dark)
 xcrun xcresulttool export attachments --path build/StashUITests.xcresult \
@@ -147,7 +148,7 @@ xcrun xcresulttool export attachments --path build/StashUITests.xcresult \
 # Or by hand: the demo launch in the simulator
 xcrun simctl boot 'iPhone 17' 2>/dev/null; open -a Simulator
 xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Stash.app
-xcrun simctl launch booted app.stash.ios -demo
+xcrun simctl launch booted link.seelater.ios -demo
 xcrun simctl ui booted appearance dark       # or light
 xcrun simctl io booted screenshot inbox-dark.png
 ```
@@ -167,7 +168,8 @@ target builds the extension's web part the same way, in a pre-build script phase
 
 ```sh
 cd apps/ios
-APPLE_TEAM_ID=<Team ID> xcodegen generate     # writes DEVELOPMENT_TEAM into the project
+PROTON_PASS_AGENT_REASON="stash ios signing" \
+  pp run --env-file ../../.env -- xcodegen generate   # writes DEVELOPMENT_TEAM into the project
 open Stash.xcodeproj                           # first time: let Xcode create the App IDs
 xcodebuild -project Stash.xcodeproj -scheme Stash -destination 'generic/platform=iOS' \
   -archivePath build/Stash.xcarchive -allowProvisioningUpdates archive
@@ -179,10 +181,10 @@ xcodebuild -exportArchive -archivePath build/Stash.xcarchive -exportPath build/e
 Before the first signed build, in the Apple Developer account (Xcode's automatic signing does most
 of it once the team is set):
 
-1. App IDs `app.stash.ios` and `app.stash.ios.share`, both with **App Groups**
-   (`group.app.stash.ios`) and **Keychain Sharing**; the app also with **Associated Domains**.
-   `app.stash.ios.safari` (the Safari extension) with **Keychain Sharing** only.
-2. An App Store Connect record for `app.stash.ios`, for TestFlight.
+1. App IDs `link.seelater.ios` and `link.seelater.ios.share`, both with **App Groups**
+   (`group.link.seelater.ios`) and **Keychain Sharing**; the app also with **Associated Domains**.
+   `link.seelater.ios.safari` (the Safari extension) with **Keychain Sharing** only.
+2. An App Store Connect record for `link.seelater.ios`, for TestFlight.
 3. Deploy the web Worker with `APPLE_TEAM_ID` set (docs/deploy.md), then check the file:
    `curl -s https://stash.mikitahimpel.com/.well-known/apple-app-site-association` answers the
    JSON above. Apple's CDN caches it; a fresh install may take a while to see a change. For

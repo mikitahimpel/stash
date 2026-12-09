@@ -13,7 +13,7 @@ settings:
   base:
     # The bundle id of the app; the share extension is `<this>.share`. The web Worker's
     # apple-app-site-association names it too (`APPLE_BUNDLE_ID`, default the same value).
-    STASH_BUNDLE_ID: app.stash.ios
+    STASH_BUNDLE_ID: link.seelater.ios
     # The Stash deploy the app talks to: the web app, `/api` and the passkeys' relying party.
     STASH_HOST: stash.mikitahimpel.com
     DEVELOPMENT_TEAM: ${APPLE_TEAM_ID}
