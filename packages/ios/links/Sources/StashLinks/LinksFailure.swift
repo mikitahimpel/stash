@@ -19,7 +19,7 @@ public enum LinksFailure: Error, Sendable, Equatable {
         case .notFound:
             "This link was deleted."
         case .unreachable:
-            "Stash can't be reached. Check the connection and try again."
+            "SeeLater can't be reached. Check the connection and try again."
         case .unexpected:
             "Something went wrong. Try again."
         }

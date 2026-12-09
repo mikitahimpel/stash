@@ -16,11 +16,11 @@ public enum SignInError: Error, Equatable, Sendable {
         case .cancelled:
             "Sign-in was cancelled."
         case .notAllowed:
-            "This passkey can't sign in to Stash. Use the passkey you made on the web."
+            "This passkey can't sign in to SeeLater. Use the passkey you made on the web."
         case .rateLimited:
             "Too many tries. Wait a minute and try again."
         case .offline:
-            "Stash can't be reached. Check the connection and try again."
+            "SeeLater can't be reached. Check the connection and try again."
         case .keychain:
             "Signed in, but this iPhone couldn't keep the key. Try again."
         case .unexpected(let detail):

@@ -21,7 +21,7 @@ public enum OpenTabsFailure: Error, Sendable, Equatable {
         case .rateLimited:
             "Too many requests. Wait a moment and try again."
         case .unreachable:
-            "Stash can't be reached. Check the connection and try again."
+            "SeeLater can't be reached. Check the connection and try again."
         case .unexpected:
             "Something went wrong. Try again."
         }
