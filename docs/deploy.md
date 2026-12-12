@@ -85,7 +85,8 @@ data stay.
 
 - **Before.** Note a D1 Time Travel bookmark of the prod database (`PROD_NAMES.Database`), so the
   data can be restored to the moment before: in the Cloudflare dashboard (D1 → the database →
-  Time Travel), or `wrangler d1 time-travel info <database>`.
+  Time Travel), or `pnpm exec cf d1 time-travel get-bookmark <database-id>` (the id from
+  `pnpm exec cf d1 list`).
 - **The owner.** Make sure the owner has a way in that survives: Google linked or a passkey (prod:
   Google), or `OWNER_EMAIL` set with Google sign-in on (see below).
 - **The guard.** The file first counts the members whose only way in would go away. If there is
