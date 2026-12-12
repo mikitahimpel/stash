@@ -45,7 +45,8 @@ packages are never nested inside another package.
 ## Commands
 
 ```sh
-pnpm install                                                            # Node >= 24, pnpm from packageManager
+nix develop                                                             # the dev shell from flake.nix: Node, pnpm, xcodegen, gh, jq
+pnpm install                                                            # inside it (pnpm's version is packageManager)
 pnpm turbo run lint format:check typecheck test --filter=...[origin/main]  # check what changed (run before every commit)
 pnpm turbo run lint format:check typecheck test                         # check everything (what CI runs)
 pnpm --filter @stash/<package> test                                     # one package
@@ -60,6 +61,11 @@ PROTON_PASS_AGENT_REASON="stash deploy" pp run --env-file .env -- pnpm exec alch
 - Lint is `oxlint`, format is `oxfmt` (`printWidth` 100; Markdown is not formatted), typecheck is
   `tsc` (TypeScript 7), or `vue-tsc` (TypeScript 6 from `catalog:vue`) in packages with `.vue` files.
   Tests use Vitest.
+- **Every tool the project needs is defined once, in `flake.nix`** (`nix develop`; CI runs each
+  step in it): Node, `xcodegen`, `gh`, `jq`. pnpm's version is `packageManager` in
+  `package.json`, run through Corepack. Xcode can't come from Nix, so `xcodeVersion` in the flake
+  names the one to use and the shell warns on another. Add a new tool to the flake, never to a
+  README as an install step; npm tools stay dependencies in the catalog.
 - Every package defines the same four scripts: `lint`, `format:check`, `typecheck`, `test`.
 - Versions come from the pnpm catalog (`pnpm-workspace.yaml`). Use `"catalog:"` in `package.json`,
   never a literal version, and add new third-party deps to the catalog first.

@@ -33,7 +33,7 @@ The rest of this page is the developer install from a checkout, with the token i
 ## Requirements
 
 - macOS, signed in to iCloud with Safari tab sync on (the iPhone syncs its tabs to this Mac).
-- Node >= 24 and pnpm (see the repo root).
+- Node and pnpm from the repo's dev shell (`nix develop` at the root, see `flake.nix`).
 - The Proton Pass CLI `pp`, logged in. It resolves the device token at start.
 - A device API token for this Mac, stored in Proton Pass.
 

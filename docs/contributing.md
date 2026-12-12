@@ -3,7 +3,7 @@
 Read [architecture.md](architecture.md) and the root [CLAUDE.md](../CLAUDE.md) first. Each context
 has its own `CLAUDE.md` in `packages/<context>/` and `apps/<x>/`.
 
-Before every commit, run:
+Before every commit, run, inside the dev shell (`nix develop`, see the root `flake.nix`):
 
 ```sh
 pnpm install

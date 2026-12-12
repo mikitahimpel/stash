@@ -91,10 +91,10 @@ most likely to.
 
 ## What a build needs
 
-- A Mac with Xcode 26 (iOS 26 SDK, Swift 6.2) and the iPhone 17 simulator.
-- Node 24 and pnpm (the version in the root `package.json`): the Swift client is generated.
-- `xcodegen`. Install it the way the Mac records its tools (on the owner's Mac, the `homebrew`
-  list of the dotfiles flake), not by hand.
+- A Mac with the Xcode version in the root `flake.nix` (`xcodeVersion`; `nix develop` warns on
+  another one) and the iPhone 17 simulator.
+- The root `flake.nix` dev shell (`nix develop`): Node and pnpm for the generated Swift client, and
+  `xcodegen`. Run the commands below inside it.
 - For signing only: the Apple Team ID in `APPLE_TEAM_ID`, from `pass://Stash/Apple/APPLE_TEAM_ID`
   (the root `.env`, run through `pp run`). It is personal: never put the value in a committed file.
 
