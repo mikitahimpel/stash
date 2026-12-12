@@ -17,6 +17,8 @@ catalog:
   # Alchemy v2 is beta: pin exact, bump alchemy and @alchemy.run/* together (see docs/alchemy.md).
   alchemy: 2.0.0-beta.84
   "@alchemy.run/cloudflare": 2.0.0-beta.84
+  # Cloudflare's CLI (beta) for one-off resource commands; deploys stay with Alchemy.
+  cf: 1.1.0
   "@cloudflare/workers-oauth-provider": 1.2.3
   "@simplewebauthn/browser": 14.0.0
   "@simplewebauthn/server": 14.0.3

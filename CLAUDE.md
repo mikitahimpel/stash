@@ -60,6 +60,9 @@ PROTON_PASS_AGENT_REASON="stash deploy" pp run --env-file .env -- pnpm exec alch
 - Lint is `oxlint`, format is `oxfmt` (`printWidth` 100; Markdown is not formatted), typecheck is
   `tsc` (TypeScript 7), or `vue-tsc` (TypeScript 6 from `catalog:vue`) in packages with `.vue` files.
   Tests use Vitest.
+- The Cloudflare CLI is `cf` (`pnpm exec cf`, pinned in the catalog), for one-off commands on
+  resources such as D1 or DNS. Deploys and local dev stay with Alchemy. Don't add Wrangler or a
+  Wrangler config; translate Wrangler commands from Cloudflare's docs with `cf cli search`.
 - Every package defines the same four scripts: `lint`, `format:check`, `typecheck`, `test`.
 - Versions come from the pnpm catalog (`pnpm-workspace.yaml`). Use `"catalog:"` in `package.json`,
   never a literal version, and add new third-party deps to the catalog first.
